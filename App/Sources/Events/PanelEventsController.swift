@@ -42,6 +42,7 @@ final class PanelEventsController {
     }
 
     @ObservationIgnored private var subscription: HostEventSubscription?
+    @ObservationIgnored private var activations = 0
     @ObservationIgnored private var chimeWindow = ChimeWindow()
     @ObservationIgnored private let feedback = PanelFeedback()
     /// Applies a move to the view's scene; set by the view.
@@ -53,13 +54,17 @@ final class PanelEventsController {
         self.connection = connection
     }
 
-    /// Starts listening to the host's events (while the panel is on screen).
+    /// Starts listening to the host's events (while the panel is on screen). Counted: SwiftUI may start the panel's
+    /// task again before the previous one has ended, and that one's `stop()` must not end the new listening.
     func start() {
+        activations += 1
         guard subscription == nil else { return }
         subscription = connection.events.subscribe { [weak self] command in self?.handle(command) }
     }
 
     func stop() {
+        activations = max(0, activations - 1)
+        guard activations == 0 else { return }
         subscription?.cancel()
         subscription = nil
         setNotice(nil)

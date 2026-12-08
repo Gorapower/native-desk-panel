@@ -372,10 +372,11 @@ public struct PageSwitcher: Sendable {
         let here = hold.flatMap { context.currentID == $0.pageID ? $0 : nil }
         // The rule ended after the user moved on: its hold is over.
         if let hold, here == nil, queue.contains(where: { $0.kind == .back && $0.rule == hold.rule }) { self.hold = nil }
+        let homeAllowed = idleReturnAllowed(context, at: now)
         queue.removeAll { request in
             switch request.kind {
             case .back: return here?.rule != request.rule
-            case .home: return !idleReturnAllowed(context, at: now)
+            case .home: return !homeAllowed
             case .goto: return !context.pageIDs.contains(request.pageID)
             }
         }

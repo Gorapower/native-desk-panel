@@ -91,32 +91,54 @@ private struct SwitchCountdownCard: View {
         return more > 0 ? "\(more) more waiting" : nil
     }
 
+    private func summary(left: TimeInterval) -> some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().stroke(.quaternary, lineWidth: 4)
+                Circle()
+                    .trim(from: 0, to: total > 0 ? left / total : 0)
+                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("\(max(1, Int(left.rounded(.up))))")
+                    .font(.title3.weight(.semibold).monospacedDigit())
+            }
+            .frame(width: 46, height: 46)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(request.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(line).font(.headline).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                if let detail { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            }
+        }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 10) {
+            Button("Stay", action: stay)
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("switch-stay")
+            Button("Go Now", action: go)
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("switch-go")
+        }
+        .fixedSize()
+    }
+
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.1)) { context in
             let left = max(0, until.timeIntervalSince(context.date))
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle().stroke(.quaternary, lineWidth: 4)
-                    Circle()
-                        .trim(from: 0, to: total > 0 ? left / total : 0)
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Text("\(max(1, Int(left.rounded(.up))))")
-                        .font(.title3.weight(.semibold).monospacedDigit())
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) {
+                    summary(left: left)
+                    Spacer(minLength: 8)
+                    buttons
                 }
-                .frame(width: 46, height: 46)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(request.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Text(line).font(.headline).lineLimit(1)
-                    if let detail { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                VStack(alignment: .leading, spacing: 10) {
+                    summary(left: left)
+                    HStack {
+                        Spacer()
+                        buttons
+                    }
                 }
-                Spacer(minLength: 8)
-                Button("Stay", action: stay)
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("switch-stay")
-                Button("Go Now", action: go)
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("switch-go")
             }
             .padding(12)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
