@@ -687,6 +687,22 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(model.note, .controlOff)
     }
 
+    func testAQueuedRefusalUnderOldOptionsKeepsTheNewNote() async {
+        let sender = RecordingSender()
+        sender.delay = 50_000_000
+        sender.answer = (403, #"{"error":"typing is off"}"#)
+        let model = DictationModel(options: DictationOptions(control: true, keys: true), widget: "p/w", host: sender,
+                                   recognizer: nil)
+        async let typed: Bool = model.sendField("draft")
+        await waitUntil("sending") { model.sending }
+        async let key: Void = model.press(.enter) // waits in the queue behind the text
+        await Task.yield()
+        model.update(options: DictationOptions(control: false, keys: true))
+        _ = await (typed, key)
+        XCTAssertEqual(sender.paths.count, 2)
+        XCTAssertEqual(model.note, .controlOff)
+    }
+
     func testKeysGoOutInOrderWithModifiersReleased() async {
         let sender = RecordingSender()
         sender.delay = 50_000_000

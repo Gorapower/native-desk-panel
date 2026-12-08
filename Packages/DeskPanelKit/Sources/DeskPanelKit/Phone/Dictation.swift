@@ -288,7 +288,7 @@ public final class DictationModel {
         guard options.control else { note = .controlOff; return false }
         guard let path = DictationRequest.text(widget: widget, text) else { note = .tooLong; return false }
         let sentUnder = revision
-        let ok = await post(path)
+        let ok = await post(path, revision: sentUnder)
         if ok, sentUnder == revision { note = .sent }
         return ok
     }
@@ -313,23 +313,23 @@ public final class DictationModel {
         let path = DictationRequest.key(widget: widget, key, modifiers: held)
         held = []
         let sentUnder = revision
-        if await post(path), sentUnder == revision { note = nil }
+        if await post(path, revision: sentUnder), sentUnder == revision { note = nil }
     }
 
-    private func post(_ path: String) async -> Bool {
+    /// `revision`: the options revision the request was made under (it may wait in the queue past a change).
+    private func post(_ path: String, revision sentUnder: Int) async -> Bool {
         let previous = queue
         let task = Task { @MainActor [weak self] () -> Bool in
             _ = await previous?.value
             guard let self else { return false }
-            return await self.request(path)
+            return await self.request(path, revision: sentUnder)
         }
         queue = task
         return await task.value
     }
 
-    private func request(_ path: String) async -> Bool {
+    private func request(_ path: String, revision sentUnder: Int) async -> Bool {
         guard let host else { return false }
-        let sentUnder = revision
         let failure: Note
         do {
             let (status, body) = try await host.sendCommandAnswer(path, timeout: DictationRequest.timeout)
