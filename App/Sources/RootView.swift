@@ -45,6 +45,11 @@ struct RootView: View {
         .onChange(of: registry.hostIDs) { _, ids in
             if selection == nil, ids.count == 1 { selection = ids.first }
         }
+        .onChange(of: registry.cableConnectedIDs) { old, ids in
+            // The cable wins: a computer whose agent just reached this phone over USB is shown when nothing else
+            // was chosen. An explicit choice is never changed.
+            if selection == nil, let plugged = ids.first(where: { !old.contains($0) }) { selection = plugged }
+        }
         .alert("Paired computers unavailable", isPresented: .constant(registry.loadError != nil)) {
             Button("OK", role: .cancel) {}
         } message: {

@@ -18,12 +18,17 @@ public struct RetryPolicy: Equatable, Sendable {
     /// After a failed stream attempt; doubles per failure in a row up to `streamMaxBackoff`.
     public var streamInitialBackoff: TimeInterval
     public var streamMaxBackoff: TimeInterval
+    /// While the USB cable is up but the stream runs over Wi-Fi (its cable attempt failed), how long before the
+    /// stream tries the cable again; doubles per failed cable attempt in a row up to `cableMaxRetryInterval`.
+    public var cableRetryInterval: TimeInterval
+    public static let cableMaxRetryInterval: TimeInterval = 300
     /// How often each resource is loaded while the host answers (besides version changes and events).
     public var refreshIntervals: [HostResource: TimeInterval]
 
     public init(pollInterval: TimeInterval = 1, initialBackoff: TimeInterval = 2, maxBackoff: TimeInterval = 10,
                 streamEnabled: Bool = true, streamLiveWindow: TimeInterval = 3, streamReopenDelay: TimeInterval = 0.3,
                 streamInitialBackoff: TimeInterval = 2, streamMaxBackoff: TimeInterval = 30,
+                cableRetryInterval: TimeInterval = 10,
                 refreshIntervals: [HostResource: TimeInterval] = RetryPolicy.standardRefreshIntervals) {
         self.pollInterval = pollInterval
         self.initialBackoff = initialBackoff
@@ -33,6 +38,7 @@ public struct RetryPolicy: Equatable, Sendable {
         self.streamReopenDelay = streamReopenDelay
         self.streamInitialBackoff = streamInitialBackoff
         self.streamMaxBackoff = streamMaxBackoff
+        self.cableRetryInterval = cableRetryInterval
         self.refreshIntervals = refreshIntervals
     }
 
@@ -49,6 +55,13 @@ public struct RetryPolicy: Equatable, Sendable {
         guard failures > 0 else { return pollInterval }
         let exponent = Double(min(failures - 1, 16))
         return min(initialBackoff * pow(2, exponent), maxBackoff)
+    }
+
+    /// How long a stream on Wi-Fi waits before trying the cable again, after `failures` failed cable attempts in a row.
+    /// Each try briefly replaces the Wi-Fi stream, so a cable that keeps failing is tried less and less often.
+    public func cableRetryDelay(afterFailures failures: Int) -> TimeInterval {
+        let exponent = Double(min(max(failures - 1, 0), 16))
+        return min(cableRetryInterval * pow(2, exponent), Self.cableMaxRetryInterval)
     }
 
     /// Delay before the next stream attempt (0 failures = the last stream delivered and then ended).

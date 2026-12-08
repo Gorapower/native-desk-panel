@@ -77,6 +77,7 @@ struct HostHeader: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+            TransportStatus(connection: connection, phase: phase)
             LinkStatus(connection: connection, phase: phase, now: now)
         }
     }
@@ -86,10 +87,60 @@ struct HostHeader: View {
         if let os = Format.osName(connection.state?.os) { parts.append(os) }
         if let cpu = connection.state?.pc?.cpuName, !cpu.isEmpty { parts.append(cpu) }
         if let uptime = connection.state?.pc?.uptimeSec { parts.append("up \(Format.uptime(uptime))") }
-        if let address = connection.activeAddress ?? connection.credentials.hosts.first {
+        if connection.activeRoute == .cable {
+            parts.append("USB cable")
+        } else if let address = connection.activeAddress ?? connection.credentials.hosts.first {
             parts.append("\(address):\(connection.credentials.port)")
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Which way this computer is reached: the USB cable, Wi-Fi (or Tailscale), or not at all.
+struct TransportStatus: View {
+    let connection: HostConnection
+    let phase: HostPhase
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .foregroundStyle(tint)
+            Text(text)
+        }
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("transport-status")
+    }
+
+    private var reachable: Bool { phase == .online || phase == .stale }
+
+    private var icon: String {
+        if !reachable { return "bolt.horizontal.circle" }
+        return connection.activeRoute == .cable ? "cable.connector" : "wifi"
+    }
+
+    private var tint: Color {
+        guard reachable else { return .secondary }
+        return connection.activeRoute == .cable ? .accentColor : .green
+    }
+
+    private var text: String {
+        let cable = connection.isCableConnected ? "USB cable: Connected" : "USB cable: Not connected"
+        switch phase {
+        case .connecting:
+            return connection.isCableConnected ? "Connecting over the USB cable…" : "Connecting…"
+        case .unauthorized:
+            return "The computer refused this device's key · \(cable)"
+        case .offline:
+            return connection.isCableConnected ? "\(cable) · no answer from the computer" : "No answer over Wi-Fi · \(cable)"
+        case .online, .stale:
+            switch connection.activeRoute {
+            case .cable: return cable
+            case let .network(address): return "Wi-Fi: \(address) · \(cable)"
+            case nil: return cable
+            }
+        }
     }
 }
 

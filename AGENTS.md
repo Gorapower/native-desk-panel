@@ -23,8 +23,10 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
 - **Upstream notices.** Code copied or adapted from PhoneBox (MIT) keeps a header naming the source file and the
   copyright, and is listed in THIRD-PARTY-NOTICES.md.
 - Deployment target iOS 17.0; Swift 5 language mode; XCTest.
-- Out of scope for now: dashboards/widget catalog, Control Deck, automation, integrations, USB and Tailscale
-  transport, multi-computer overview UI, signing/TestFlight. `docs/feature-matrix.md`,
+- Out of scope for now: dashboards/widget catalog, Control Deck, automation, integrations, Tailscale transport,
+  multi-computer overview UI, signing/TestFlight. The USB cable relay (S15) is in: the app listens on
+  `127.0.0.1:8765` while in front, and each host's `HostConnection` owns its own cable link and route choice; a
+  check with a real cable and usbmuxd needs a physical device and is still pending. `docs/feature-matrix.md`,
   `docs/agent-compatibility.md` and `docs/parity-plan.md` are owned by another task.
 
 ## Proof
@@ -52,7 +54,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 87 tests, with 1 test skipped and 0 failures` (the skipped one is the
+Expected: `kit-test` ends with `Executed 109 tests, with 1 test skipped and 0 failures` (the skipped one is the
 stock-agent test). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -80,6 +82,24 @@ curl localhost:18767/config/bump  # cfgVersion changes -> the app reloads /api/c
 ```
 
 Each start makes a new one-time code; restart it to pair another simulator.
+
+### 2b. USB cable relay without a cable
+
+A Simulator shares the Mac's loopback, so `Tools/usb-dialer/usb_dialer.py` can play the agent's usbmuxd side: it
+dials the app's `127.0.0.1:8765`, answers the nonce with `HMAC-SHA256(token, nonce)`, waits for `GO` and relays to
+the agent's Wi-Fi listener. Start the fake agent with a fixture key (`--token FIXTURE-TOKEN-…`), put that key in a
+file on the Mac under `~/.t3/remote-builds/native-desk-panel/` (outside the synced checkout, which `sync` replaces), and
+run the dialer **in an attached ssh session** (macOS Local Network privacy answers "No route to host" to a process
+left behind by an ssh session that ended):
+
+```sh
+ssh gora-macmini 'cd <dir> && exec /opt/homebrew/bin/python3 -u usb_dialer.py --agent <linux-ip>:<port> --token-file token'
+# app shows "USB cable: Connected"; stop the ssh command (or pkill -f usb_dialer.py) -> app falls back to "Wi-Fi: …"
+```
+
+Only one Simulator can own `127.0.0.1:8765`: run the iPhone and iPad checks one after the other, and send the
+app to the background (or close the device) on one before the next. A local stock agent on the Mac must use
+`--port 18765` so its settings listener does not take 8765.
 
 ### 3. Simulator proof (T3 Device tools only)
 
