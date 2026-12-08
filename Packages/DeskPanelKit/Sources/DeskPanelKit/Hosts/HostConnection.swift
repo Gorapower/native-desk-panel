@@ -112,7 +112,7 @@ public final class HostConnection: Identifiable {
     }
 
     enum Outcome {
-        case success(AgentState, address: String)
+        case success(AgentState, address: String, index: Int)
         case unauthorized(status: Int)
         case failure(String)
     }
@@ -133,8 +133,7 @@ public final class HostConnection: Identifiable {
                 case 200:
                     do {
                         let state = try AgentStateDecoder.decode(body)
-                        preferredAddressIndex = index
-                        return .success(state, address: address)
+                        return .success(state, address: address, index: index)
                     } catch {
                         return .failure("The agent's answer could not be read.")
                     }
@@ -154,7 +153,8 @@ public final class HostConnection: Identifiable {
 
     func apply(_ outcome: Outcome, at time: Date) {
         switch outcome {
-        case let .success(state, address):
+        case let .success(state, address, index):
+            preferredAddressIndex = index
             self.state = state
             activeAddress = address
             lastError = nil

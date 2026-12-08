@@ -37,7 +37,10 @@ struct PairingSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        claimTask?.cancel()
+                        dismiss()
+                    }
                 }
             }
             .sheet(isPresented: $scanning) {

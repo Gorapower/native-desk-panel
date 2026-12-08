@@ -77,7 +77,7 @@ class Agent:
         self.frozen_state = None
         self.cached_seq, self.cached_sample = None, None
         self.dropping = False
-        self.started = time.time()
+        self.started = time.monotonic()
         self.run_id = secrets.token_hex(16)
         with open(os.path.join(FIXTURES, "stock-0.10.19", "state-200.json")) as f:
             self.template = json.load(f)
@@ -109,8 +109,8 @@ class Agent:
         with self.lock:
             sample = self.frozen_state
         if sample is None:
-            seq = int(time.time() - self.started)
             with self.lock:
+                seq = int(time.monotonic() - self.started)
                 if self.cached_seq != seq:
                     self.cached_seq, self.cached_sample = seq, self.sample(seq)
                 sample = self.cached_sample

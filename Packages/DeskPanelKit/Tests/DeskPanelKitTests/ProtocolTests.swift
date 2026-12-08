@@ -190,18 +190,23 @@ final class PairingClientTests: XCTestCase {
     }
 
     func testCancelledClaimStopsWithoutTryingOtherAddresses() async {
-        let factory = FakeTransportFactory { _ in { _ in throw TransportError.cannotConnect } }
+        // The first address cancels the claim while it is being asked (as Cancel in the sheet would), then fails.
+        // The handler runs inside the claim's own task, so the cancellation is deterministic.
+        let factory = FakeTransportFactory { _ in
+            { _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+                throw TransportError.cannotConnect
+            }
+        }
         let client = PairingClient(makeTransport: factory.factory, identity: .test)
         let link = self.link
-        let task = Task { try await client.claim(link) }
-        task.cancel()
         do {
-            _ = try await task.value
+            _ = try await Task { try await client.claim(link) }.value
             XCTFail("expected cancellation")
         } catch {
             XCTAssertTrue(error is CancellationError, "\(error)")
         }
-        XCTAssertEqual(factory.transports.first?.sentRequests.count ?? 0, 0)
+        XCTAssertEqual(factory.transports.first?.sentRequests.map { $0.url?.host }, ["10.0.0.1"], "the second address is never tried")
     }
 
     func testMalformedAnswer() async {
