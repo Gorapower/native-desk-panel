@@ -78,8 +78,8 @@ public struct EventSequencer: Sendable {
     private var backlog: [PanelEvent] = []
     /// Stream events before the first state of the current connection; nil once that state arrived.
     private var preState: [PanelEvent]?
-    /// `evSeq` when the current stream connection opened, until its first state.
-    private var cursorAtOpen: Int64?
+    /// `evSeq` and `generation` when the current stream connection opened, until its first state.
+    private var cursorAtOpen: (evSeq: Int64, generation: Int)?
 
     public init() {}
 
@@ -105,7 +105,7 @@ public struct EventSequencer: Sendable {
     public mutating func applyPolled(_ state: AgentState, ticket: PollTicket) -> StateOutcome {
         let answersPending = pending.map { ticket.isReplay == $0.isReplay && ticket.ev == $0.from && ticket.generation == generation } ?? false
         let generationBefore = generation
-        var outcome = apply(state, answersPending: answersPending)
+        var outcome = apply(state, answersPending: answersPending, fromPoll: true)
         if answersPending, generation == generationBefore, let fetch = pending {
             let reached = state.evSeq ?? 0
             if reached >= fetch.through, reached >= droppedThrough {
@@ -122,14 +122,17 @@ public struct EventSequencer: Sendable {
     /// A stream connection opened: hold its events until its first state.
     public mutating func streamOpened() {
         preState = []
-        cursorAtOpen = evSeq
+        cursorAtOpen = evSeq.map { ($0, generation) }
     }
 
     public mutating func applyStreamed(_ state: AgentState) -> StateOutcome {
-        var outcome = apply(state, answersPending: false)
+        var outcome = apply(state, answersPending: false, fromPoll: false)
         if let pending = preState {
             preState = nil
-            if !outcome.restarted, let before = cursorAtOpen, let now = state.evSeq, now > before {
+            // Only a fresh state of the same run as the cursor says what the gap was (a late frame of a connection
+            // opened before a restart must not stretch the new run's fetch).
+            if outcome.isFresh, !outcome.restarted, let (before, run) = cursorAtOpen, run == generation,
+               let now = state.evSeq, now > before {
                 // Events between the connections came through neither: fetch them, or widen the pending fetch.
                 if var fetch = self.pending {
                     fetch.through = max(fetch.through, now)
@@ -157,7 +160,7 @@ public struct EventSequencer: Sendable {
 
     // MARK: - Core
 
-    private mutating func apply(_ state: AgentState, answersPending: Bool) -> StateOutcome {
+    private mutating func apply(_ state: AgentState, answersPending: Bool, fromPoll: Bool) -> StateOutcome {
         let isFresh: Bool
         if let ts = state.ts {
             isFresh = ts >= newestTs || newestTs - ts > Self.clockStepTolerance
@@ -182,7 +185,9 @@ public struct EventSequencer: Sendable {
         }
         let isCurrent = answersPending && !restarted
         var delivered: [PanelEvent] = []
-        if isCurrent {
+        // While a fetch is pending, polled events of this run join its backlog: they must not push held live events
+        // out of the capped buffer.
+        if isCurrent || (fromPoll && isFresh && pending != nil) {
             for event in state.events where !seen.contains(event.seq) && !backlog.contains(where: { $0.seq == event.seq }) {
                 backlog.append(event)
             }

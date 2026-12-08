@@ -186,6 +186,36 @@ final class EventSequencerTests: XCTestCase {
         XCTAssertEqual(full.delivered.map(\.seq), [1] + Array(8...107))
     }
 
+    func testALateFirstFrameFromBeforeARestartDoesNotStretchTheReplay() {
+        var s = EventSequencer()
+        _ = s.applyPolled(st(1_000, evSeq: 100), ticket: s.pollTicket())
+        s.streamOpened() // connected to the old run at 100
+        _ = s.applyPolled(st(2_000, evSeq: 1), ticket: s.pollTicket()) // a poll sees the restart first
+        XCTAssertTrue(s.isReplayArmed)
+        _ = s.applyStreamed(st(1_500, evSeq: 101)) // the old connection's late first frame
+        XCTAssertEqual(s.applyStreamed(ev(2)), [])
+        let replay = s.applyPolled(st(2_100, evSeq: 2, [ev(1), ev(2)]), ticket: s.pollTicket())
+        XCTAssertEqual(replay.delivered.map(\.seq), [1, 2], "the replay completes at the new run's own evSeq")
+    }
+
+    func testAFallbackPollAnswerDuringAFetchDoesNotPushOutHeldEvents() {
+        var s = EventSequencer()
+        s.streamOpened()
+        _ = s.applyStreamed(st(1_000, evSeq: 5))
+        let fallback = s.pollTicket() // ?ev=5, sent while the stream was going quiet
+        XCTAssertEqual(fallback.ev, 5)
+        _ = s.applyStreamed(st(1_500, evSeq: 6))
+        s.streamOpened()
+        _ = s.applyStreamed(st(2_000, evSeq: 7)) // reconnected: catch-up from 6
+        XCTAssertEqual(s.catchUpFrom, 6)
+        for seq in Int64(8)...107 { _ = s.applyStreamed(ev(seq)) }
+        XCTAssertEqual(s.droppedThrough, 0)
+        _ = s.applyPolled(st(2_100, evSeq: 7, [ev(6), ev(7)]), ticket: fallback)
+        XCTAssertEqual(s.droppedThrough, 0, "no held event pushed out")
+        let catchUp = s.applyPolled(st(2_200, evSeq: 107, (58...107).map { ev($0) }), ticket: s.pollTicket())
+        XCTAssertEqual(catchUp.delivered.map(\.seq), Array(6...107))
+    }
+
     func testLateStatesAreNotAppliedButAClockStepIs() {
         var s = EventSequencer()
         XCTAssertTrue(s.applyStreamed(st(100_000, evSeq: 3)).isFresh)
