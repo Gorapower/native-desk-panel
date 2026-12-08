@@ -48,7 +48,7 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | The best way out is always through. | Der beste Ausweg ist immer der Weg hindurch. | Quote; no standard German rendering |
 | %@ d | %@ T | Uptime days abbreviation 'T' |
 
-## fr (12)
+## fr (13)
 
 | English | Translation | Why |
 | --- | --- | --- |
@@ -64,8 +64,9 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | Package power | Puissance du package | CPU package power jargon |
 | Uptime | Disponibilité | 'Disponibilité' is the usual term but may read oddly; alternative 'Temps de fonctionnement' is too long |
 | The best way out is always through. | La meilleure façon de s’en sortir est toujours de passer à travers. | Quote; no standard French rendering |
+| Stage | Conférence | Discord's French UI term may be 'Conférence' or 'Stage'; unsure |
 
-## es (10)
+## es (11)
 
 | English | Translation | Why |
 | --- | --- | --- |
@@ -79,8 +80,9 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | , deafened | , ensordecido | Discord Spanish uses 'ensordecido'; unsure |
 | Package power | Potencia del paquete | CPU package power jargon |
 | The best way out is always through. | La mejor salida es siempre atravesarlo. | Quote; no standard Spanish rendering |
+| happy | contenta | pet moods use feminine forms (mascota) to match existing 'idle' = 'inactiva' |
 
-## it (13)
+## it (14)
 
 | English | Translation | Why |
 | --- | --- | --- |
@@ -97,6 +99,7 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | The best way out is always through. | La via d’uscita migliore è sempre attraversare. | Frost quote, free rendering |
 | Deleted code is debugged code. | Il codice cancellato è codice senza bug. | joke quote, free rendering ("senza bug") |
 | The addresses could not be saved in the Keychain (%@). | Impossibile salvare gli indirizzi nel portachiavi (%@). | Keychain = "portachiavi" (lowercase) |
+| happy | felice | pet moods use feminine forms to match existing 'idle' = 'inattiva' |
 
 ## pt-PT (11)
 
@@ -128,7 +131,7 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | The computer did not arm this. | O computador não armou isto. | "arm" power command, literal "armou" |
 | This computer asks to keep the panel pinned. iOS lets only a supervised device pin an app by itself; start Guided Access with a triple-click of the side or Home button (Settings › Accessibility › Guided Access). | Este computador pede para manter o painel fixado. O iOS só deixa um dispositivo supervisionado fixar um app sozinho; inicie o Acesso Guiado com um clique triplo no botão lateral ou de Início (Ajustes › Acessibilidade › Acesso Guiado). | iOS Settings path uses "Ajustes" and "botão de Início"; check exact iOS pt-BR names |
 
-## ro (15)
+## ro (17)
 
 | English | Translation | Why |
 | --- | --- | --- |
@@ -147,8 +150,10 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | Effort | Efort | AI reasoning effort level; 'Efort' |
 | This turn | Această tură | AI conversation turn; 'Această tură' |
 | Package power | Putere pachet | CPU package power; 'Putere pachet' |
+| Waxing gibbous | Lună gibbous crescătoare | 'gibbous' kept as loanword; Romanian has no common term |
+| Waning gibbous | Lună gibbous descrescătoare | same |
 
-## nl (13)
+## nl (14)
 
 | English | Translation | Why |
 | --- | --- | --- |
@@ -165,8 +170,9 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | The best way out is always through. | De beste uitweg is altijd erdoorheen. | Quote; literal rendering |
 | , deafened | , hoort niets | Discord 'deafened' rendered 'hoort niets' |
 | Effort | Inspanning | AI reasoning effort; 'Inspanning' |
+| Stage | Podium | Discord Dutch UI term unsure (Podium) |
 
-## pl (21)
+## pl (22)
 
 | English | Translation | Why |
 | --- | --- | --- |
@@ -191,6 +197,7 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | Checks passed | Testy zaliczone | GitHub checks rendered as 'Testy'; maybe 'Kontrole' |
 | The best way out is always through. | Najlepsze wyjście zawsze prowadzi przez środek. | Quote; free rendering |
 | Effort | Wysiłek | AI reasoning effort; 'Wysiłek' |
+| hot | gorąco jej | 'gorąco jej' assumes feminine pet, matching 'idle' = 'bezczynna' |
 
 ## ru (13)
 
@@ -275,7 +282,7 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | Jeff Sickel | 杰夫·西克尔 | Transliterated name |
 | John Johnson | 约翰·约翰逊 | Transliterated name |
 
-## ja (16)
+## ja (18)
 
 | English | Translation | Why |
 | --- | --- | --- |
@@ -295,8 +302,10 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | The best way out is always through. | 最善の出口は、いつも通り抜けることだ。 | Literary quote translation |
 | Drop by drop, a lake is formed. | 塵も積もれば山となる。 | Rendered with the equivalent Japanese proverb 塵も積もれば山となる |
 | Measure twice, cut once. | 念には念を入れよ。 | Rendered with Japanese idiom 念には念を入れよ |
+| Waxing gibbous | 十三夜月 | traditional moon names (十三夜月/寝待月/有明月) may be less clear than 満ちていく月 etc. |
+| Waning gibbous | 寝待月 | see Waxing gibbous |
 
-## ko (18)
+## ko (19)
 
 | English | Translation | Why |
 | --- | --- | --- |
@@ -318,6 +327,7 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | Drop by drop, a lake is formed. | 티끌 모아 태산. | Replaced with the Korean equivalent proverb 티끌 모아 태산. |
 | A journey of a thousand miles begins with a single step. | 천 리 길도 한 걸음부터. | Used Korean idiom 천 리 길도 한 걸음부터. |
 | , deafened | , 헤드셋 음소거 | Discord 'deafened' rendered as headset mute (헤드셋 음소거). |
+| New moon | 삭 | used 삭 (astronomical) rather than 그믐/신월 |
 
 ## id (21)
 
@@ -393,7 +403,7 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | Didn't catch that | Не розчув | Masculine first-person past tense used |
 | Started playing a game | Почав гру | Masculine past tense for a friend of unknown gender |
 
-## hi (13)
+## hi (15)
 
 | English | Translation | Why |
 | --- | --- | --- |
@@ -410,6 +420,8 @@ it is doubtful. Fix one with `Tools/l10n/l10n.py apply` (see AGENTS.md › Local
 | Deleted code is debugged code. | मिटाया गया कोड डिबग किया गया कोड है। | Quote translation, literal. |
 | Drop by drop, a lake is formed. | बूँद-बूँद से सागर भरता है। | Used the common Hindi proverb wording ('सागर' instead of lake). |
 | %@ h | %@ घं॰ | Abbreviated hours as 'घं॰'; check fit. |
+| First quarter | शुक्ल अष्टमी | rendered as शुक्ल अष्टमी (lunar-calendar term) |
+| Last quarter | कृष्ण अष्टमी | rendered as कृष्ण अष्टमी |
 
 ## cs (16)
 

@@ -84,7 +84,7 @@ public struct HackerNewsStory: Decodable, Equatable, Sendable, Identifiable {
     }
 
     /// "▲ 574 · 211 comments · example.com".
-    public var meta: String { "▲ \(score) · \(comments) comments · \(site)" }
+    public var meta: String { L("▲ \(score) · \(comments) comments · \(site)") }
 }
 
 public enum HackerNews {

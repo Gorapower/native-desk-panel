@@ -203,7 +203,7 @@ public enum BridgeClipboardSender {
         } catch let error as TransportError {
             switch error {
             case .cannotConnect, .certificateMismatch:
-                return .unreachable(HostConnection.describe(error, address: host))
+                return .unreachable(L(HostConnection.describe(error, address: host)))
             case .timedOut, .cancelled, .other:
                 return .unknown
             }

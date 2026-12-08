@@ -1,17 +1,18 @@
 # Proof record — S18 Localization (2026-12-08)
 
-Build host: Mac mini over SSH, Xcode 27.2, XcodeGen 2.46 from Homebrew. Linux worker without Xcode. Main at 2ade66a.
+Build host: Mac mini over SSH, Xcode 27.2, XcodeGen 2.46 from Homebrew. Linux worker without Xcode. Rebased on main at 650b7a8 (S11 included).
 
-The app's own texts in the PhoneBox panel's 24 languages (DS-21): 1,275 catalog keys in
+The app's own texts in the PhoneBox panel's 24 languages (DS-21): 1,365 catalog keys in
 `App/Resources/Localizable.xcstrings` plus 4 permission texts in `InfoPlist.xcstrings`, each in all 23 languages other
-than English. 525 keys reuse the PhoneBox panel's own translations where the English text is the same (12,000 of the
-17,342 translations, `www/i18n.js` and `locale-*.js` at v0.10.19); the rest were translated for this slice, and the
-350 the translator was unsure of are listed in [translation-doubts.md](translation-doubts.md) for review.
+than English. 585 keys reuse the PhoneBox panel's own translations where the English text is the same (about 13,100 of the
+31,395 translations, `www/i18n.js` and `locale-*.js` at v0.10.19); the rest were translated for this slice, and the
+362 the translator was unsure of are listed in [translation-doubts.md](translation-doubts.md) for review.
 
 | Check | Result |
 | --- | --- |
-| `python3 Tools/l10n/l10n.py check` (Linux) | `1275 texts, 1275 catalog keys, 0 problems` |
-| `swift test` (DeskPanelKit, macOS) | 582 run, 4 skipped (stock agent tests without a link), 0 failures. `LocalizationTests`: catalog keys from interpolation (`%@`, `%1$@`, `%%`), reordered placeholders, the host's `display.language` (`pt` → `pt-PT`, `zh` → `zh-Hans`, case, `auto`), lookup in the override language's lproj, Arabic values isolated (U+2068/U+2069), the pseudo-language keeping placeholders, a language change observed by a reader of `L()`, **every key of both catalogs in all 24 languages with the same placeholders**, and the sources covered by the catalog (`l10n.py check`) |
+| `python3 Tools/l10n/l10n.py check` (Linux) | `1365 texts, 1365 catalog keys, 0 problems` |
+| `swift test` (DeskPanelKit, macOS) | 615 run, 4 skipped (stock agent tests without a link), 0 failures. `LocalizationTests`: catalog keys from interpolation (`%@`, `%1$@`, `%%`), reordered placeholders, the host's `display.language` (`pt` → `pt-PT`, `zh` → `zh-Hans`, case, `auto`), lookup in the override language's lproj, Arabic values isolated (U+2068/U+2069), the pseudo-language keeping placeholders, a language change observed by a reader of `L()`, **every key of both catalogs in all 24 languages with the same placeholders**, and the sources covered by the catalog (`l10n.py check`) |
+| `xcodebuild test` DeskPanelKit on iPhone 17 / iOS 27.2; app-hosted tests | 610 passed, 4 skipped; 11 passed |
 | `xcodebuild build` (app + Share extension) | Succeeds; the app and the extension each carry 24 `.lproj` folders |
 | Simulator runs below, T3 Device tools, fake agent on Linux | Language by launch argument (`-AppleLanguages (ar)`), the pseudo-language by `-NDPPseudoLanguage YES -NSDoubleLocalizedStrings YES -NSAccentuateLocalizedStrings YES`, a computer's own language by its config (`synthetic/config/ai-language-de.json`, `…-ar.json`). The simulators' system language was not changed |
 

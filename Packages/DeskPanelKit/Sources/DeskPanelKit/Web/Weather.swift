@@ -171,37 +171,40 @@ public struct WeatherForecast: Decodable, Equatable, Sendable {
 
 /// A WMO weather code: its name and a picture (SF Symbol) by day and by night.
 public struct WeatherCondition: Equatable, Sendable {
-    public var text: String
+    public var name: LocalizedText
     public var daySymbol: String
     public var nightSymbol: String
+
+    /// The name in the app's language.
+    public var text: String { L(name) }
 
     public func symbol(isDay: Bool) -> String { isDay ? daySymbol : nightSymbol }
 
     public static func of(_ code: Int?) -> WeatherCondition {
-        guard let code, let known = table[code] else { return WeatherCondition(text: "—", daySymbol: "thermometer.medium", nightSymbol: "thermometer.medium") }
+        guard let code, let known = table[code] else { return WeatherCondition(name: "—", daySymbol: "thermometer.medium", nightSymbol: "thermometer.medium") }
         return known
     }
 
-    private static func c(_ text: String, _ day: String, _ night: String? = nil) -> WeatherCondition {
-        WeatherCondition(text: text, daySymbol: day, nightSymbol: night ?? day)
+    private static func c(_ name: LocalizedText, _ day: String, _ night: String? = nil) -> WeatherCondition {
+        WeatherCondition(name: name, daySymbol: day, nightSymbol: night ?? day)
     }
 
     static let table: [Int: WeatherCondition] = [
-        0: c("Clear", "sun.max.fill", "moon.stars.fill"), 1: c("Mostly clear", "sun.min.fill", "moon.fill"),
-        2: c("Partly cloudy", "cloud.sun.fill", "cloud.moon.fill"), 3: c("Overcast", "cloud.fill"),
-        45: c("Fog", "cloud.fog.fill"), 48: c("Rime fog", "cloud.fog.fill"),
-        51: c("Light drizzle", "cloud.drizzle.fill"), 53: c("Drizzle", "cloud.drizzle.fill"),
-        55: c("Heavy drizzle", "cloud.rain.fill"), 56: c("Freezing drizzle", "cloud.sleet.fill"),
-        57: c("Freezing drizzle", "cloud.sleet.fill"),
-        61: c("Light rain", "cloud.drizzle.fill"), 63: c("Rain", "cloud.rain.fill"), 65: c("Heavy rain", "cloud.heavyrain.fill"),
-        66: c("Freezing rain", "cloud.sleet.fill"), 67: c("Freezing rain", "cloud.sleet.fill"),
-        71: c("Light snow", "cloud.snow.fill"), 73: c("Snow", "cloud.snow.fill"), 75: c("Heavy snow", "snowflake"),
-        77: c("Snow grains", "cloud.snow.fill"),
-        80: c("Light showers", "cloud.sun.rain.fill", "cloud.moon.rain.fill"), 81: c("Showers", "cloud.rain.fill"),
-        82: c("Heavy showers", "cloud.bolt.rain.fill"), 85: c("Snow showers", "cloud.snow.fill"),
-        86: c("Heavy snow showers", "snowflake"),
-        95: c("Thunderstorm", "cloud.bolt.rain.fill"), 96: c("Thunderstorm, hail", "cloud.bolt.rain.fill"),
-        99: c("Severe hail", "cloud.bolt.rain.fill"),
+        0: c(LT("Clear"), "sun.max.fill", "moon.stars.fill"), 1: c(LT("Mostly clear"), "sun.min.fill", "moon.fill"),
+        2: c(LT("Partly cloudy"), "cloud.sun.fill", "cloud.moon.fill"), 3: c(LT("Overcast"), "cloud.fill"),
+        45: c(LT("Fog"), "cloud.fog.fill"), 48: c(LT("Rime fog"), "cloud.fog.fill"),
+        51: c(LT("Light drizzle"), "cloud.drizzle.fill"), 53: c(LT("Drizzle"), "cloud.drizzle.fill"),
+        55: c(LT("Heavy drizzle"), "cloud.rain.fill"), 56: c(LT("Freezing drizzle"), "cloud.sleet.fill"),
+        57: c(LT("Freezing drizzle"), "cloud.sleet.fill"),
+        61: c(LT("Light rain"), "cloud.drizzle.fill"), 63: c(LT("Rain"), "cloud.rain.fill"), 65: c(LT("Heavy rain"), "cloud.heavyrain.fill"),
+        66: c(LT("Freezing rain"), "cloud.sleet.fill"), 67: c(LT("Freezing rain"), "cloud.sleet.fill"),
+        71: c(LT("Light snow"), "cloud.snow.fill"), 73: c(LT("Snow"), "cloud.snow.fill"), 75: c(LT("Heavy snow"), "snowflake"),
+        77: c(LT("Snow grains"), "cloud.snow.fill"),
+        80: c(LT("Light showers"), "cloud.sun.rain.fill", "cloud.moon.rain.fill"), 81: c(LT("Showers"), "cloud.rain.fill"),
+        82: c(LT("Heavy showers"), "cloud.bolt.rain.fill"), 85: c(LT("Snow showers"), "cloud.snow.fill"),
+        86: c(LT("Heavy snow showers"), "snowflake"),
+        95: c(LT("Thunderstorm"), "cloud.bolt.rain.fill"), 96: c(LT("Thunderstorm, hail"), "cloud.bolt.rain.fill"),
+        99: c(LT("Severe hail"), "cloud.bolt.rain.fill"),
     ]
 }
 
@@ -225,8 +228,8 @@ public struct WeatherNow: Equatable, Sendable {
         if let high = forecast.daily?.high.first ?? nil, let low = forecast.daily?.low.first ?? nil {
             parts.append("↑\(place.degrees(high))° ↓\(place.degrees(low))°")
         }
-        if let apparent = current.apparentTemperature { parts.append("Feels like \(place.degrees(apparent))°") }
-        if humidity, let rh = current.humidity, rh.isFinite { parts.append("\(Int(rh.rounded()))% humidity") }
+        if let apparent = current.apparentTemperature { parts.append(L("Feels like \(place.degrees(apparent))°")) }
+        if humidity, let rh = current.humidity, rh.isFinite { parts.append(L("\(Int(rh.rounded()))% humidity")) }
         range = parts.joined(separator: " · ")
     }
 }
@@ -269,7 +272,7 @@ public enum ForecastLayout {
             let rain = i < hours.rain.count ? hours.rain[i] : nil
             let time = hours.time[i]
             let hour = time.count >= 13 ? String(time.dropFirst(11).prefix(2)) : time
-            cells.append(ForecastCell(id: time, label: k == 0 ? "Now" : hour,
+            cells.append(ForecastCell(id: time, label: k == 0 ? L("Now") : hour,
                                       symbol: WeatherCondition.of(code).symbol(isDay: isDay != 0),
                                       high: place.degrees(temperature), low: nil,
                                       rain: rain.flatMap { $0 >= 20 ? Int($0.rounded()) : nil }))
@@ -279,7 +282,7 @@ public enum ForecastLayout {
 
     /// The next `count` days; stops at the first day the model does not forecast.
     public static func daily(_ forecast: WeatherForecast, place: WeatherPlace, count: Int,
-                             locale: Locale = .current) -> [ForecastCell] {
+                             locale: Locale = Localization.locale) -> [ForecastCell] {
         guard let days = forecast.daily else { return [] }
         let weekday = DateFormatter()
         weekday.locale = locale
@@ -295,7 +298,7 @@ public enum ForecastLayout {
             let low = i < days.low.count ? days.low[i] : nil
             let rain = i < days.rain.count ? days.rain[i] : nil
             let code = i < days.code.count ? days.code[i] : nil
-            let label = i == 0 ? "Today" : parse.date(from: days.time[i] + "T12:00").map { weekday.string(from: $0) } ?? days.time[i]
+            let label = i == 0 ? L("Today") : parse.date(from: days.time[i] + "T12:00").map { weekday.string(from: $0) } ?? days.time[i]
             cells.append(ForecastCell(id: days.time[i], label: label, symbol: WeatherCondition.of(code).daySymbol,
                                       high: place.degrees(high), low: low.map(place.degrees),
                                       rain: rain.flatMap { $0 >= 20 ? Int($0.rounded()) : nil }))

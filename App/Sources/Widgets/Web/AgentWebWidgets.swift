@@ -6,8 +6,8 @@ import SwiftUI
 
 /// What these widgets say when the computer has nothing for them.
 @MainActor private func agentMissing<Value>(_ feed: ServiceFeed<Value>) -> String {
-    guard let error = feed.lastError else { return "Loading…" }
-    return error == .notOffered ? "Not offered by this computer" : "Offline"
+    guard let error = feed.lastError else { return L("Loading…") }
+    return error == .notOffered ? L("Not offered by this computer") : L("Offline")
 }
 
 /// News feeds (`feeds`): headlines from the computer's RSS and Atom feeds; a tap opens the article in the computer's
@@ -78,12 +78,12 @@ struct FeedsWidget: View {
     private func open(_ item: FeedsSnapshot.Item, options: FeedsOptions, snapshot: FeedsSnapshot) {
         guard item.openable, let model else { return }
         guard options.canOpen(snapshot) else {
-            model.show("Opening articles is off: turn on “Open articles on the PC” in the widget’s settings", error: true)
+            model.show(L("Opening articles is off: turn on “Open articles on the PC” in the widget’s settings"), error: true)
             return
         }
         let store = context.localStore
         Task {
-            await model.perform("open-\(item.id)", done: "Opening on the computer") { client in
+            await model.perform("open-\(item.id)", done: L("Opening on the computer")) { client in
                 _ = try await client.action(FeedsOptions.openPath(id: item.id))
                 let ids = store.value([String].self, for: FeedsReadList.storeKey) ?? []
                 store.set(FeedsReadList.adding(item.id, to: ids), for: FeedsReadList.storeKey)
@@ -128,9 +128,9 @@ struct StocksWidget: View {
 
     private func list(_ feed: ServiceFeed<StocksSnapshot>, options: StocksOptions) -> some View {
         let snapshot = feed.value
-        let updated = snapshot?.updated.map { Date(timeIntervalSince1970: Double($0) / 1000).formatted(date: .omitted, time: .shortened) }
+        let updated = snapshot?.updated.map { Date(timeIntervalSince1970: Double($0) / 1000).formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.locale)) }
         return VStack(alignment: .leading, spacing: 6) {
-            WebTitle(text: "Stocks", trailing: snapshot?.quotes.isEmpty == false ? (stale(feed) ? "Some data may be stale" : updated) : nil)
+            WebTitle(text: L("Stocks"), trailing: snapshot?.quotes.isEmpty == false ? (stale(feed) ? L("Some data may be stale") : updated) : nil)
             if let quotes = snapshot?.quotes, !quotes.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(quotes) { quote in
@@ -149,7 +149,7 @@ struct StocksWidget: View {
                     }
                 }
             } else {
-                WebEmpty(text: snapshot != nil ? "Rates unavailable" : agentMissing(feed))
+                WebEmpty(text: snapshot != nil ? L("Rates unavailable") : agentMissing(feed))
             }
         }
     }
@@ -159,7 +159,7 @@ struct StocksWidget: View {
         return VStack(alignment: .leading, spacing: 4) {
             if stale(feed) { Text("Some data may be stale").font(.caption2).foregroundStyle(.secondary) }
             if quotes.isEmpty {
-                WebEmpty(text: feed.value != nil ? "Rates unavailable" : agentMissing(feed))
+                WebEmpty(text: feed.value != nil ? L("Rates unavailable") : agentMissing(feed))
             } else {
                 Grid(horizontalSpacing: 6, verticalSpacing: 6) {
                     ForEach(0..<options.rows, id: \.self) { r in
@@ -204,7 +204,7 @@ private struct StockChartTile: View {
             if let minutes = feed.value, minutes.points.count >= 2 {
                 IntradayChart(minutes: minutes, code: quote.code, color: color)
             } else {
-                WebEmpty(text: feed.lastError != nil ? "Offline" : (feed.value != nil ? "Rates unavailable" : "Loading…"))
+                WebEmpty(text: feed.lastError != nil ? L("Offline") : (feed.value != nil ? L("Rates unavailable") : L("Loading…")))
                     .font(.caption2)
             }
         }
@@ -257,9 +257,9 @@ struct GubaWidget: View {
         let feed = options.path.map { ServiceFeed<GubaSnapshot>.for(context.connection, path: $0, interval: { _ in 300 }) }
         VStack(alignment: .leading, spacing: 6) {
             if let feed, let code = options.code {
-                let updated = feed.value?.updated.map { Date(timeIntervalSince1970: Double($0) / 1000).formatted(date: .omitted, time: .shortened) }
-                WebTitle(text: "Stock forum · \(code)",
-                         trailing: feed.value?.error == "stale" ? [updated, "Offline"].compactMap { $0 }.joined(separator: " · ") : updated)
+                let updated = feed.value?.updated.map { Date(timeIntervalSince1970: Double($0) / 1000).formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.locale)) }
+                WebTitle(text: L("Stock forum · \(code)"),
+                         trailing: feed.value?.error == "stale" ? [updated, L("Offline")].compactMap { $0 }.joined(separator: " · ") : updated)
                 if let posts = feed.value?.posts, !posts.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(posts) { post in
@@ -268,8 +268,8 @@ struct GubaWidget: View {
                                 HStack(spacing: 8) {
                                     Text(String(post.author.prefix(10)))
                                     Text(post.shortTime)
-                                    Text("Reads \(post.reads)")
-                                    Text("Comments \(post.comments)")
+                                    Text(L("Reads \(post.reads)"))
+                                    Text(L("Comments \(post.comments)"))
                                 }
                                 .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                             }
@@ -277,11 +277,11 @@ struct GubaWidget: View {
                         }
                     }
                 } else {
-                    WebEmpty(text: feed.value != nil ? "Offline" : agentMissing(feed))
+                    WebEmpty(text: feed.value != nil ? L("Offline") : agentMissing(feed))
                 }
             } else {
-                WebTitle(text: "Stock forum")
-                WebEmpty(text: "Set a six-digit stock code in the widget's settings")
+                WebTitle(text: L("Stock forum"))
+                WebEmpty(text: L("Set a six-digit stock code in the widget's settings"))
             }
         }
         .padding(10)
