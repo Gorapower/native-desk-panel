@@ -18,7 +18,8 @@ import Observation
 /// dialed this phone through usbmuxd), then the Wi-Fi/Tailscale addresses. When the cable comes up the stream moves
 /// onto it; when it goes away the stream and the requests move back to Wi-Fi.
 ///
-/// Only GETs are sent, and a GET may be tried on the next address. This type never sends a POST.
+/// Reads (GET) may be tried on the next address. Commands (POST, `HostConnection+Commands.swift`) are sent once to
+/// one address and never retried.
 @MainActor
 @Observable
 public final class HostConnection: Identifiable {
@@ -55,7 +56,7 @@ public final class HostConnection: Identifiable {
 
     @ObservationIgnored public let policy: RetryPolicy
     @ObservationIgnored public let thresholds: HealthThresholds
-    @ObservationIgnored private let transport: any AgentTransport
+    @ObservationIgnored let transport: any AgentTransport
     @ObservationIgnored private let cable: (any CableLink)?
     @ObservationIgnored private var cableGeneration = 0
     @ObservationIgnored private var cableStarted = false
@@ -65,7 +66,7 @@ public final class HostConnection: Identifiable {
     @ObservationIgnored private var lastCableStreamAttemptAt: Date?
     /// Stream attempts over the cable that failed in a row (reset when one delivers or the cable changes).
     @ObservationIgnored private var cableStreamFailures = 0
-    @ObservationIgnored private let identity: ClientIdentity
+    @ObservationIgnored let identity: ClientIdentity
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
     @ObservationIgnored private var pollTask: Task<Void, Never>?

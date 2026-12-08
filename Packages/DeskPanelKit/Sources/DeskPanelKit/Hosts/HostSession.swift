@@ -15,6 +15,8 @@ public final class HostSession {
     /// The newest state applied (a late or older answer never replaces a newer one).
     public private(set) var state: AgentState?
     public private(set) var config: AgentConfig?
+    /// The pages `config` describes for this device, read once per config.
+    public private(set) var layout: PanelLayout?
     public private(set) var push: PushValues?
     public private(set) var work: JSONValue?
     public private(set) var approvals: ApprovalList?
@@ -183,7 +185,10 @@ public final class HostSession {
         do {
             switch resource {
             case .config:
-                config = try AgentStateDecoder.decode(AgentConfig.self, from: body)
+                let loaded = try AgentStateDecoder.decode(AgentConfig.self, from: body)
+                config = loaded
+                let newLayout = PanelLayout(loaded)
+                if newLayout != layout { layout = newLayout }
             case .push:
                 let values = try AgentStateDecoder.decode(PushValues.self, from: body)
                 // A push event applied while this request was out is newer than an answer with a lower version.

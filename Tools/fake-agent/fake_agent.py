@@ -25,6 +25,8 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
   /stream/on         accept streams again: the app returns to streaming
   /notify?title=…    queue a notification event
   /config/bump       change cfgVersion (the app reloads /api/config)
+  /config/use?file=stock-0.10.19/config/per-phone.json
+                     serve another /api/config fixture (a path under Fixtures/) and change cfgVersion
   /restart           simulate an agent restart: events start again at seq 1 with one queued notification, and
                      open streams close (the app replays ?ev=0 to get it)
 """
@@ -100,6 +102,8 @@ class Agent:
             if ext == ".json" and not name.startswith("state"):
                 with open(os.path.join(state_dir, file)) as f:
                     self.resources[name] = json.load(f)
+        if args.config:
+            self.use_config(args.config)
         self.cfg_version = str(int(time.time() * 1000))
         self.push_version = self.resources.get("push", {}).get("version", 1)
         self.events = []          # [{seq, kind, data, at}], the last 50
@@ -107,6 +111,16 @@ class Agent:
         self.streams_on = True
         self.stream_gen = 0       # bumped to close every open stream
         self.changed = threading.Condition(self.lock)
+
+    def use_config(self, path):
+        """Serves the /api/config fixture at `path` (absolute, or relative to Fixtures/)."""
+        full = path if os.path.isabs(path) else os.path.join(FIXTURES, path)
+        with open(full) as f:
+            config = json.load(f)
+        with self.lock:
+            self.resources["config"] = config
+            self.cfg_version = str(int(time.time() * 1000))
+        log(f"serving config {path}")
 
     def emit(self, kind, data=None):
         with self.lock:
@@ -382,6 +396,14 @@ def control_server(agent, port):
                 with agent.lock:
                     agent.cfg_version = str(int(time.time() * 1000))
                 log("cfgVersion changed")
+            elif url.path == "/config/use" and query.get("file"):
+                try:
+                    agent.use_config(query["file"][0])
+                except (OSError, ValueError) as error:
+                    self.send_response(400)
+                    self.end_headers()
+                    self.wfile.write(f"{error}\n".encode())
+                    return
             elif url.path == "/restart":
                 agent.restart()
             else:
@@ -410,6 +432,8 @@ def main():
     parser.add_argument("--reusable-code", action="store_true", help="let the code pair more than once (tests)")
     parser.add_argument("--token", default=None)
     parser.add_argument("--control-port", type=int, default=18767, help="local scenario switches (0 = off)")
+    parser.add_argument("--config", default=None,
+                        help="/api/config fixture to serve (path under Fixtures/, default stock-0.10.19/state/config.json)")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     args.advertise = args.advertise or local_address()

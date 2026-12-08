@@ -1,7 +1,7 @@
 import DeskPanelKit
 import SwiftUI
 
-/// Sidebar of paired computers and the shown computer's metrics. On iPhone the split view collapses to a stack.
+/// Sidebar of paired computers and the shown computer's pages. On iPhone the split view collapses to a stack.
 /// Which computer this window shows is the window's own `HostPicker` (navigation state only): every detail view and
 /// control is given its own `HostConnection`, and another window could show another computer.
 struct RootView: View {
@@ -27,9 +27,10 @@ struct RootView: View {
             .navigationTitle("Computers")
         } detail: {
             if let id = picker.shown, let connection = registry.connection(for: id) {
-                HostDetailView(connection: connection) {
-                    forget(id)
-                }
+                HostPanelView(connection: connection, forget: { forget(id) }, showComputers: {
+                    picker.select(nil)
+                    columnVisibility = .all // the list is in the sidebar, which may be hidden
+                })
                 .id(id)
                 .safeAreaInset(edge: .top, spacing: 0) {
                     FailoverBanner(registry: registry, picker: picker)
@@ -43,7 +44,7 @@ struct RootView: View {
                 WelcomeView { pairing = PairingRequest(link: nil) }
             } else {
                 ContentUnavailableView("Select a Computer", systemImage: "desktopcomputer",
-                                       description: Text("Choose a paired computer to see its status."))
+                                       description: Text("Choose a paired computer to see its pages."))
             }
         }
         .sheet(item: $pairing) { request in

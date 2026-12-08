@@ -23,11 +23,59 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
 - **Upstream notices.** Code copied or adapted from PhoneBox (MIT) keeps a header naming the source file and the
   copyright, and is listed in THIRD-PARTY-NOTICES.md.
 - Deployment target iOS 17.0; Swift 5 language mode; XCTest.
-- Out of scope for now: dashboards/widget catalog, Control Deck, automation, integrations, Tailscale transport,
-  multi-computer overview UI, signing/TestFlight. The USB cable relay (S15) is in: the app listens on
-  `127.0.0.1:8765` while in front, and each host's `HostConnection` owns its own cable link and route choice; a
-  check with a real cable and usbmuxd needs a physical device and is still pending. `docs/feature-matrix.md`,
-  `docs/agent-compatibility.md` and `docs/parity-plan.md` are owned by another task.
+- Scope follows the slices of `docs/parity-plan.md`. Pages, paging, the grid rules and the widget registry are in
+  (S2); each widget type renders as a placeholder card until its slice registers a view (see
+  [Widget registry](#widget-registry)). The multi-computer picker (S14) and the USB cable relay (S15) are in: the
+  app listens on `127.0.0.1:8765` while in front, and each host's `HostConnection` owns its own cable link and route
+  choice; a check with a real cable and usbmuxd needs a physical device and is still pending. Still out of scope
+  until their slice lands: real widget views (S3–S11, S16), Smart Stack, events and rules on the phone (S12),
+  display behavior and themes (S13), the macOS phone bridge (S17), localization (S18), signing/TestFlight.
+  `docs/feature-matrix.md`, `docs/agent-compatibility.md` and `docs/parity-plan.md` are owned by another task.
+
+## Widget registry
+
+The layout engine (S2) renders the pages a host's `/api/config` gives this device. Every widget slice plugs into it
+the same way, touching only its own files, so the slices can run in parallel without conflicts.
+
+- **Layout (do not change in a widget slice).** `Kit/Layout/` (`Kit/` = `Packages/DeskPanelKit/Sources/DeskPanelKit/`):
+  `PanelLayout` (pages, home page, display options), `PanelGrid` and `PageArrangement` (12 × 6, tablet rows,
+  portrait auto-pack, a page's own upright layout, `landscapeHidden`), `PanelScene` (page shown, idle return),
+  `WidgetCatalog` (all 155 stock types, each with its owning slice) and `WidgetKey`. `App/Sources/Pages/` holds the
+  pager, page bar and overview; `App/Sources/Widgets/WidgetRegistry.swift` and `WidgetView.swift` the contract.
+- **Your registry file.** Each widget slice owns exactly one file in `App/Sources/Widgets/Registry/`: S3
+  `System.swift`, S4 `TimeAndPersonal.swift`, S5 `Media.swift`, S6 `Deck.swift`, S7 `Trackpad.swift`, S8 `AI.swift`,
+  S9 `Integrations.swift`, S10 `Streaming.swift`, S11 `Web.swift`, S12 `Stack.swift`, S14 `Computers.swift`, S16
+  `Phone.swift`. Its header lists the types the slice owns. Add one entry per type you build:
+
+  ```swift
+  extension WidgetRegistryGroup {
+      static let systemWidgets = WidgetRegistryGroup(slice: .s3, entries: [
+          WidgetRegistration("gauge") { context in GaugeWidget(context: context) },
+          WidgetRegistration("stat", bare: true) { context in StatWidget(context: context) }, // draws its own card
+      ])
+  }
+  ```
+
+  `WidgetRegistryTests` (app-hosted) fails when a group registers a type another slice owns, a type twice, or an
+  iOS-exception type. Do not edit `WidgetRegistry.swift`, `WidgetView.swift`, another slice's registry file or
+  `project.yml` (`App/Sources` is picked up as a whole).
+- **Your views** go in your own folder (`App/Sources/Widgets/<Area>/`, named in your registry file's header). A view
+  gets a `WidgetContext`: `connection` (the host it shows; act on nothing else), `session` (that host's `state`,
+  `config`, `push`, `work`, `approvals`, `quotas`, events), `page`, `widget` (its raw `options`), `key`,
+  `localStore`, `place` (cells on this screen) and `mode`. The card (rounded tile, fills its cells) is drawn for you unless `bare`.
+  Keep any phone-local state (timers, counters, selections) in `context.localStore` (that host's
+  `HostLocalStore`, cleared when the host is forgotten) under `context.key.agentReference`, never in a global.
+- **Logic and protocol** go in `Kit/<Area>/` (the folder the parity plan names for your slice), with unit tests in
+  `Packages/DeskPanelKit/Tests/DeskPanelKitTests/<Area>Tests.swift`. Decode your options and payloads there, not in
+  views. Commands are POSTs sent once with `HostConnection.sendCommand(_:)` (never retried); reads go through the
+  host's session.
+- **Fixtures** go in `Fixtures/stock-0.10.19/<area>/` when recorded from a stock agent (see Proof › 4) and in
+  `Fixtures/synthetic/<area>/` otherwise, with tokens as `FIXTURE-TOKEN-…` and machine names scrubbed. The fake agent
+  serves `Fixtures/stock-0.10.19/state/<name>.json` for `GET /api/<name>` and any config with `--config` or
+  `/config/use`, so a slice adds fixture files instead of editing it.
+- **Proof** for a widget slice: unit tests for decoding and rules, plus screenshots of each widget on both proof
+  simulators in both orientations. `Fixtures/stock-0.10.19/config/all-templates.json` puts all 31 templates on pages
+  for a quick look.
 
 ## Proof
 
@@ -54,7 +102,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 141 tests, with 1 test skipped and 0 failures` (the skipped one is the
+Expected: `kit-test` ends with `Executed 185 tests, with 1 test skipped and 0 failures` (the skipped one is the
 stock-agent test). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -79,7 +127,12 @@ curl localhost:18767/stream/off   # close the SSE stream -> app shows "Polling e
 curl 'localhost:18767/notify?title=Hi'   # an event -> "Last event: Hi"
 curl localhost:18767/restart      # evSeq restarts; raise it first with two notifies so the drop is visible
 curl localhost:18767/config/bump  # cfgVersion changes -> the app reloads /api/config
+curl 'localhost:18767/config/use?file=stock-0.10.19/config/all-templates.json'  # serve another layout (all 31 templates)
 ```
+
+Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. Other layouts:
+`…/all-templates-tablet-rows.json` (tablet rows on), `…/per-phone.json` (three pages, home page `clock`) and
+`synthetic/config/page-bar-left-idle.json` (docked page bar on the left, 15 s idle return).
 
 Each start makes a new one-time code; restart it to pair another simulator.
 
@@ -112,7 +165,12 @@ app to the background (or close the device) on one before the next. A local stoc
    - `press 'id="pair-button"'` (iPhone) or `press 'label="Pair a Computer"'` (iPad welcome screen)
    - `fill 'id="pair-link-field"' "<link from link.txt>"`, then press the keyboard's **Done**, then **Continue**
    - check the confirmation shows the fake agent's check code, then `press 'id="pair-confirm"'`
-   - the metrics screen shows **Online** with charts; use the signals above for **Stale** and **Offline**
+   - the computer's pages appear (placeholder cards until widget slices land); swipe sideways to turn pages (the
+     last page wraps to the first), tap the dots or the grid button for the overview
+   - the ⓘ **Connection** button shows the status screen: **Online** with charts; use the signals above for
+     **Stale** and **Offline**
+   - every template: start the fake agent with the all-templates config and take a screenshot after each sideways
+     swipe (`swipe 700 200 150 200` in iPhone landscape); 33 pages, then the first page again
    - iPad: `orientation landscape-left` and **Show Sidebar** for the split view
    - capture with `device_screenshot`; keep screenshots in `docs/proof/` (scaled to ≤ 900 px)
 3. Never use `simctl` (or scripts wrapping it) for launches, taps, text or screenshots.

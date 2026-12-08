@@ -20,8 +20,15 @@ Adapted files:
 - `Packages/DeskPanelKit/Tests/DeskPanelKitTests/FailoverTests.swift` ← `ios/PhoneBox/PhoneBoxKit/Tests/PhoneBoxKitTests/FailoverTests.swift`
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Hosts/AddressRules.swift` ← `android/app/src/main/java/net/oxog/phonebox/deskpanel/AgentLink.kt`
   (typed addresses, network search candidates and back-off)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Layout/PanelGrid.swift` ← `android/app/src/main/assets/www/grid.js` and
+  `main.js` (`pageLayout`: grid size, placement, portrait packing, upright layouts)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Layout/PanelLayout.swift` and `PanelScene.swift` ←
+  `android/app/src/main/assets/www/main.js` (enabled pages, home page, page references, page bar settings, idle
+  return) and `agent/PhoneBox.Agent/Config.cs` (page and widget fields)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Layout/WidgetCatalog.swift` ← `agent/PhoneBox.Agent/widgets.json`
+  (widget type ids, names and categories)
 
-The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/` and `sse/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
+The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/` and `config/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 
 ```
 MIT License

@@ -82,6 +82,18 @@ public enum AgentRequest {
         return request
     }
 
+    /// An authenticated `POST` of an agent command with no body. Sent once, to one address: never retried.
+    public static func command(host: String, port: Int, path: String, token: String, identity: ClientIdentity) -> URLRequest? {
+        guard let url = url(host: host, port: port, path: path) else { return nil }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = stateTimeout
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        identify(&request, identity: identity)
+        return request
+    }
+
     static func identify(_ request: inout URLRequest, identity: ClientIdentity) {
         request.setValue(identity.appVersion, forHTTPHeaderField: "X-PhoneBox-App")
         request.setValue("ios", forHTTPHeaderField: "X-PhoneBox-Platform")

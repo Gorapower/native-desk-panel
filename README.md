@@ -2,8 +2,10 @@
 
 An independent, open-source, fully native SwiftUI app for iPhone and iPad that connects to computers running the
 [PhoneBox](https://github.com/ersinkoc/phonebox) desktop agent. It pairs over Wi-Fi with the agent's own pairing
-flow and shows each computer's status and live metrics (CPU, GPU, memory, disks, network) with native Swift Charts,
-including clear stale and offline states.
+flow, shows the pages each computer's agent sets up for this device (12 × 6 grid, tablet rows, upright layouts,
+paging that wraps, page bar and overview), and each computer's status and live metrics (CPU, GPU, memory, disks,
+network) with native Swift Charts, including clear stale and offline states. Widgets show as placeholder cards
+until their native views land.
 
 This project is a client only. The desktop agent stays upstream and unmodified; you install it from the PhoneBox
 project. Native Desk Panel is not affiliated with or endorsed by PhoneBox.
@@ -23,14 +25,16 @@ The app speaks the stock agent's Wi-Fi protocol:
   key as a Bearer token, falling back to `GET /api/state?ev=<seq>` every second while the stream is down and
   replaying `?ev=0` after an agent restart;
 - `GET /api/config` (reloaded when `cfgVersion` changes and every 60 s), `/api/push`, `/api/work`, `/api/approvals`
-  and `/api/quotas`, kept per computer in its own `HostSession`.
+  and `/api/quotas`, kept per computer in its own `HostSession`; the config's pages for this device (`X-PhoneBox-Device`),
+  home page and page navigation settings drive the panel;
+- `POST /api/rules/pause?minutes=` from the overview, sent once and never retried;
 - the iPhone USB cable relay of `IosUsbBridge` (agent 0.9.30+): while in front, the app listens on `127.0.0.1:8765`,
   answers each agent pipe with a fresh nonce (`PhoneBox-USB 1 …` / `AUTH <HMAC>` / `GO`), and sends that computer's
   requests over the cable first, with the same pinned TLS and key, falling back to Wi-Fi when it is unplugged.
 
 | Agent version | How it was checked |
 | --- | --- |
-| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent (`stock-0.10.19/state/`, `sse/`: live stream with events, config change, restart and `?ev=0` replay); live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused, `/api/stream` over the pinned session, config matching `cfgVersion`, a notification delivered live, and the stream over the USB relay with a test dialer in usbmuxd's place, then back on Wi-Fi). A real cable with usbmuxd is not checked yet (needs a physical iPhone) |
+| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent (`stock-0.10.19/state/`, `sse/`: live stream with events, config change, restart and `?ev=0` replay); live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused, `/api/stream` over the pinned session, config matching `cfgVersion`, a notification delivered live, and the stream over the USB relay with a test dialer in usbmuxd's place, then back on Wi-Fi); `/api/config` recorded with all 31 templates, an upright page, tablet rows and per-phone pages (`stock-0.10.19/config/`), and the rules pause answers. A real cable with usbmuxd is not checked yet (needs a physical iPhone) |
 | 0.10.13 | Research reference for the protocol; not run |
 
 To pair, turn on **Wi-Fi & Tailscale** in the agent's settings and choose **Pair a phone over Wi-Fi**, then scan
@@ -44,8 +48,8 @@ is never resent to another computer. Each computer's connection settings take ex
 search this device's Wi-Fi network for the computer's certificate, on request or (opt-in) automatically. Forgetting
 a computer deletes its key, its addresses and this device's widget data for it.
 
-Tailscale-specific transport, dashboards and widgets, Control Deck, automation and the side-by-side
-multi-computer overview are not built yet.
+Tailscale-specific transport, native widget views (each widget is a placeholder card for now), Control Deck,
+automation on the phone and the side-by-side multi-computer overview are not built yet.
 
 ## Requirements
 
@@ -57,7 +61,7 @@ multi-computer overview are not built yet.
 
 ```
 project.yml                 XcodeGen definition of the app and its app-hosted tests
-App/Sources                 SwiftUI app: host list, pairing, metrics
+App/Sources                 SwiftUI app: host list, pairing, pages and widget registry, metrics
 App/Tests                   app-hosted tests (Keychain)
 Packages/DeskPanelKit       core logic: protocol, pinned transport, host-scoped state + unit tests and fixtures
 Tools/fake-agent            fixture-driven fake agent (Python standard library + openssl)
