@@ -52,7 +52,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 42 tests, with 1 test skipped and 0 failures` (the skipped one is the
+Expected: `kit-test` ends with `Executed 43 tests, with 1 test skipped and 0 failures` (the skipped one is the
 stock-agent test). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
