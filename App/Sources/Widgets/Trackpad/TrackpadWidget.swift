@@ -25,7 +25,7 @@ struct TrackpadWidget: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "rectangle.and.hand.point.up.left")
-                Text(options.title ?? "Trackpad").lineLimit(1)
+                Text(options.title ?? L("Trackpad")).lineLimit(1)
                 Spacer(minLength: 4)
                 if options.control { TrackpadStatusChip(status: link?.status ?? .idle) }
             }
@@ -80,7 +80,7 @@ struct TrackpadWidget: View {
                 TrackpadSurface(engine: engine, options: options, gesturesAct: context.session.state?.os == "macos",
                                 link: link, barActive: $barActive, touching: $touching)
                     .accessibilityIdentifier("trackpad-surface")
-                    .accessibilityLabel(options.title ?? "Trackpad")
+                    .accessibilityLabel(options.title ?? L("Trackpad"))
                     .accessibilityHint(options.hint)
             }
         }
@@ -103,7 +103,7 @@ struct TrackpadWidget: View {
 
     private func turnOnControl(_ options: TrackpadOptions) -> String {
         options.control
-            ? "Turn on control: the computer refused this trackpad. Allow mouse control for it in the computer's widget settings."
+            ? L("Turn on control: the computer refused this trackpad. Allow mouse control for it in the computer's widget settings.")
             : options.hint
     }
 
@@ -128,12 +128,12 @@ private struct TrackpadStatusChip: View {
     var body: some View {
         let (text, symbol): (String, String) = {
             switch status {
-            case .idle: return ("Paused", "pause.circle")
-            case .connecting: return ("Connecting…", "ellipsis.circle")
-            case .socket: return ("Live", "dot.radiowaves.left.and.right")
-            case .posting: return ("Sending by request", "arrow.up.circle")
-            case .controlOff: return ("Control off", "lock.circle")
-            case .unreachable: return ("Not answering", "exclamationmark.circle")
+            case .idle: return (L("Paused"), "pause.circle")
+            case .connecting: return (L("Connecting…"), "ellipsis.circle")
+            case .socket: return (L("Live"), "dot.radiowaves.left.and.right")
+            case .posting: return (L("Sending by request"), "arrow.up.circle")
+            case .controlOff: return (L("Control off"), "lock.circle")
+            case .unreachable: return (L("Not answering"), "exclamationmark.circle")
             }
         }()
         Label(text, systemImage: symbol)

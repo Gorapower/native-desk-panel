@@ -80,11 +80,14 @@ public struct TrackpadOptions: Equatable, Sendable {
         }
     }
 
-    /// The hint under the pad's icon.
+    /// The hint under the pad's icon (the stock panel's four wordings).
     public var hint: String {
-        guard control else { return "Turn on control for this trackpad in the computer's widget settings" }
-        let drag = doubleTapDrag ? "Double-tap to drag" : "Hold to drag"
-        let scroll = scrollBar == .none ? "Two fingers to scroll" : "Bar or 2 fingers to scroll"
-        return "Drag to move · Tap to click · \(drag) · \(scroll)"
+        guard control else { return L("Turn on control for this trackpad in the computer's widget settings") }
+        switch (doubleTapDrag, scrollBar == .none) {
+        case (true, false): return L("Drag to move · Tap to click · Double-tap to drag · Bar or 2 fingers to scroll")
+        case (true, true): return L("Drag to move · Tap to click · Double-tap to drag · Two fingers to scroll")
+        case (false, false): return L("Drag to move · Tap to click · Hold to drag · Bar or 2 fingers to scroll")
+        case (false, true): return L("Drag to move · Tap to click · Hold to drag · Two fingers to scroll")
+        }
     }
 }
