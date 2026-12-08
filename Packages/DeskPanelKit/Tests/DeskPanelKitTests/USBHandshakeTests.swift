@@ -51,6 +51,10 @@ final class USBHandshakeTests: XCTestCase {
         let replay = USBHandshake.authCode(token: "FIXTURE-TOKEN-studio", nonce: String(repeating: "a", count: 64))
         XCTAssertNil(USBHandshake.match(authLine: "AUTH " + replay, nonce: nonce, candidates: candidates))
         XCTAssertNil(USBHandshake.match(authLine: "nonsense", nonce: nonce, candidates: candidates))
+        // Two hosts with the same key: the pipe cannot tell which one dialed, so it joins neither.
+        let shared = [(id: "old", token: "FIXTURE-TOKEN-studio"), (id: "new", token: "FIXTURE-TOKEN-studio")]
+        let studio = USBHandshake.authCode(token: "FIXTURE-TOKEN-studio", nonce: nonce)
+        XCTAssertNil(USBHandshake.match(authLine: "AUTH " + studio, nonce: nonce, candidates: shared))
         let empty = USBHandshake.authCode(token: "", nonce: nonce)
         XCTAssertNil(USBHandshake.match(authLine: "AUTH " + empty, nonce: nonce, candidates: [(id: "none", token: "")]))
     }

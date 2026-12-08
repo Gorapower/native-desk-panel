@@ -162,15 +162,19 @@ final class CableRouteTests: XCTestCase {
         agent.queue(wifi)
         agent.queue(wifiFallback)
         agent.queue(viaCable)
-        final class Attempts: @unchecked Sendable { var cable = 0 }
-        let attempts = Attempts()
+        let failed = NSLock()
+        final class Flag: @unchecked Sendable { var done = false }
+        let firstFailed = Flag()
         var policy = fast
         policy.cableRetryInterval = 0.3
         let transport = FakeTransport(pin: Fixture.stockFingerprint, handler: { try agent.handle($0) }, streamHandler: { request in
             // The first stream over the cable fails (a bad pipe); the relay itself stays up.
             if request.url?.host == "127.0.0.1" {
-                attempts.cable += 1
-                if attempts.cable == 1 { throw TransportError.cannotConnect }
+                let first = failed.withLock { () -> Bool in
+                    defer { firstFailed.done = true }
+                    return !firstFailed.done
+                }
+                if first { throw TransportError.cannotConnect }
             }
             return try agent.openStream(request)
         })
@@ -182,17 +186,26 @@ final class CableRouteTests: XCTestCase {
         pumps.append(agent.pump(wifi))
         await waitUntil("streaming over Wi-Fi") { connection.isStreaming(at: Date()) }
 
+        func cableStreams() -> Int { transport.streamRequests.filter { $0.url?.host == "127.0.0.1" }.count }
         cables.links[0].plug(50_006)
         pumps.append(agent.pump(wifiFallback))
         await waitUntil("the cable attempt failed and Wi-Fi took the stream") {
-            attempts.cable == 1 && transport.streamRequests.last?.url?.host == "192.168.1.20" && connection.isStreaming(at: Date())
+            cableStreams() == 1 && transport.streamRequests.last?.url?.host == "192.168.1.20" && connection.isStreaming(at: Date())
         }
         pumps.append(agent.pump(viaCable))
         await waitUntil("the stream tried the cable again and stays on it") {
             connection.activeRoute == .cable && connection.isStreaming(at: Date()) && transport.streamRequests.last?.url?.host == "127.0.0.1"
         }
-        XCTAssertEqual(attempts.cable, 2)
+        XCTAssertEqual(cableStreams(), 2)
         connection.stop()
+    }
+
+    func testACableThatKeepsFailingIsTriedLessOften() {
+        let policy = RetryPolicy(cableRetryInterval: 10)
+        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 0), 10)
+        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 1), 10)
+        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 3), 40)
+        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 50), RetryPolicy.cableMaxRetryInterval)
     }
 
     func testRetryKeepsTheCableAndStopClosesIt() async {

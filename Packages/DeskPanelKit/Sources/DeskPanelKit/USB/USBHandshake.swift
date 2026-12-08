@@ -71,17 +71,16 @@ public enum USBHandshake {
         return bytes.map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Which of the candidates' tokens produced `authLine` for `nonce`; nil when none did (or the line is not a
-    /// valid `AUTH`). Each comparison takes the same time whatever the bytes, and every candidate is compared.
+    /// Which of the candidates' tokens produced `authLine` for `nonce`; nil when none did, when several share that
+    /// token (e.g. one agent paired again after its certificate changed: the pipe cannot tell which), or when the line
+    /// is not a valid `AUTH`. Each comparison takes the same time whatever the bytes, and every candidate is compared.
     public static func match<ID>(authLine: String, nonce: String, candidates: [(id: ID, token: String)]) -> ID? {
         guard let mac = parseAuth(authLine) else { return nil }
-        var found: ID?
+        var found: [ID] = []
         for candidate in candidates where !candidate.token.isEmpty {
-            if constantTimeEqual(mac, authCode(token: candidate.token, nonce: nonce)), found == nil {
-                found = candidate.id
-            }
+            if constantTimeEqual(mac, authCode(token: candidate.token, nonce: nonce)) { found.append(candidate.id) }
         }
-        return found
+        return found.count == 1 ? found[0] : nil
     }
 
     static func constantTimeEqual(_ left: String, _ right: String) -> Bool {

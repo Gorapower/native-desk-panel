@@ -58,6 +58,8 @@ public final class HostConnection: Identifiable {
     @ObservationIgnored private var streamRoute: HostRoute?
     /// When the stream last tried the cable.
     @ObservationIgnored private var lastCableStreamAttemptAt: Date?
+    /// Stream attempts over the cable that failed in a row (reset when one delivers or the cable changes).
+    @ObservationIgnored private var cableStreamFailures = 0
     @ObservationIgnored private let identity: ClientIdentity
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
@@ -199,6 +201,7 @@ public final class HostConnection: Identifiable {
     private func cableChanged(_ port: UInt16?, generation: Int) {
         guard generation == cableGeneration, cableStarted, port != cablePort else { return }
         cablePort = port
+        cableStreamFailures = 0
         if port == nil, activeRoute == .cable { activeRoute = nil }
         guard isRunning, policy.streamEnabled else { return }
         let onCable = streamRoute == .cable
@@ -208,7 +211,8 @@ public final class HostConnection: Identifiable {
     /// The cable is up but the stream fell back to Wi-Fi (its cable attempt failed): try the cable again now and then.
     private func retryCableStreamIfDue(at date: Date) {
         guard policy.streamEnabled, cablePort != nil, streamStatus == .open, case .network = streamRoute else { return }
-        if let last = lastCableStreamAttemptAt, date.timeIntervalSince(last) < policy.cableRetryInterval { return }
+        if let last = lastCableStreamAttemptAt,
+           date.timeIntervalSince(last) < policy.cableRetryDelay(afterFailures: cableStreamFailures) { return }
         restartStream()
     }
 
@@ -352,6 +356,7 @@ public final class HostConnection: Identifiable {
             do {
                 (response, body) = try await transport.openStream(request)
             } catch {
+                if endpoint.route == .cable { cableStreamFailures += 1 }
                 continue // the next address; the poll reports the failure
             }
             guard !Task.isCancelled else { return false }
@@ -394,6 +399,7 @@ public final class HostConnection: Identifiable {
         // Any state frame is the stream's heartbeat, also one a little older than a poll answer shown meanwhile.
         let isState = update.received
         if isState {
+            if endpoint.route == .cable { cableStreamFailures = 0 }
             lastStreamStateAt = at
             recordAnswer(endpoint, at: at, newSample: update.newSample)
         }
