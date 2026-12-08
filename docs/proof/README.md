@@ -1,4 +1,50 @@
-# Proof record — S1 live data core (2026-12-07)
+# Proof record — S15 USB cable relay (2026-12-07/08)
+
+Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. No physical device:
+the agent's usbmuxd side is played by a dialer on the Mac, which the Simulator reaches on the Mac's own loopback.
+
+| Check | Agent | Result |
+| --- | --- | --- |
+| `swift test` (DeskPanelKit, macOS): handshake lines and HMAC (vector computed the way `IosUsbBridge.Auth` does), host matching by key, the relay end to end on loopback (a pipe joins the host whose key answered and carries a request, wrong answer and silent dialer closed, idle pipes that end take the cable down, stop closes pipes and listener), `HostConnection` route choice (cable first, Wi-Fi fallback in the same request, stream moves onto the cable and back, Retry keeps the pipes, per-host links in the registry) | Scripted transports and loopback test dialers on free ports (never 8765) | 106 run, 105 passed, 1 skipped (stock test without a link) |
+| `xcodebuild test -scheme DeskPanelKit`, iPhone 18 Pro / iOS 27.2 | Same (the relay tests run inside the Simulator) | 105 passed, 1 skipped |
+| `xcodebuild test -scheme NativeDeskPanel`, iPhone 18 Pro / iOS 27.2 | none (Keychain) | 2 passed |
+| `StockAgentIntegrationTests` with `NDP_STOCK_PAIR_LINK` (macOS → Linux over LAN), now with a cable leg: an in-test dialer joins relay pipes to the agent's Wi-Fi listener like `IosUsbBridge` | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated config, ports 18765/18766 | Passed: `STOCK-AGENT-USB route=cable stream=open relays=1 bytes=9844 samples=3`, then with the dialer stopped `STOCK-AGENT-USB-FALLBACK route=wifi stream=open phase=online` |
+| Simulator screenshots below | Fake agent on Linux (`--token FIXTURE-TOKEN-usb-relay-proof`) + `Tools/usb-dialer/usb_dialer.py` on the Mac (12 pipes, attached ssh session) | Wi-Fi → plugged: "USB cable: Connected" with the live stream over the relay → unplugged: back to "Wi-Fi: …" at once, still online and streaming |
+
+USB preferred over Wi-Fi, measured on the Mac with `lsof` on the Simulator app's process while the dialer ran:
+12 pipes on `127.0.0.1:8765`, and after the one keep-alive Wi-Fi socket left over from before the cable closed, **no
+socket to the agent's Wi-Fi address** at 23:53:43 and 23:54:13 while the dialer's relayed byte count kept growing
+(`summary: … 3 open, 8690 bytes up, 70408 bytes down`). Stopping the dialer flipped the app to
+"Wi-Fi: 192.168.50.156 · USB cable: Not connected" with the stream still live within a second.
+
+"Cable wins" (MC-4): with the iPhone on the computer list and nothing selected, starting the dialer opened that
+computer's page on its own (`navigation-bar "Studio PC"`, "USB cable: Connected").
+
+Found on the way: a dialer left running after its ssh session ends gets `EHOSTUNREACH` ("No route to host") for LAN
+connections (macOS Local Network privacy), so its pipes failed after `GO` and the app correctly fell back to Wi-Fi
+per request. The dialer now runs in an attached ssh session (`AGENTS.md` › Proof › 2b).
+
+**Pending (physical device):** a real cable with usbmuxd on macOS, Linux and Windows hosts. Not claimed here.
+
+## iPhone 18 Pro — iOS 27.2 (`6A5E442A-1F89-4E1D-AB75-0302A4259041`)
+
+| Wi-Fi only | Dialer started: over the USB cable | Dialer stopped: back on Wi-Fi |
+| --- | --- | --- |
+| ![](s15-iphone-1-wifi.png) | ![](s15-iphone-2-usb-cable.png) | ![](s15-iphone-3-unplugged-wifi.png) |
+
+## iPad mini (A17 Pro) — iOS 27.0 (`D6CA172C-20F8-42A3-8AE7-CC3150391194`), landscape with sidebar
+
+Two paired hosts: the dialer answers with Workshop PC's key, so only Workshop PC's link takes the pipes.
+
+| Wi-Fi only | Over the USB cable | Back on Wi-Fi |
+| --- | --- | --- |
+| ![](s15-ipad-1-wifi.png) | ![](s15-ipad-2-usb-cable.png) | ![](s15-ipad-3-unplugged-wifi.png) |
+
+| Offline host: no answer over Wi-Fi, no cable |
+| --- |
+| ![](s15-ipad-4-offline-two-hosts.png) |
+
+# Earlier: proof record — S1 live data core (2026-12-07)
 
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode.
 

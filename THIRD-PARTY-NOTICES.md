@@ -13,6 +13,9 @@ Adapted files:
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Pairing/PairingClient.swift` ← `ios/PhoneBox/PhoneBox/Pairing/PairingService.swift`
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Stream/EventSequencer.swift` ← `android/app/src/main/assets/www/main.js`
   (event sequencing, restart replay and stale-answer rules)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/USB/USBHandshake.swift` ← `ios/PhoneBox/PhoneBoxKit/Sources/PhoneBoxKit/USBHandshake.swift`
+  (plus the nonce, HMAC and constant-time helpers of `ios/PhoneBox/PhoneBox/USB/USBLink.swift`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/USB/USBRelay.swift` ← `ios/PhoneBox/PhoneBox/USB/USBLink.swift`
 
 The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/` and `sse/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 

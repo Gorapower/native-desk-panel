@@ -14,6 +14,10 @@ import Observation
 ///   restart or a catch-up is due after a reconnect, even if a new stream is live. Each tick also loads the
 ///   session's resources that are due.
 ///
+/// Each request tries the USB cable first while this host's `CableLink` reports an authenticated relay (the agent
+/// dialed this phone through usbmuxd), then the Wi-Fi/Tailscale addresses. When the cable comes up the stream moves
+/// onto it; when it goes away the stream and the requests move back to Wi-Fi.
+///
 /// Only GETs are sent, and a GET may be tried on the next address. This type never sends a POST.
 @MainActor
 @Observable
@@ -34,8 +38,12 @@ public final class HostConnection: Identifiable {
     /// When the next poll is due (nil while one is running or the connection is stopped).
     public private(set) var nextAttemptAt: Date?
     public private(set) var isRunning = false
-    /// The address that answered last.
+    /// The Wi-Fi/Tailscale address that answered last (unchanged by answers over the cable).
     public private(set) var activeAddress: String?
+    /// How the last answer arrived: over the cable or over the network at an address.
+    public private(set) var activeRoute: HostRoute?
+    /// The loopback port of this host's cable relay while the agent holds an authenticated pipe; nil otherwise.
+    public private(set) var cablePort: UInt16?
     public private(set) var streamStatus: StreamStatus = .closed
     /// When the open stream last delivered a `state` frame.
     public private(set) var lastStreamStateAt: Date?
@@ -43,6 +51,11 @@ public final class HostConnection: Identifiable {
     @ObservationIgnored public let policy: RetryPolicy
     @ObservationIgnored public let thresholds: HealthThresholds
     @ObservationIgnored private let transport: any AgentTransport
+    @ObservationIgnored private let cable: (any CableLink)?
+    @ObservationIgnored private var cableGeneration = 0
+    @ObservationIgnored private var cableStarted = false
+    /// The route of the open (or opening) stream.
+    @ObservationIgnored private var streamRoute: HostRoute?
     @ObservationIgnored private let identity: ClientIdentity
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
@@ -58,6 +71,7 @@ public final class HostConnection: Identifiable {
     public init(
         credentials: HostCredentials,
         makeTransport: TransportFactory,
+        makeCableLink: CableLinkFactory? = nil,
         identity: ClientIdentity,
         policy: RetryPolicy = .standard,
         thresholds: HealthThresholds = .standard,
@@ -69,6 +83,7 @@ public final class HostConnection: Identifiable {
         self.credentials = credentials
         self.session = HostSession(hostID: credentials.id, history: history)
         self.transport = makeTransport(credentials.fingerprint, AgentRequest.stateTimeout)
+        self.cable = makeCableLink?(credentials.id, credentials.token)
         self.identity = identity
         self.policy = policy
         self.thresholds = thresholds
@@ -94,12 +109,21 @@ public final class HostConnection: Identifiable {
         return date.timeIntervalSince(last) < policy.streamLiveWindow
     }
 
+    /// Whether the agent holds an authenticated USB pipe to this phone (requests go over the cable first).
+    public var isCableConnected: Bool { cablePort != nil }
+
     // MARK: - Lifecycle
 
     /// Starts the stream and the poll fallback (the app came to the foreground, or the host was paired). The first
     /// answer then reloads the config, pushed values, approvals, quotas and work, which may have changed meanwhile.
     /// Does nothing while already running.
     public func start() {
+        guard !isRunning else { return }
+        startCable()
+        startLoops()
+    }
+
+    private func startLoops() {
         guard !isRunning else { return }
         isRunning = true
         wantsFullLoad = true
@@ -112,8 +136,14 @@ public final class HostConnection: Identifiable {
         }
     }
 
-    /// Stops streaming, polling and loading (app in the background, host forgotten). Keeps the last data.
+    /// Stops streaming, polling and loading, and closes the cable relay (app in the background, host forgotten).
+    /// Keeps the last data.
     public func stop() {
+        stopCable()
+        stopLoops()
+    }
+
+    private func stopLoops() {
         pollTask?.cancel()
         streamTask?.cancel()
         for load in loads.values { load.task.cancel() }
@@ -124,19 +154,85 @@ public final class HostConnection: Identifiable {
         isRunning = false
         nextAttemptAt = nil
         streamStatus = .closed
+        streamRoute = nil
         lastStreamStateAt = nil
     }
 
-    /// Asks the host now instead of waiting (the "Retry now" button); reconnects the stream.
+    /// Asks the host now instead of waiting (the "Retry now" button); reconnects the stream. Keeps the cable's pipes.
     public func refreshNow() {
-        stop()
-        start()
+        stopLoops()
+        startCable()
+        startLoops()
     }
 
     /// Ends the connection for good: the host was forgotten or replaced.
     public func invalidate() {
         stop()
         transport.invalidate()
+    }
+
+    // MARK: - Cable
+
+    private func startCable() {
+        guard let cable, !cableStarted else { return }
+        cableStarted = true
+        cableGeneration += 1
+        let generation = cableGeneration
+        cable.start { [weak self] port in
+            Task { @MainActor [weak self] in self?.cableChanged(port, generation: generation) }
+        }
+    }
+
+    private func stopCable() {
+        guard let cable, cableStarted else { return }
+        cableStarted = false
+        cableGeneration += 1
+        cable.stop()
+        cablePort = nil
+        if activeRoute == .cable { activeRoute = nil }
+    }
+
+    /// The cable came up or went down. The stream moves to the cable when it comes up and back to Wi-Fi when it
+    /// goes down (its pipe is gone, so waiting for the read to fail would only delay that).
+    private func cableChanged(_ port: UInt16?, generation: Int) {
+        guard generation == cableGeneration, cableStarted, port != cablePort else { return }
+        cablePort = port
+        if port == nil, activeRoute == .cable { activeRoute = nil }
+        guard isRunning, policy.streamEnabled else { return }
+        let onCable = streamRoute == .cable
+        if (port != nil && !onCable) || (port == nil && onCable) { restartStream() }
+    }
+
+    private func restartStream() {
+        streamTask?.cancel()
+        streamStatus = .closed
+        streamRoute = nil
+        lastStreamStateAt = nil
+        streamTask = Task { [weak self] in await self?.runStream() }
+    }
+
+    /// Where a request may go, in order: the cable while it is up, then the addresses from the one that answered last.
+    struct Endpoint {
+        let route: HostRoute
+        let host: String
+        let port: Int
+        /// The index in `credentials.hosts` (nil for the cable).
+        let addressIndex: Int?
+    }
+
+    func endpoints() -> [Endpoint] {
+        var list: [Endpoint] = []
+        if let cablePort {
+            list.append(Endpoint(route: .cable, host: "127.0.0.1", port: Int(cablePort), addressIndex: nil))
+        }
+        let addresses = credentials.hosts
+        let start = addresses.isEmpty ? 0 : preferredAddressIndex % addresses.count
+        for offset in 0..<addresses.count {
+            let index = (start + offset) % addresses.count
+            list.append(Endpoint(route: .network(addresses[index]), host: addresses[index], port: credentials.port,
+                                 addressIndex: index))
+        }
+        return list
     }
 
     // MARK: - Polling
@@ -168,17 +264,17 @@ public final class HostConnection: Identifiable {
         if Task.isCancelled { return policy.pollInterval }
         let at = now()
         switch result {
-        case let .answer(200, body, address, index):
+        case let .answer(200, body, endpoint):
             guard let state = try? AgentStateDecoder.decode(body) else {
                 recordFailure("The agent's answer could not be read.", at: at)
                 break
             }
             let update = session.applyPolled(state, ticket: ticket, at: at)
-            recordAnswer(address: address, index: index, at: at, newSample: update.newSample)
+            recordAnswer(endpoint, at: at, newSample: update.newSample)
             handle(update)
-        case let .answer(status, _, _, _) where status == 401 || status == 403:
+        case let .answer(status, _, _) where status == 401 || status == 403:
             recordRefusal(status: status, at: at)
-        case let .answer(status, _, _, _):
+        case let .answer(status, _, _):
             recordFailure("The agent answered HTTP \(status).", at: at)
         case let .unreachable(message):
             recordFailure(message, at: at)
@@ -187,9 +283,12 @@ public final class HostConnection: Identifiable {
         return policy.delay(afterConsecutiveFailures: health.consecutiveFailures)
     }
 
-    private func recordAnswer(address: String, index: Int, at time: Date, newSample: Bool) {
-        preferredAddressIndex = index
-        activeAddress = address
+    private func recordAnswer(_ endpoint: Endpoint, at time: Date, newSample: Bool) {
+        if let index = endpoint.addressIndex {
+            preferredAddressIndex = index
+            activeAddress = endpoint.host
+        }
+        activeRoute = endpoint.route
         lastError = nil
         health.lastSuccessAt = time
         health.consecutiveFailures = 0
@@ -229,16 +328,14 @@ public final class HostConnection: Identifiable {
     /// Opens the stream on the first address that accepts it and reads it until it ends. Returns whether it
     /// delivered a state.
     private func streamOnce() async -> Bool {
-        let addresses = credentials.hosts
-        guard !addresses.isEmpty else { return false }
-        let start = preferredAddressIndex // another request may move it while this one waits
-        for offset in 0..<addresses.count {
-            let index = (start + offset) % addresses.count
-            let address = addresses[index]
+        let endpoints = endpoints() // taken now: another request may move the preferred address while this one waits
+        guard !endpoints.isEmpty else { return false }
+        for endpoint in endpoints {
             guard !Task.isCancelled else { return false }
-            guard let request = AgentRequest.stream(host: address, port: credentials.port, token: credentials.token,
+            guard let request = AgentRequest.stream(host: endpoint.host, port: endpoint.port, token: credentials.token,
                                                     identity: identity) else { continue }
             streamStatus = .connecting
+            streamRoute = endpoint.route
             let response: HTTPURLResponse
             let body: AsyncThrowingStream<Data, Error>
             do {
@@ -249,6 +346,7 @@ public final class HostConnection: Identifiable {
             guard !Task.isCancelled else { return false }
             guard response.statusCode == 200 else {
                 streamStatus = .closed
+                streamRoute = nil
                 return false // refused: every address belongs to the same agent
             }
             streamStatus = .open
@@ -259,7 +357,7 @@ public final class HostConnection: Identifiable {
                 for try await chunk in body {
                     guard !Task.isCancelled else { break }
                     for frame in parser.feed(chunk) {
-                        if apply(frame, address: address, index: index) { delivered = true }
+                        if apply(frame, endpoint: endpoint) { delivered = true }
                     }
                 }
             } catch {
@@ -267,22 +365,24 @@ public final class HostConnection: Identifiable {
             }
             guard !Task.isCancelled else { return false }
             streamStatus = .closed
+            streamRoute = nil
             lastStreamStateAt = nil
             return delivered
         }
         streamStatus = .closed
+        streamRoute = nil
         return false
     }
 
     /// Applies one frame; returns whether it was a state.
-    private func apply(_ frame: SSEFrame, address: String, index: Int) -> Bool {
+    private func apply(_ frame: SSEFrame, endpoint: Endpoint) -> Bool {
         let at = now()
         let update = session.applyStream(frame, at: at)
         // Any state frame is the stream's heartbeat, also one a little older than a poll answer shown meanwhile.
         let isState = update.received
         if isState {
             lastStreamStateAt = at
-            recordAnswer(address: address, index: index, at: at, newSample: update.newSample)
+            recordAnswer(endpoint, at: at, newSample: update.newSample)
         }
         handle(update)
         return isState
@@ -331,9 +431,9 @@ public final class HostConnection: Identifiable {
             guard !Task.isCancelled, self.loads[resource]?.id == id else { return }
             self.loads[resource] = nil
             switch result {
-            case let .answer(200, body, _, _):
+            case let .answer(200, body, _):
                 self.session.apply(resource, body: body, marker: marker)
-            case let .answer(status, _, _, _) where [403, 404, 501].contains(status):
+            case let .answer(status, _, _) where [403, 404, 501].contains(status):
                 self.session.markUnavailable(resource)
             default:
                 break // retried when next due
@@ -346,31 +446,29 @@ public final class HostConnection: Identifiable {
     // MARK: - Requests
 
     enum FetchResult {
-        case answer(status: Int, body: Data, address: String, index: Int)
+        case answer(status: Int, body: Data, endpoint: Endpoint)
         case unreachable(String)
     }
 
-    /// Sends one GET, trying the host's addresses from the one that answered last. Only for GETs: a request that may
-    /// have reached the agent is never sent again unless it is a read.
+    /// Sends one GET over the cable while it is up, then to the host's addresses from the one that answered last.
+    /// Only for GETs: a request that may have reached the agent is never sent again unless it is a read.
     private func fetch(_ path: String) async -> FetchResult {
-        let addresses = credentials.hosts
-        guard !addresses.isEmpty else { return .unreachable("No address stored for this computer.") }
+        let endpoints = endpoints() // taken now: another request may move the preferred address while this one waits
+        guard !endpoints.isEmpty else { return .unreachable("No address stored for this computer.") }
         var lastFailure = "No answer."
-        let start = preferredAddressIndex // another request may move it while this one waits
-        for offset in 0..<addresses.count {
-            let index = (start + offset) % addresses.count
-            let address = addresses[index]
+        for endpoint in endpoints {
             if Task.isCancelled { return .unreachable("The request was cancelled.") }
-            guard let request = AgentRequest.get(host: address, port: credentials.port, path: path,
+            guard let request = AgentRequest.get(host: endpoint.host, port: endpoint.port, path: path,
                                                  token: credentials.token, identity: identity) else { continue }
             precondition(request.httpMethod == "GET", "only reads are retried on another address")
+            let place = endpoint.route == .cable ? "the USB cable" : endpoint.host
             do {
                 let (response, body) = try await transport.send(request)
-                return .answer(status: response.statusCode, body: body, address: address, index: index)
+                return .answer(status: response.statusCode, body: body, endpoint: endpoint)
             } catch let error as TransportError {
-                lastFailure = Self.describe(error, address: address)
+                lastFailure = Self.describe(error, address: place)
             } catch {
-                lastFailure = "No answer from \(address)."
+                lastFailure = "No answer from \(place)."
             }
         }
         return .unreachable(lastFailure)

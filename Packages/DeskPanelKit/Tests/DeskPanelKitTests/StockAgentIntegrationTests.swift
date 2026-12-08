@@ -75,8 +75,55 @@ final class StockAgentIntegrationTests: XCTestCase {
 
         try await checkLiveConnection(connection, eventTitle: env["NDP_STOCK_EVENT_TITLE"] ?? env["TEST_RUNNER_NDP_STOCK_EVENT_TITLE"])
         await connection.invalidate()
+        try await checkCableRelay(creds, identity: identity)
         #else
         throw XCTSkip("needs Security")
+        #endif
+    }
+
+    /// The USB relay against the stock agent: a test dialer stands in for usbmuxd and joins pipes to the agent's
+    /// Wi-Fi listener, as `IosUsbBridge` does. Pinned TLS and the Bearer token run through the pipes; the connection
+    /// prefers them over Wi-Fi and falls back to Wi-Fi when the dialer stops.
+    @MainActor
+    private func checkCableRelay(_ creds: HostCredentials, identity: ClientIdentity) async throws {
+        #if canImport(Network)
+        let relay = USBRelay(port: 0)
+        let connection = HostConnection(credentials: creds, makeTransport: PinnedSession.factory,
+                                        makeCableLink: relay.linkFactory, identity: identity)
+        connection.start()
+        defer { connection.invalidate() }
+        var deadline = Date().addingTimeInterval(10)
+        while relay.listeningPort == nil, Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
+        let relayPort = try XCTUnwrap(relay.listeningPort)
+        let dialer = TestDialer(relayPort: relayPort, agentHost: creds.hosts[0], agentPort: UInt16(creds.port), token: creds.token)
+        dialer.start(pipes: 6)
+        defer { dialer.stop() }
+
+        deadline = Date().addingTimeInterval(15)
+        while !(connection.activeRoute == .cable && connection.isStreaming(at: Date())), Date() < deadline {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertTrue(connection.isCableConnected)
+        XCTAssertEqual(connection.activeRoute, .cable, connection.lastError ?? "")
+        XCTAssertTrue(connection.isStreaming(at: Date()), "the stream runs over the cable")
+        let samples = connection.history.points.count
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        XCTAssertEqual(connection.activeRoute, .cable, "nothing moved back to Wi-Fi while the cable is up")
+        XCTAssertGreaterThan(connection.history.points.count, samples, "fresh samples over the cable")
+        XCTAssertGreaterThan(dialer.relayedBytes, 0)
+        print("STOCK-AGENT-USB route=cable stream=\(connection.streamStatus.rawValue) relays=\(dialer.relayCount) "
+              + "bytes=\(dialer.relayedBytes) samples=\(connection.history.points.count)")
+
+        dialer.stop() // unplugged
+        deadline = Date().addingTimeInterval(15)
+        while !(connection.activeRoute == .network(creds.hosts[0]) && connection.isStreaming(at: Date())), Date() < deadline {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertFalse(connection.isCableConnected)
+        XCTAssertEqual(connection.activeRoute, .network(creds.hosts[0]))
+        XCTAssertTrue(connection.isStreaming(at: Date()), "the stream is back on Wi-Fi")
+        XCTAssertEqual(connection.phase(at: Date()), .online)
+        print("STOCK-AGENT-USB-FALLBACK route=wifi stream=\(connection.streamStatus.rawValue) phase=\(connection.phase(at: Date()).rawValue)")
         #endif
     }
 

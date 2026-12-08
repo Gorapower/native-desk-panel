@@ -15,6 +15,7 @@ public final class HostRegistry {
 
     @ObservationIgnored private let store: any CredentialStore
     @ObservationIgnored private let makeTransport: TransportFactory
+    @ObservationIgnored private let makeCableLink: CableLinkFactory?
     @ObservationIgnored private let identity: ClientIdentity
     @ObservationIgnored private let policy: RetryPolicy
     @ObservationIgnored private let thresholds: HealthThresholds
@@ -24,6 +25,7 @@ public final class HostRegistry {
     public init(
         store: any CredentialStore,
         makeTransport: @escaping TransportFactory,
+        makeCableLink: CableLinkFactory? = nil,
         identity: ClientIdentity,
         policy: RetryPolicy = .standard,
         thresholds: HealthThresholds = .standard,
@@ -32,6 +34,7 @@ public final class HostRegistry {
     ) {
         self.store = store
         self.makeTransport = makeTransport
+        self.makeCableLink = makeCableLink
         self.identity = identity
         self.policy = policy
         self.thresholds = thresholds
@@ -43,6 +46,12 @@ public final class HostRegistry {
 
     public func connection(for id: HostID) -> HostConnection? {
         connections.first { $0.id == id }
+    }
+
+    /// The hosts whose agent holds an authenticated USB pipe to this phone, in pairing order. The cable wins: when
+    /// nothing else was chosen, the app shows one of these first.
+    public var cableConnectedIDs: [HostID] {
+        connections.filter(\.isCableConnected).map(\.id)
     }
 
     /// Reads the stored hosts and creates one connection for each.
@@ -95,6 +104,7 @@ public final class HostRegistry {
         HostConnection(
             credentials: credentials,
             makeTransport: makeTransport,
+            makeCableLink: makeCableLink,
             identity: identity,
             policy: policy,
             thresholds: thresholds,

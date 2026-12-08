@@ -24,18 +24,21 @@ The app speaks the stock agent's Wi-Fi protocol:
   replaying `?ev=0` after an agent restart;
 - `GET /api/config` (reloaded when `cfgVersion` changes and every 60 s), `/api/push`, `/api/work`, `/api/approvals`
   and `/api/quotas`, kept per computer in its own `HostSession`.
+- the iPhone USB cable relay of `IosUsbBridge` (agent 0.9.30+): while in front, the app listens on `127.0.0.1:8765`,
+  answers each agent pipe with a fresh nonce (`PhoneBox-USB 1 …` / `AUTH <HMAC>` / `GO`), and sends that computer's
+  requests over the cable first, with the same pinned TLS and key, falling back to Wi-Fi when it is unplugged.
 
 | Agent version | How it was checked |
 | --- | --- |
-| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent (`stock-0.10.19/state/`, `sse/`: live stream with events, config change, restart and `?ev=0` replay); live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused, `/api/stream` over the pinned session, config matching `cfgVersion`, a notification delivered live) |
+| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent (`stock-0.10.19/state/`, `sse/`: live stream with events, config change, restart and `?ev=0` replay); live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused, `/api/stream` over the pinned session, config matching `cfgVersion`, a notification delivered live, and the stream over the USB relay with a test dialer in usbmuxd's place, then back on Wi-Fi). A real cable with usbmuxd is not checked yet (needs a physical iPhone) |
 | 0.10.13 | Research reference for the protocol; not run |
 
 To pair, turn on **Wi-Fi & Tailscale** in the agent's settings and choose **Pair a phone over Wi-Fi**, then scan
 the QR code (on a device) or paste the link under it, check that the check code matches, and tap **Pair**. The
 computer's key, address list and certificate pin are stored in the iOS Keychain, one item per computer.
 
-USB and Tailscale-specific transport, dashboards and widgets, Control Deck, automation and the multi-computer
-overview are not built yet.
+Tailscale-specific transport, dashboards and widgets, Control Deck, automation and the multi-computer overview are
+not built yet.
 
 ## Requirements
 
@@ -51,6 +54,7 @@ App/Sources                 SwiftUI app: host list, pairing, metrics
 App/Tests                   app-hosted tests (Keychain)
 Packages/DeskPanelKit       core logic: protocol, pinned transport, host-scoped state + unit tests and fixtures
 Tools/fake-agent            fixture-driven fake agent (Python standard library + openssl)
+Tools/usb-dialer            plays the agent's USB relay side against a Simulator (no cable needed)
 Tools/mac-remote.sh         build and test on a Mac over SSH from Linux
 docs/proof                  simulator screenshots and the proof record
 ```

@@ -10,9 +10,15 @@ enum AppEnvironment {
         HostRegistry(
             store: KeychainCredentialStore(),
             makeTransport: PinnedSession.factory,
+            makeCableLink: usbRelay.linkFactory,
             identity: identity
         )
     }
+
+    /// The USB cable relay's listener on `127.0.0.1:8765`, which agents dial through usbmuxd. One port for the app,
+    /// but each host's `HostConnection` owns its own link, pipes and state; the listener runs only while a host's
+    /// connection is started (the app is in front).
+    static let usbRelay = USBRelay()
 
     static var pairingClient: PairingClient {
         PairingClient(makeTransport: PinnedSession.pairingFactory, identity: identity)
