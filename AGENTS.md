@@ -29,8 +29,12 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   app listens on `127.0.0.1:8765` while in front, and each host's `HostConnection` owns its own cable link and route
   choice; a check with a real cable and usbmuxd needs a physical device and is still pending. Events and rules on
   the phone (S12) are in; see [Events](#events). Shortcuts and the Control Deck (S6) are in: `Kit/Deck/`
-  (`DeckClient`, bound to one host, is the command client S10 builds on). Still out of scope until their slice
-  lands: other real widget views (S3–S5, S7–S11, S16), display behavior and themes (S13), localization (S18), signing/TestFlight. The macOS phone bridge (S17) is in:
+  (`DeckClient`, bound to one host, is the command client S10 builds on). The system widgets (S3) are in: their
+  views read the host's `state` (with `state.readings` for ping, privacy, OBS and the agent update notice) and its
+  per-sample history, and their reads and one-shot actions (`/api/procs`, `/api/apps`, `/api/console`,
+  `/api/batteries`, `/api/widget/…`) go through `Kit/System/`. Still out of scope until their slice lands: other
+  real widget views (S4, S5, S7–S11, S16), display behavior and themes (S13), localization (S18), signing/TestFlight.
+  The macOS phone bridge (S17) is in:
   each host's `HostConnection` owns a `HostBridge` that follows that host's `/api/bridge/stream` and sets the
   pasteboard only while the app is in front, a `PasteButton` sends to that host, and the Share extension
   (`NativeDeskPanelShare`, App Group `group.io.github.gorapower.nativedeskpanel` for the hosts' Keychain items and
@@ -168,7 +172,12 @@ cycle keys, volumes, push-to-talk leases, power arm then confirm) and are printe
 runs on the machine. Start two agents (other `--port`, `--control-port` and `--state-dir`) to show that a control reaches
 only the computer whose page it is on.
 
-Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. Other layouts:
+Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. For the system widgets use
+`--os windows --state-template synthetic/system/state-windows.json --config synthetic/config/system-windows.json` (the
+stock System and Processes pages plus one page of every S3 widget, App console allowed to send keys); process and
+command reads come from `stock-0.10.19/state/`, the Windows console, apps and batteries answers from
+`synthetic/system/<name>-windows.json`, and ending a process, opening an app or pressing a console key only logs
+`system action (nothing done)`. `--config stock-0.10.19/config/system.json` is the layout as recorded. Other layouts:
 `…/all-templates-tablet-rows.json` (tablet rows on), `…/per-phone.json` (three pages, home page `clock`),
 `synthetic/config/page-bar-left-idle.json` (docked page bar on the left, 15 s idle return) and
 `synthetic/config/smart-stack-events.json` (a Smart Stack, page buttons and the rules widget; pages `ai`, `music`,

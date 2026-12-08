@@ -8,6 +8,8 @@ public struct MetricPoint: Equatable, Sendable, Identifiable {
     public var memory: Double?
     public var netDownBps: Double?
     public var netUpBps: Double?
+    /// Every chart series of this sample (`SystemMetric`), only the ones the computer reported.
+    public var readings: [SystemMetric: Double] = [:]
 
     public var id: Date { date }
 
@@ -30,6 +32,30 @@ public struct MetricPoint: Equatable, Sendable, Identifiable {
             netDownBps: snapshot.netDownBps,
             netUpBps: snapshot.netUpBps
         )
+    }
+
+    /// One sample of a state that has `pc`, with every chart series (ping comes from beside `pc`).
+    public init(date: Date, state: AgentState) {
+        if let pc = state.pc { self.init(date: date, snapshot: pc) } else { self.init(date: date) }
+        readings = SystemMetric.readings(of: state)
+    }
+}
+
+extension MetricsHistory {
+    /// One series over the last `seconds`, oldest first; samples without a value are left out.
+    public func series(_ metric: SystemMetric, last seconds: TimeInterval? = nil) -> [(date: Date, value: Double)] {
+        let key = metric.historySeries
+        let cutoff = seconds.flatMap { s in points.last.map { $0.date.addingTimeInterval(-s) } }
+        return points.compactMap { point in
+            if let cutoff, point.date < cutoff { return nil }
+            return point.readings[key].map { (point.date, $0) }
+        }
+    }
+
+    /// The recent values that set `metric`'s scale: download and upload share one, so their lines compare.
+    public func scaleValues(_ metric: SystemMetric, last seconds: TimeInterval? = nil) -> [Double] {
+        let metrics: [SystemMetric] = metric.isRate ? [.down, .up] : [metric]
+        return metrics.flatMap { series($0, last: seconds).map(\.value) }
     }
 }
 

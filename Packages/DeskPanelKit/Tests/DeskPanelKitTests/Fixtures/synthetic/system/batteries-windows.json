@@ -1,0 +1,7 @@
+{
+  "devices": [
+    { "name": "Fixture Headset", "level": 64, "kind": "headphones", "charging": false },
+    { "name": "Fixture Mouse", "level": 12, "kind": "mouse", "charging": null },
+    { "name": "Wireless Controller", "level": 35, "kind": "controller", "charging": true }
+  ]
+}

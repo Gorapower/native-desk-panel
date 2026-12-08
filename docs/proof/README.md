@@ -1,6 +1,48 @@
+# Proof record — S3 widget host and system widgets (2026-12-08)
+
+Simulators: iPhone 18 Pro / iOS 27.2 (`6A5E442A-…`, the iPhone this slice's task named in place of AGENTS.md's
+iPhone 17) and iPad mini (A17 Pro) / iOS 27.0. Every S3 widget is on both in both orientations; the App console's
+Windows state (keys and dial) is on the iPad, its stock Linux state ("needs a Windows computer") on both.
+
+Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. Nothing was ended or
+opened on a real desktop: the one real `POST /api/procs/kill` went to an isolated stock agent and ended a throwaway
+copy of `sleep` (`ndp-throwaway-sleep`) started for it.
+
+| Check | Agent | Result |
+| --- | --- | --- |
+| `swift test` (DeskPanelKit, macOS): Windows, Linux (stock), macOS, Windows-without-sensors and old/empty `state` payloads decode; each metric's value, unit, detail line, scale, gauge level and "not reported" text; per-sample history keeps every chart series (ping included); GPU memory for cards and integrated GPUs; On air from privacy, OBS and pushed values; process list ranking, detail, kill answers and the kill policy mirrored from the layout; apps search and pinned order; batteries; command output and polling; App console states, paths and dial clicks; end/open/console POSTs sent once to this host, a lost answer not retried, refusals explained; reads may try a second address | Fixtures `stock-0.10.19/system/` (recorded) and `synthetic/system/` (from the C# records) | 233 run, 232 passed, 1 skipped (stock test without a link); `xcodebuild test -scheme DeskPanelKit` on iPhone 18 Pro: same |
+| `xcodebuild test -scheme NativeDeskPanel`, iPhone 18 Pro / iOS 27.2 | none | 11 passed, including every S3 type registered and every S3 widget (18 configurations) rendered through `WidgetView` from each of the 5 state payloads |
+| Stock agent, curl | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated `HOME`/`XDG_*`, ports 18775/18776, a config with a page of every S3 widget | `/api/state` (`ping`, `update.latest = 0.10.20`, `privacy: null`), `/api/procs?top=200`, `/api/procs/detail`, `/api/apps` (supported, canOpen), `/api/batteries` (none), `/api/console` (`supported:false`; 404 for a widget not on this phone), `/api/widget/system/cmd`; `POST /api/procs/kill?pid=` on the throwaway → 200 `{killed:1}`, again → 409 `process not found` |
+| Stock agent, Simulator | Same agent, paired from the iPhone 18 Pro | The S3 page rendered the agent's live Linux readings (CPU temperature, AMD GPU from sysfs, swap, top processes, command output; On air "Off air" with no privacy reading), and the Connection screen showed **PhoneBox agent 0.10.20 is available** (ST-7). The machine name is covered in the screenshot |
+| Fake agent, Simulator | `fake_agent.py --os windows --state-template synthetic/system/state-windows.json --config stock-0.10.19/config/system.json` on Linux over the LAN | Every page in portrait and landscape on both devices. Tapping a process opened its instances; **End** asked "End on Studio PC" and sent exactly one `POST /api/procs/kill?pid=2505262` (fake log), then showed "Ended PID 2505262". In All apps the first tap on Terminal sent nothing ("Tap again to open"), the second sent one `POST /api/apps/open?id=…`. With the Windows answers (`synthetic/system/console-windows.json`, config `synthetic/config/system-windows.json`) the App console showed the "Photo editor" keys and dial on the iPad: **Undo** sent one `POST /api/console/photo/k2?widget=procs%2Fconsole`, a quarter turn of the dial three `dial-right?times=1`, and All apps said the list is for macOS and Linux |
+
+**Not claimed:** a stock Windows or macOS agent (their payloads are written from the agent's records), so the App
+console's keys and dial are checked against the fake agent only (the stock Linux agent answers `supported:false`);
+process and app icons (the fake agent serves none; the widgets show the initial).
+
+## iPhone 18 Pro — iOS 27.2 (`6A5E442A-1F89-4E1D-AB75-0302A4259041`)
+
+| System page, portrait | Processes, apps, console, portrait | Stock agent 0.10.19 (Linux) |
+| --- | --- | --- |
+| ![](s3-iphone-portrait-system.png) | ![](s3-iphone-portrait-processes.png) | ![](s3-iphone-portrait-stock-agent.png) |
+
+![System page, landscape](s3-iphone-landscape-system.png)
+![Stock System page (charts, memory, network), landscape](s3-iphone-landscape-stock-system.png)
+![Processes, apps, console, landscape](s3-iphone-landscape-processes.png)
+![Agent update notice from the stock agent](s3-iphone-update-notice-stock-agent.png)
+
+## iPad mini (A17 Pro) — iOS 27.0 (`D6CA172C-20F8-42A3-8AE7-CC3150391194`)
+
+| System page, portrait | Processes, apps, console, portrait |
+| --- | --- |
+| ![](s3-ipad-portrait-system.png) | ![](s3-ipad-portrait-processes.png) |
+
+![System page, landscape with sidebar](s3-ipad-landscape-system.png)
+![Processes, apps and the Windows App console, landscape with sidebar](s3-ipad-landscape-processes-windows-console.png)
+
 S6 Shortcuts and Control Deck: see [s6/README.md](s6/README.md) (stock agent 0.10.19 deck check, two-computer action logs, all 51 widgets).
 
-# Proof record — S12 Smart Stack, events and rules (2026-12-08)
+# Earlier: proof record — S12 Smart Stack, events and rules (2026-12-08)
 
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode.
 

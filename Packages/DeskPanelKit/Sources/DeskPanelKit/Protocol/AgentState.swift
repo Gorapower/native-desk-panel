@@ -28,6 +28,8 @@ public struct AgentState: Decodable, Equatable, Sendable {
     public var toggles: [String: Bool]
     /// For each cycle key, the id of the key it ran last (empty after an agent restart).
     public var cycles: [String: String]
+    /// The readings beside `pc` that system widgets show: ping, microphone and camera use, OBS, agent update notice.
+    public var readings = SystemReadings()
 
     public init(ts: Int64? = nil, host: String? = nil, os: String? = nil, cfgVersion: String? = nil,
                 pushVersion: Int64? = nil, evSeq: Int64? = nil, events: [PanelEvent] = [], pc: PCSnapshot? = nil,
@@ -69,6 +71,7 @@ public struct AgentState: Decodable, Equatable, Sendable {
             .compactMapValues(\.boolValue) ?? [:]
         cycles = ((try? c.decodeIfPresent([String: JSONValue].self, forKey: .cycles)) ?? nil)?
             .compactMapValues(\.stringValue) ?? [:]
+        readings = (try? SystemReadings(from: decoder)) ?? SystemReadings()
     }
 }
 
@@ -99,6 +102,14 @@ public struct PCSnapshot: Decodable, Equatable, Sendable {
     public var seq: Int64?
     /// Changes when the agent restarts (seq starts again).
     public var runId: String?
+    /// Per-core load, clock and temperature (0.10.14+, Windows with LibreHardwareMonitor and Linux); nil otherwise.
+    public var cpuCores: [CPUCoreReading]?
+    /// The busiest core's load, percent.
+    public var cpuCoreMaxLoad: Double?
+    /// Core voltage, V.
+    public var cpuCoreVoltage: Double?
+    /// The cores' own power, W (package power is `cpuPower`).
+    public var cpuCoresPower: Double?
 
     public init(
         cpu: Double? = nil, cpuTemp: Double? = nil, cpuName: String? = nil, cpuPower: Double? = nil,
@@ -156,6 +167,21 @@ public struct GPUInfo: Decodable, Equatable, Sendable, Identifiable {
     public var clock: Double?
     public var vendor: String?
     public var integrated: Bool?
+    /// Where the readings came from: "nvidia-smi", "lhm", "windows", "sysfs", "ioreg", joined with "+".
+    public var source: String?
+    public var hotSpot: Double?
+    public var memTemp: Double?
+    /// Memory clock, MHz.
+    public var memClock: Double?
+    /// System memory the GPU uses, GB (what an integrated GPU mostly lives on).
+    public var sharedUsed: Double?
+    public var sharedTotal: Double?
+    /// Board power as a share of its limit, percent (all Windows reports for cards without a vendor tool).
+    public var powerPct: Double?
+    public var fanRpm: Double?
+    /// The card's highest safe temperature, °C.
+    public var tempMax: Double?
+    public var driver: String?
 
     public var id: String { name ?? "gpu" }
 

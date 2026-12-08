@@ -561,6 +561,17 @@ public final class HostConnection: Identifiable {
         return .unreachable(lastFailure)
     }
 
+    /// Reads one agent path that is not a session resource (a custom sound, an icon): a GET over the same routes as
+    /// the session's reads. Throws `HostCommandError.refused` for another status than 200 and `.noAnswer` when no
+    /// route answered.
+    public func read(_ path: String) async throws -> Data {
+        switch await fetch(path) {
+        case let .answer(200, body, _): return body
+        case let .answer(status, _, _): throw HostCommandError.refused(status: status)
+        case .unreachable: throw HostCommandError.noAnswer
+        }
+    }
+
     // MARK: - Phone bridge
 
     enum BridgeStreamOpen {

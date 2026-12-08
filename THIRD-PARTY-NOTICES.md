@@ -44,6 +44,17 @@ Adapted files:
   (shortcut grid, big button, toggle and cycle faces) and `agent/PhoneBox.Agent/Config.cs` (the shortcut fields a phone gets)
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Deck/ShortcutValueRunner.swift` ← `android/app/src/main/assets/www/widgets/pc.js`
   (value pacing and the one retry after 429)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/System/SystemMetric.swift` and `SystemFormat.swift` ←
+  `android/app/src/main/assets/www/main.js` (`METRICS`, `metricText`, `gpuMem`, `fmtRate`, `swapGb`, `fmtMem`,
+  `shortCpu`, `shortGpu`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/System/Processes.swift` ← `android/app/src/main/assets/www/widgets/basic.js`
+  (`W.processes`), `widgets/pc.js` (`W.topprocs`), `widgets/helpers.js` (`canKillAnywhere`), `main.js` (process sheet
+  and kill) and `agent/PhoneBox.Agent/ProcessMonitor.cs` (records)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/System/ComputerFeeds.swift` ← `widgets/pc.js` (`W.batteries`, `W.apps`)
+  and `widgets/basic.js` (`W.command`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/System/AppConsole.swift` ← `widgets/console.js` (`W['app-console']`)
+  and `agent/PhoneBox.Agent/AppConsole.cs`
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/System/OnAir.swift` ← `widgets/pc.js` (`W.onair`)
 
 The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/` and `deck/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 

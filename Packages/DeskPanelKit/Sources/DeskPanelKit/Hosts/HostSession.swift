@@ -119,7 +119,7 @@ public final class HostSession {
                     lastSampleIdentity = identity
                     hasSample = true
                     update.newSample = true
-                    history.append(MetricPoint(date: date, snapshot: pc))
+                    history.append(MetricPoint(date: date, state: newState))
                 }
             }
             if let version = newState.cfgVersion, version != config?.version {

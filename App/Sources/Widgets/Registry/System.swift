@@ -9,6 +9,18 @@ import SwiftUI
 
 extension WidgetRegistryGroup {
     static let systemWidgets = WidgetRegistryGroup(slice: .s3, entries: [
-        // WidgetRegistration("type") { context in MyWidgetView(context: context) },
+        WidgetRegistration("stat") { context in StatWidget(context: context) },
+        WidgetRegistration("gauge") { context in GaugeWidget(context: context) },
+        WidgetRegistration("chart") { context in ChartWidget(context: context) },
+        WidgetRegistration("meters") { context in MetersWidget(context: context) },
+        WidgetRegistration("gpu") { context in GPUDetailsWidget(context: context) },
+        WidgetRegistration("topprocs") { context in TopProcessesWidget(context: context) },
+        WidgetRegistration("processes") { context in ProcessesWidget(context: context) },
+        WidgetRegistration("apps") { context in AppsWidget(context: context) },
+        WidgetRegistration("app-console") { context in AppConsoleWidget(context: context) },
+        WidgetRegistration("command") { context in CommandWidget(context: context) },
+        WidgetRegistration("batteries") { context in BatteriesWidget(context: context) },
+        WidgetRegistration("onair", bare: true) { context in OnAirWidget(context: context) },
+        WidgetRegistration("meeting-status", bare: true) { context in OnAirWidget(context: context, defaultText: "ON AIR") },
     ])
 }

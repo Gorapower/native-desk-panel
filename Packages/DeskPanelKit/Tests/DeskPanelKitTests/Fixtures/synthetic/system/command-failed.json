@@ -1,0 +1,7 @@
+{
+  "output": "exit 1: command not found",
+  "at": 1796722635397,
+  "ok": false,
+  "running": false,
+  "durationMs": 42.5
+}
