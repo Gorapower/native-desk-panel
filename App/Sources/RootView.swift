@@ -25,15 +25,23 @@ struct RootView: View {
                 forget: forget
             )
             .navigationTitle("Computers")
+            // with no computer open, the list says which computers are asking (S8); one open shows it above its pages
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if picker.shown == nil { OtherHostPromptsBanner(registry: registry, picker: picker) }
+            }
         } detail: {
             if let id = picker.shown, let connection = registry.connection(for: id) {
                 HostPanelView(connection: connection, forget: { forget(id) }, showComputers: {
                     picker.select(nil)
                     columnVisibility = .all // the list is in the sidebar, which may be hidden
                 })
-                .id(id)
+                // the connection object, not only its id: re-pairing a computer replaces its connection under the same id
+                .id(ObjectIdentifier(connection))
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    FailoverBanner(registry: registry, picker: picker)
+                    VStack(spacing: 0) {
+                        FailoverBanner(registry: registry, picker: picker)
+                        OtherHostPromptsBanner(registry: registry, picker: picker)
+                    }
                 }
                 .toolbarTitleMenu {
                     ComputerPickerMenu(registry: registry, picker: picker,

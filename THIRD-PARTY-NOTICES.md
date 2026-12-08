@@ -64,6 +64,14 @@ Adapted files:
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Appearance/Theme.swift` (appearance presets and `resolve` only; the
   theme palettes are this project's own) ← `android/app/src/main/assets/www/appearance.js` and
   `agent/PhoneBox.Agent/AppearanceConfig.cs`
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/AI/Approval.swift` and `ApprovalQueue.swift` ←
+  `agent/PhoneBox.Agent/ApprovalStore.cs` (`Approval`, `Decide`) and `main.js` (permission prompts: `renderApproval`,
+  `decide`, `confirmGate`, the Always countdown and the expiry lock)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/AI/CodingSessions.swift` ← `main.js` (`S_ORDER`, `notifyTransitions`)
+  and `agent/PhoneBox.Agent/SessionMonitor.cs` (`AgentSession`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/AI/Quotas.swift` ← `main.js` (`paceInfo`, `providersFor`, `quotaWanted`),
+  `widgets/basic.js` (`W.quotas`, `W['llama-swap']`), `widgets/pc.js` (`W.quotaring`) and
+  `agent/PhoneBox.Agent/QuotaMonitor.cs`, `CodexBar.cs` (records)
 
 The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/` and `deck/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 

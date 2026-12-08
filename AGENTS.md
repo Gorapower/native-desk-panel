@@ -33,8 +33,13 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   (`DeckClient`, bound to one host, is the command client S10 builds on). The system widgets (S3) are in: their
   views read the host's `state` (with `state.readings` for ping, privacy, OBS and the agent update notice) and its
   per-sample history, and their reads and one-shot actions (`/api/procs`, `/api/apps`, `/api/console`,
-  `/api/batteries`, `/api/widget/…`) go through `Kit/System/`. Still out of scope until their slice lands: other
-  real widget views (S4, S5, S7–S9, S11, S16), localization (S18), signing/TestFlight.
+  `/api/batteries`, `/api/widget/…`) go through `Kit/System/`. AI coding and approvals (S8) are in: each host's
+  `HostConnection` owns its `HostApprovals` (`connection.prompts`, `Kit/AI/`), which takes the host's
+  `/api/approvals` list into an `ApprovalQueue` and sends each answer once to that host for the card it was shown
+  for; the card is `App/Sources/Overlays/ApprovalOverlay.swift`, drawn above the pages by `HostPanelView` through
+  `AIPanelController` (which also sets `promptShown` and shows the session finish toast). The `github` widget stays a
+  placeholder for the integrations work. Still out of scope until their slice lands: other
+  real widget views (S4, S5, S7, S9, S11, S16), localization (S18), signing/TestFlight.
   Discord, OBS, Spotify and Plex (S10) are in: `Kit/Discord/`, `Kit/OBS/`, `Kit/Streaming/` (`ServiceClient` wraps a
   host's `DeckClient` and keeps the agent's reason for a 400; `ServiceFeed` is one host's shared read of one route);
   live services are pending real-host validation. The macOS phone bridge (S17) is in:
@@ -151,7 +156,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 387 tests, with 2 tests skipped and 0 failures` (the skipped ones are the
+Expected: `kit-test` ends with `Executed 434 tests, with 2 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -201,6 +206,21 @@ curl localhost:18767/obs/control/off        # the agent refuses OBS commands (al
 curl localhost:18767/obs/off                # OBS disconnected (also /discord/off, /spotify/off, /plex/off)
 curl localhost:18767/spotify/reconnect      # the library asks to reconnect Spotify (again to undo)
 curl 'localhost:18767/discord/ping?title=Alex%20(%23general,%20Friends)&body=@Robin%20hi'   # a new ping
+```
+
+AI coding and approvals (S8): `--config synthetic/config/ai.json --resource work=synthetic/ai/work-sessions.json
+--resource quotas=synthetic/ai/quotas.json --resource llamaswap=synthetic/ai/llamaswap.json` (agent-clock times in a
+`--resource` file are moved to now). Prompts are simulated and answered with the stock agent's rules; nothing reaches a
+real coding agent:
+
+```sh
+curl 'localhost:18767/approval?tool=Bash&detail=rm%20-rf%20build&highRisk=1'          # a high-risk card (second tap)
+curl 'localhost:18767/approval?source=OpenCode&tool=edit&detail=src%2Fa.ts&always=1&alwaysIn=3&alwaysPattern=src%2F*'
+curl 'localhost:18767/approval?source=OpenCode&tool=Which%20database%3F&options=sqlite:SQLite:One%20file|pg:PostgreSQL&custom=1'
+curl 'localhost:18767/approval?tool=Claude%20finished&detail=Done.%20Anything%20else%3F&reply=1&custom=1'   # reply card
+curl 'localhost:18767/approval/withdraw?session=fixture-session-1'   # answered at the computer: approval-done
+curl localhost:18767/approvals/answers                               # what the phone sent and whether it was taken
+curl 'localhost:18767/work/set?id=claude:fixture-session-1&status=idle'   # busy -> idle: the finish toast
 ```
 
 Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. For the system widgets use

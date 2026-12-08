@@ -1,0 +1,16 @@
+{
+  "items": [
+    {"id": "e5f607182930", "source": "Vibe", "session": "vibe-fixture", "project": "infra", "cwd": "/home/user/src/infra",
+     "tool": "bash", "detail": "terraform apply -auto-approve", "description": null,
+     "createdAt": 1796712000000, "expiresAt": 1796712300000, "kind": "question",
+     "options": [{"value": "approve", "label": "Approve", "description": null},
+                 {"value": "approve_for_session", "label": "Approve for this session", "description": null},
+                 {"value": "deny", "label": "Deny", "description": null}],
+     "custom": false, "always": false, "alwaysNotBefore": 0, "alwaysPattern": null, "highRisk": true, "reply": false},
+    {"id": "f60718293a4b", "source": "Claude Code", "session": "fixture-session-1", "project": "panel-app", "cwd": "/home/user/src/panel-app",
+     "tool": "AskUserQuestion", "detail": "Answer in the terminal", "description": null,
+     "createdAt": 1796712010000, "expiresAt": 1796712310000, "kind": "question",
+     "options": null, "custom": false, "always": false, "alwaysNotBefore": 0, "alwaysPattern": null, "highRisk": false, "reply": false}
+  ],
+  "now": 1796712152260
+}

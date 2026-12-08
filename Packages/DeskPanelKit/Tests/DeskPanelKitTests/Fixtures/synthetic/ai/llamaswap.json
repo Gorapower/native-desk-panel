@@ -1,0 +1,3 @@
+{"connected": true, "error": null, "version": "v160", "loadedModels": ["qwen3-coder-30b", "gemma-4-12b"], "genTps": 48.6,
+ "todayRequests": 132, "todayInputTokens": 912000, "todayOutputTokens": 87000, "lastRequestAt": 1796712140000,
+ "inflight": 1, "inflightRequests": [{"id": "r-17", "model": "qwen3-coder-30b", "elapsedMs": 4200}]}

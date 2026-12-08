@@ -24,6 +24,8 @@ struct HostPanelView: View {
     /// `.task`: a `.task` started as the pairing sheet closes can be cancelled at once and is then never restarted,
     /// which stopped the idle return, the event queue and the display behavior on a freshly paired computer.
     @State private var ticker: Task<Void, Never>?
+    /// This host's permission prompts and session finish toasts on this panel (S8).
+    @State private var ai: AIPanelController
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
 
@@ -40,6 +42,7 @@ struct HostPanelView: View {
         _events = State(initialValue: PanelEventsController(connection: connection))
         _display = State(initialValue: PanelDisplayController(connection: connection))
         _backdrop = State(initialValue: PanelBackdropModel(connection: connection))
+        _ai = State(initialValue: AIPanelController(connection: connection))
     }
 
     var body: some View {
@@ -62,6 +65,7 @@ struct HostPanelView: View {
                         .transition(.opacity)
                 }
             }
+            .overlay { ApprovalOverlay(controller: ai) }
             .sheet(isPresented: closedByUser($overviewShown)) {
                 if let layout = scene.layout {
                     OverviewView(connection: connection, layout: layout, current: scene.pageIndex, screen: proxy.size,
@@ -90,6 +94,7 @@ struct HostPanelView: View {
                     .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in noteTouch() })
                     // The sheet covers the panel: its events show here (toast, Stay on a countdown).
                     .overlay { EventOverlays(controller: events, layout: layout) }
+                    .overlay { ApprovalOverlay(controller: ai) }
                 }
             }
         }
@@ -150,6 +155,7 @@ struct HostPanelView: View {
                 }
             }
             .overlay { EventOverlays(controller: events, layout: scene.layout) }
+            .overlay { ApprovalOverlay(controller: ai) }
         }
         .onAppear {
             applyLayout()
@@ -247,6 +253,9 @@ struct HostPanelView: View {
                 try? await Task.sleep(nanoseconds: 250_000_000)
                 guard !Task.isCancelled else { break }
                 let now = Date()
+                // a new permission prompt wakes the night screen for a minute and keeps the panel from dimming (S8)
+                if ai.tick(at: now, quiet: display.nightOn) { display.alert(at: now) }
+                display.promptShown = ai.promptShown
                 events.tick(at: now)
                 if now.timeIntervalSince(last) >= 1 {
                     last = now

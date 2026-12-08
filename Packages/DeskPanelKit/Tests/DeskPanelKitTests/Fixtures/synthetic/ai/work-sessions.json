@@ -1,0 +1,24 @@
+{
+  "sessions": [
+    {"id": "claude:fixture-session-1", "tool": "claude", "name": "panel-app", "project": "panel-app", "status": "busy", "waitingFor": null,
+     "since": 1796712140000, "startedAt": 1796710000000, "pid": 4242, "model": "claude-opus-5-5", "effort": "high",
+     "totalTokens": 1843000, "inputTokens": 1500000, "outputTokens": 43000, "cachedInputTokens": 1200000, "reasoningTokens": null,
+     "lastInputTokens": 96000, "contextWindow": 200000, "turnStartedAt": 1796712100000, "outcome": null, "lastTool": "Bash", "title": "Release build"},
+    {"id": "codex:fixture-rollout-2", "tool": "codex", "name": "api-server", "project": "api-server", "status": "waiting", "waitingFor": "Approve: npm publish",
+     "since": 1796712120000, "startedAt": 1796711000000, "pid": null, "model": "gpt-6.2", "effort": "medium",
+     "totalTokens": 512000, "inputTokens": 480000, "outputTokens": 32000, "cachedInputTokens": 300000, "reasoningTokens": 12000,
+     "lastInputTokens": 64000, "contextWindow": 400000, "turnStartedAt": 1796712090000, "outcome": null, "lastTool": "shell", "title": null, "codexCompletedAt": 1796711500000},
+    {"id": "opencode:ses_fixture_2", "tool": "opencode", "name": "panel-app", "project": "panel-app", "status": "idle", "waitingFor": null,
+     "since": 1796711900000, "startedAt": 1796711800000, "model": "big-pickle", "lastTool": "edit"},
+    {"id": "cursor:fixture-3", "tool": "cursor", "name": "docs-site", "project": "docs-site", "status": "shell", "waitingFor": null,
+     "since": 1796712130000, "startedAt": 1796712000000},
+    {"id": "grok:fixture-4", "tool": "grok", "name": "notebooks", "project": "notebooks", "status": "idle", "waitingFor": null,
+     "since": 1796700000000, "startedAt": 1796690000000},
+    {"id": "workbuddy:fixture-5", "tool": "workbuddy", "name": "Weekly report", "project": "reports", "status": "failed", "waitingFor": null,
+     "since": 1796712000000, "startedAt": 1796711000000}
+  ],
+  "github": {"user": null, "notifications": 0, "reviewRequests": [], "myPrs": [], "updatedAt": null, "error": null, "notificationItems": []},
+  "workbuddy": {"installed": false, "approvals": false, "sessions": true, "progressDetail": "off", "usage": null},
+  "progress": {},
+  "changes": {}
+}

@@ -21,6 +21,11 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
   GET  /api/controls/state, /api/controls/levels
                          the Control Deck state from Fixtures/synthetic/deck/controls-state-<--deck>.json, changed by
                          the commands below
+  GET  /api/approvals    the simulated AI permission prompts {items, now} (control /approval raises one)
+  POST /api/approvals/{id}?decision=allow|deny|always|skip|answer&value=
+                         answered with the stock agent's rules (ApprovalStore.Decide): 200, or 404 for an answer the
+                         card does not take; recorded, printed as "APPROVAL …", followed by `approval-done`.
+                         Nothing is sent to any real coding agent.
   POST /api/run/{id}     runs a shortcut of the served config (hold=true, value=<n> with the stock checks): flips
                          toggle keys, steps cycle keys; nothing runs on this machine
   POST /api/controls/command/{kind}
@@ -67,6 +72,14 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
   /obs/off|on, /obs/control/off|on, /discord/off|on, /discord/control/off|on, /discord/ping?title=&body=,
   /spotify/off|on, /spotify/reconnect, /plex/off|on
                      the simulated integrations (integrations.py; serve them with --config synthetic/config/streaming.json)
+  /approval?tool=Bash&detail=…&source=Claude%20Code&project=…&kind=permission|question&highRisk=1&always=1
+           &alwaysIn=5&alwaysPattern=…&options=sqlite:SQLite:One%20file|postgres:PostgreSQL&custom=1&reply=1&ttl=120
+                     raise a simulated AI permission prompt (an `approval` event; GET /api/approvals lists it)
+  /approval/withdraw?id=… (or ?session=…)
+                     the prompt was answered at the computer: it leaves the list and `approval-done` is sent
+  /approvals/answers the answers received (POST /api/approvals/{id}), JSON; /approvals/clear drops every prompt
+  /work/set?id=…&status=busy|idle|waiting&waitingFor=…
+                     change one session of the served work feed (streams get a `work` frame)
   /restart           simulate an agent restart: events start again at seq 1 with one queued notification, and
                      open streams close (the app replays ?ev=0 to get it)
 """
@@ -199,6 +212,15 @@ class Agent:
         self.bridge_events = []   # [{seq, text, origin, at}], the last 20, at most 2 minutes old
         self.bridge_seq = 0
         self.bridge_last = ""
+        for spec in args.resource or []:
+            name, _, path = spec.partition("=")
+            with open(path if os.path.isabs(path) else os.path.join(FIXTURES, path)) as f:
+                self.resources[name] = shift_times(json.load(f))
+            log(f"serving /api/{name} from {path} (times moved to now)")
+        self.work_version = 0
+        self.approvals = {}           # id -> simulated Approval (the stock record's fields)
+        self.approval_answers = []    # [{id, decision, value, accepted, at}]
+        threading.Thread(target=self.expire_approvals, daemon=True).start()
 
     def bridge_publish(self, text, origin=None):
         with self.lock:
@@ -273,6 +295,117 @@ class Agent:
         if name == "push":
             body["version"] = self.push_version
         return body
+
+    # ---- simulated AI permission prompts (ApprovalStore.cs); nothing reaches a real coding agent
+    def now_ms(self):
+        return int(time.time() * 1000)
+
+    def raise_approval(self, q):
+        def flag(k):
+            return q.get(k, ["0"])[0] in ("1", "true", "yes")
+        now = self.now_ms()
+        kind = q.get("kind", ["question" if "options" in q or flag("reply") else "permission"])[0]
+        options = None
+        if q.get("options"):
+            options = []
+            for item in q["options"][0].split("|"):
+                parts = item.split(":")
+                options.append({"value": parts[0], "label": parts[1] if len(parts) > 1 else parts[0],
+                                "description": parts[2] if len(parts) > 2 else None})
+        a = {"id": secrets.token_hex(6), "source": q.get("source", ["Claude Code"])[0],
+             "session": q.get("session", ["fixture-session-1"])[0], "project": q.get("project", ["panel-app"])[0],
+             "cwd": q.get("cwd", ["/home/user/src/panel-app"])[0], "tool": q.get("tool", ["Bash"])[0],
+             "detail": q.get("detail", ["make release"])[0], "description": q.get("description", [None])[0],
+             "createdAt": now, "expiresAt": now + int(float(q.get("ttl", ["120"])[0]) * 1000), "kind": kind,
+             "options": options, "custom": flag("custom"), "always": flag("always"),
+             "alwaysNotBefore": now + int(float(q.get("alwaysIn", ["0"])[0]) * 1000) if flag("always") else 0,
+             "alwaysPattern": q.get("alwaysPattern", [None])[0], "highRisk": flag("highRisk"), "reply": flag("reply")}
+        with self.lock:
+            self.approvals[a["id"]] = a
+        self.emit("approval", {"id": a["id"]})
+        log(f"approval {a['id']}: {a['tool']} ({a['kind']}) raised")
+        return a
+
+    def approval_list(self):
+        now = self.now_ms()
+        with self.lock:
+            items = sorted((a for a in self.approvals.values() if a["expiresAt"] > now), key=lambda a: a["createdAt"])
+        return {"items": items, "now": now}
+
+    def decide(self, aid, decision, value):
+        """The stock agent's Decide: True when the answer is one this card takes."""
+        now = self.now_ms()
+        with self.lock:
+            a = self.approvals.get(aid)
+            if a is None or a["expiresAt"] <= now:
+                result = None
+            elif a["kind"] == "question" and a["reply"] and decision == "skip":
+                result = "skip"
+            elif a["kind"] == "question":
+                raw = value or ""
+                typed = raw.strip()[:500]
+                values = [o["value"] for o in (a["options"] or [])]
+                if decision == "skip" and not values and not a["custom"]:
+                    result = "skip"
+                elif decision == "answer" and raw and raw in values:
+                    result = raw
+                elif decision == "answer" and a["custom"] and typed:
+                    result = typed
+                else:
+                    result = None
+            elif decision in ("allow", "deny"):
+                result = decision
+            elif decision == "always" and a["always"] and now >= a["alwaysNotBefore"]:
+                result = "always"
+            else:
+                result = None
+            self.approval_answers.append({"id": aid, "decision": decision, "value": value, "accepted": result is not None,
+                                          "at": now})
+            if result is not None:
+                del self.approvals[aid]
+        log(f"APPROVAL {aid}: {decision}{'=' + repr(value) if value is not None else ''} "
+            f"{'accepted' if result is not None else 'refused (404)'}")
+        if result is not None:
+            self.emit("approval-done", {"id": aid})
+        return result is not None
+
+    def withdraw(self, aid=None, session=None):
+        with self.lock:
+            gone = [k for k, a in self.approvals.items() if k == aid or (session and a["session"] == session)]
+            for k in gone:
+                del self.approvals[k]
+        for k in gone:
+            self.emit("approval-done", {"id": k})
+            log(f"approval {k}: answered on the computer, withdrawn from the phone")
+        return gone
+
+    def expire_approvals(self):
+        while True:
+            time.sleep(1)
+            now = self.now_ms()
+            with self.lock:
+                gone = [k for k, a in self.approvals.items() if a["expiresAt"] <= now]
+                for k in gone:
+                    del self.approvals[k]
+            for k in gone:
+                self.emit("approval-done", {"id": k})
+                log(f"approval {k}: expired, the terminal asks")
+
+    def set_session(self, q):
+        sid = q.get("id", [""])[0]
+        with self.lock:
+            for session in self.resources.get("work", {}).get("sessions", []):
+                if session.get("id") == sid:
+                    for key in ("status", "waitingFor"):
+                        if key in q:
+                            session[key] = q[key][0] or None
+                    session["since"] = self.now_ms()
+                    if session.get("tool") == "codex" and q.get("status", [""])[0] == "idle":
+                        session["codexCompletedAt"] = self.now_ms()
+                    self.work_version += 1
+                    self.changed.notify_all()
+                    return True
+        return False
 
     def link(self):
         q = urllib.parse.quote
@@ -752,6 +885,8 @@ def make_handler(agent):
                 return self.stream()
             if path == "/api/bridge/stream":
                 return self.bridge_stream()
+            if path == "/api/approvals":
+                return self.reply(200, agent.approval_list())
             if path == "/api/controls/state":
                 return self.reply(200, agent.deck.snapshot())
             if path == "/api/controls/levels":
@@ -815,12 +950,16 @@ def make_handler(agent):
 
             try:
                 send("work", agent.resource("work"))
+                work_sent = agent.work_version
                 next_tick = 0.0
                 while True:
                     for event in agent.events_since(seq):
                         if reaches(event, device):
                             send("event", event)
                         seq = event["seq"]
+                    if agent.work_version != work_sent:
+                        work_sent = agent.work_version
+                        send("work", agent.resource("work"))
                     if time.time() >= next_tick:
                         if agent.dropping:
                             return
@@ -956,6 +1095,14 @@ def make_handler(agent):
                 if not authorized:
                     return self.reply(403, {"error": "not allowed here"})
                 return self.bridge_clipboard(length)
+            if path.startswith("/api/approvals/"):
+                authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
+                if not authorized:
+                    return self.reply(403)
+                query = {k: v[-1] for k, v in urllib.parse.parse_qs(url.query, keep_blank_values=True).items()}
+                aid = urllib.parse.unquote(path[len("/api/approvals/"):])
+                ok = agent.decide(aid, query.get("decision", ""), query.get("value"))
+                return self.reply(200 if ok else 404)
             body = self.rfile.read(min(length, 1024)) if length else b""
             authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
             if path == "/api/rules/pause" and authorized:
@@ -1001,6 +1148,23 @@ def make_handler(agent):
             return self.reply(200, answer)
 
     return Handler
+
+
+FIXTURE_NOW = 1796712152260  # the agent clock the synthetic/ai fixtures were written at
+TIME_KEYS = {"resetsAt", "updatedAt", "since", "startedAt", "turnStartedAt", "lastRequestAt", "codexCompletedAt",
+             "at", "createdAt", "expiresAt", "alwaysNotBefore", "now"}
+
+
+def shift_times(value, delta=None):
+    """Moves the agent-clock times of a fixture written at FIXTURE_NOW to the present, so resets and ages read right."""
+    if delta is None:
+        delta = int(time.time() * 1000) - FIXTURE_NOW
+    if isinstance(value, dict):
+        return {k: (v + delta if k in TIME_KEYS and isinstance(v, int) and v > 1_000_000_000_000 else shift_times(v, delta))
+                for k, v in value.items()}
+    if isinstance(value, list):
+        return [shift_times(v, delta) for v in value]
+    return value
 
 
 def number(text):
@@ -1107,6 +1271,35 @@ def control_server(agent, port):
                 agent.deck.clear_actions()
             elif agent.integrations.control(url.path, {k: v[-1] for k, v in query.items()}):
                 log(f"integrations: {url.path}")
+            elif url.path == "/approval":
+                data = json.dumps(agent.raise_approval(query)).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            elif url.path == "/approval/withdraw":
+                agent.withdraw(query.get("id", [None])[0], query.get("session", [None])[0])
+            elif url.path in ("/approvals/answers", "/approvals/clear"):
+                if url.path == "/approvals/clear":
+                    with agent.lock:
+                        ids = list(agent.approvals)
+                    for k in ids:
+                        agent.withdraw(k)
+                with agent.lock:
+                    data = json.dumps(agent.approval_answers, indent=1).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            elif url.path == "/work/set":
+                if not agent.set_session(query):
+                    self.send_response(404)
+                    self.end_headers()
+                    return
             else:
                 self.send_response(404)
                 self.end_headers()
@@ -1141,6 +1334,9 @@ def main():
     parser.add_argument("--bridge-off", action="store_true", help="start with the bridge clipboard switch off (--os macos)")
     parser.add_argument("--deck", default=None, choices=["windows", "linux", "macos"],
                         help="Control Deck state to simulate (default: --os)")
+    parser.add_argument("--resource", action="append", metavar="NAME=FILE",
+                        help="serve GET /api/NAME from FILE (path under Fixtures/), e.g. work=synthetic/ai/work-sessions.json; agent-clock "
+                             "times in it (resetsAt, since, …) are moved so the fixture's moment is now")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     args.advertise = args.advertise or local_address()

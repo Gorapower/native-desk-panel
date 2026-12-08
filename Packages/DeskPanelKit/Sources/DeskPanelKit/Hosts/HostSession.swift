@@ -22,6 +22,8 @@ public final class HostSession {
     public private(set) var push: PushValues?
     public private(set) var work: JSONValue?
     public private(set) var approvals: ApprovalList?
+    /// When `approvals` arrived, on the monotonic clock (`ProcessInfo.systemUptime`), to move its `now` on.
+    @ObservationIgnored public private(set) var approvalsReceivedUptime: TimeInterval?
     public private(set) var quotas: JSONValue?
     /// The latest spectrum bands (`{"b":[…]}` frames), while the agent's analyzer runs.
     public private(set) var spectrum: [Double]?
@@ -44,6 +46,8 @@ public final class HostSession {
     @ObservationIgnored private var lastSampleIdentity: String?
     @ObservationIgnored private var hasSample = false
     @ObservationIgnored private var workEpoch = 0
+    /// Counts `approval-done` events: a list request sent before one may still carry the card it took away.
+    @ObservationIgnored private var approvalsEpoch = 0
 
     public static let eventLogCapacity = 50
 
@@ -139,7 +143,15 @@ public final class HostSession {
             if recentEvents.count > Self.eventLogCapacity { recentEvents.removeFirst(recentEvents.count - Self.eventLogCapacity) }
             deliveredEventCount += 1
             switch event.kind {
-            case "approval", "approval-done":
+            case "approval":
+                update.forcedLoads.insert(.approvals)
+            case "approval-done":
+                // the card is answered or withdrawn: it leaves the list held now, not only once the reload is back
+                if let id = event.data?["id"]?.stringValue, var list = approvals {
+                    list.items.removeAll { $0["id"]?.stringValue == id }
+                    approvals = list
+                }
+                approvalsEpoch += 1
                 update.forcedLoads.insert(.approvals)
             case "push":
                 if let load = applyPushChange(event.data) { update.loads.insert(load) }
@@ -181,9 +193,12 @@ public final class HostSession {
     struct LoadMarker: Sendable {
         let pushVersion: Int64?
         let workEpoch: Int
+        let approvalsEpoch: Int
     }
 
-    func loadMarker() -> LoadMarker { LoadMarker(pushVersion: push?.version, workEpoch: workEpoch) }
+    func loadMarker() -> LoadMarker {
+        LoadMarker(pushVersion: push?.version, workEpoch: workEpoch, approvalsEpoch: approvalsEpoch)
+    }
 
     /// Applies a loaded resource. Returns false when the answer was outdated and dropped.
     @discardableResult
@@ -204,7 +219,10 @@ public final class HostSession {
                 guard marker.workEpoch == workEpoch else { return false } // the stream sent a newer feed meanwhile
                 setWork(try AgentStateDecoder.decode(JSONValue.self, from: body))
             case .approvals:
+                // sent before an approval-done: it may bring back the card the event took away (the forced reload follows)
+                guard marker.approvalsEpoch == approvalsEpoch else { return false }
                 approvals = try AgentStateDecoder.decode(ApprovalList.self, from: body)
+                approvalsReceivedUptime = ProcessInfo.processInfo.systemUptime
             case .quotas:
                 quotas = try AgentStateDecoder.decode(JSONValue.self, from: body)
             }
