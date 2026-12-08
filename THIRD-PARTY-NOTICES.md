@@ -99,8 +99,14 @@ Adapted files:
   `agent/PhoneBox.Agent/DockerMonitor.cs`, `GitHubMonitor.cs`, `HomeAssistant.cs`, `MqttActions.cs`, `SlackMonitor.cs`, `ClipboardHistory.cs`,
   `GitHubStars.cs`, `WebsiteMonitor.cs`, `KlipperMonitor.cs`, `OctoPrintMonitor.cs`, `BambuMonitor.cs`, `CameraFeeds.cs`,
   `PhotoFrame.cs`, `CalendarMonitor.cs`, `SteamMonitor.cs`, `SteamLibrary.cs` and `OtherGames.cs`
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Phone/` (S16: `WakeOnLan.swift`, `HostPhone.swift` ←
+  `android/app/src/main/java/net/oxog/phonebox/deskpanel/WakePacket.kt`, `AgentLink.kt` and `www/main.js` (the wake
+  button, `reportBattery`); `PhoneBattery.swift` ← `www/widgets/pc.js` (`W.battery`, `W.chargecare`) and
+  `agent/PhoneBox.Agent/ChargeGuard.cs`; `BatteryReminder.swift` ← `www/battery-reminder.js`; `Dictation.swift` ←
+  `www/widgets/dictate.js` and `agent/PhoneBox.Agent/Dictation.cs`; `PhoneHaptics.swift` ← `MainActivity.kt`
+  (`haptic`, `buzz`)) and `Tools/fake-agent/phone_sim.py` ← `Dictation.cs`, `Program.cs`
 
-The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/` and `edits/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
+The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/`, `edits/` and `phone/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 
 ```
 MIT License

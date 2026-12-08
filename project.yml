@@ -57,6 +57,8 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSCameraUsageDescription: Native Desk Panel scans the pairing QR code your computer shows and can light the flash as a night flashlight.
         NSLocalNetworkUsageDescription: Native Desk Panel connects to your paired computers on your local network or Tailscale.
+        NSMicrophoneUsageDescription: The Dictation widget listens after you tap its microphone, so your words can be typed on your computer.
+        NSSpeechRecognitionUsageDescription: The Dictation widget turns what you say into text, which it types on the computer the widget belongs to.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:

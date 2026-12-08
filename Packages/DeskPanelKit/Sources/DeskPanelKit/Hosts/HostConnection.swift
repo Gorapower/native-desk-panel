@@ -86,6 +86,9 @@ public final class HostConnection: Identifiable {
     @ObservationIgnored private var preferredAddressIndex = 0
     @ObservationIgnored private var _bridge: HostBridge?
     @ObservationIgnored private var _prompts: HostApprovals?
+    @ObservationIgnored private var _phone: HostPhone?
+    /// Stores changed credentials (the registry sets it: MACs refreshed from the computer).
+    @ObservationIgnored public var saveCredentials: ((HostCredentials) -> Void)?
 
     public init(
         credentials: HostCredentials,
@@ -98,6 +101,7 @@ public final class HostConnection: Identifiable {
         localState: any HostLocalStateBackend = InMemoryHostLocalState(),
         clipboard: (any ClipboardWriter)? = nil,
         bridgePreferences: (any BridgePreferences)? = nil,
+        phoneDevice: (any PhoneDevice)? = nil,
         now: @escaping @Sendable () -> Date = { Date() },
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = HostConnection.taskSleep
     ) {
@@ -118,6 +122,17 @@ public final class HostConnection: Identifiable {
         self.health = HostHealth(startedAt: now())
         self._bridge = HostBridge(connection: self, clipboard: clipboard, preferences: bridgePreferences)
         self._prompts = HostApprovals(connection: self)
+        self._phone = HostPhone(host: self, device: phoneDevice, now: now, sleep: sleep)
+    }
+
+    /// This host's phone extras: the battery report, its MACs and the wake button (S16).
+    public var phone: HostPhone { _phone! }
+
+    /// Replaces this host's record with the same computer's updated one (same pin, key and addresses) and stores it.
+    func replaceCredentials(_ updated: HostCredentials) {
+        guard updated.id == id else { return }
+        credentials = updated
+        saveCredentials?(updated)
     }
 
     /// This host's macOS phone bridge (clipboard both ways).
@@ -194,6 +209,7 @@ public final class HostConnection: Identifiable {
             streamTask = Task { [weak self] in await self?.runStream() }
         }
         bridge.update()
+        phone.start()
     }
 
     /// Stops streaming, polling and loading, and closes the cable relay (app in the background, host forgotten).
@@ -217,6 +233,7 @@ public final class HostConnection: Identifiable {
         streamRoute = nil
         lastStreamStateAt = nil
         bridge.update()
+        phone.stop()
     }
 
     /// Asks the host now instead of waiting (the "Retry now" button); reconnects the stream. Keeps the cable's pipes.

@@ -42,8 +42,14 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   `Kit/Widgets/`). Their timers live in the host's `HostLocalStore` (they survive a relaunch); each host's panel has a
   `TimeAlertsController` that moves them on and rings their alarms on any page. Note and Checklist write to the computer
   through `WidgetEdits` (`Kit/Widgets/Edits/`): one POST over the loaded config version, never retried, and a 409 reloads.
+  Phone extras (S16) are in: each host's `HostConnection` owns a `HostPhone` (`connection.phone`, `Kit/Phone/`) that
+  reports this phone's battery to that host every 30 s (its charge guard), keeps that host's MACs (`credentials.macs`,
+  refreshed from `/api/wake/macs`) and sends its Wake-on-LAN burst (`WakeButton`, `App/Sources/Phone/`); the
+  `battery`, `chargecare` and `dictate` widgets are in `App/Sources/Widgets/Phone/`; the battery reminder card is
+  `PhonePanelController`. Haptics for new views go through `PhoneHaptics` (a no-op on iPad). Broadcast Wake-on-LAN on
+  a device waits for Apple's multicast entitlement (INV-3).
   Still out of scope until their slice lands: other
-  real widget views (S7, S11, S16), localization (S18), signing/TestFlight.
+  real widget views (S7, S11), localization (S18), signing/TestFlight.
   Discord, OBS, Spotify and Plex (S10) are in: `Kit/Discord/`, `Kit/OBS/`, `Kit/Streaming/` (`ServiceClient` wraps a
   host's `DeckClient` and keeps the agent's reason for a 400; `ServiceFeed` is one host's shared read of one route);
   live services are pending real-host validation.
@@ -168,7 +174,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 530 tests, with 3 tests skipped and 0 failures` (the skipped ones are the
+Expected: `kit-test` ends with `Executed 569 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -276,6 +282,21 @@ Media (S5): `--config synthetic/config/media.json` puts every S5 widget on four 
 players, volumes, lyrics, covers and spectrum frames are simulated per `--os` (`Tools/fake-agent/media_sim.py`: two
 players and per-app volume on Windows, per-app volume on Linux, neither and no analyzer on macOS). Its POSTs only change
 that simulation and appear in `curl localhost:18767/actions`.
+
+Phone extras (S16): `--config synthetic/config/phone.json` puts the Phone battery, Battery care and three Dictation
+widgets (mic only, field and keys, typing off) on two pages. The Simulator has no battery; for screenshots and the
+report check set one with `ssh gora-macmini 'xcrun simctl spawn <UDID> defaults write io.github.gorapower.nativedeskpanel
+NDPSimulatedBattery "84,charging"'` (Simulator builds only). The fake agent answers `/api/phone/battery`,
+`/api/dictate` (stock checks; nothing is typed) and `/api/wake/macs` with the fixture MAC `02:00:00:00:00:01`:
+
+```sh
+curl localhost:18767/phone/battery   # the last battery report (level, plugged, viewWidth/Height, device)
+curl localhost:18767/dictate/last    # the last dictated text or key
+```
+
+Wake-on-LAN: `kill -USR2 <pid>` until the panel shows Offline, then **Wake Studio PC**. The packets carry only the
+fixture MAC; to see them, listen on the Mac in an attached ssh session (`python3 -u` with a UDP socket bound to
+`0.0.0.0:9`). Never point a wake at a real machine's MAC.
 
 With `--os macos` it also serves the phone bridge (`GET /api/bridge/stream`, `POST /api/bridge/clipboard`; any other
 `--os` answers 501 like a stock Linux or Windows agent):

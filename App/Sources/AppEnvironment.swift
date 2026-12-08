@@ -20,7 +20,8 @@ enum AppEnvironment {
                 onSwitchChange: { UserDefaults.standard.set($0, forKey: searchSwitchKey) }
             ),
             clipboard: SystemClipboard(),
-            bridgePreferences: UserDefaultsBridgePreferences(defaults: SharedStorage.defaults ?? .standard)
+            bridgePreferences: UserDefaultsBridgePreferences(defaults: SharedStorage.defaults ?? .standard),
+            phoneDevice: SystemPhoneDevice()
         )
     }
 

@@ -23,6 +23,7 @@ public final class HostRegistry {
     @ObservationIgnored private let thresholds: HealthThresholds
     @ObservationIgnored private let clipboard: (any ClipboardWriter)?
     @ObservationIgnored private let bridgePreferences: (any BridgePreferences)?
+    @ObservationIgnored private let phoneDevice: (any PhoneDevice)?
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
     @ObservationIgnored private let localState: any HostLocalStateBackend
@@ -39,6 +40,7 @@ public final class HostRegistry {
         addressSearch: AddressSearch? = nil,
         clipboard: (any ClipboardWriter)? = nil,
         bridgePreferences: (any BridgePreferences)? = nil,
+        phoneDevice: (any PhoneDevice)? = nil,
         now: @escaping @Sendable () -> Date = { Date() },
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = HostConnection.taskSleep
     ) {
@@ -52,6 +54,7 @@ public final class HostRegistry {
         self.thresholds = thresholds
         self.clipboard = clipboard
         self.bridgePreferences = bridgePreferences
+        self.phoneDevice = phoneDevice
         self.now = now
         self.sleep = sleep
     }
@@ -92,6 +95,7 @@ public final class HostRegistry {
         if let existing = connection(for: credentials.id)?.credentials {
             if credentials.manualHosts.isEmpty { credentials.manualHosts = existing.manualHosts }
             if credentials.foundHost == nil { credentials.foundHost = existing.foundHost }
+            if credentials.macs.isEmpty { credentials.macs = existing.macs }
         }
         try store.save(credentials)
         let connection = makeConnection(credentials)
@@ -172,7 +176,7 @@ public final class HostRegistry {
     }
 
     private func makeConnection(_ credentials: HostCredentials) -> HostConnection {
-        HostConnection(
+        let connection = HostConnection(
             credentials: credentials,
             makeTransport: makeTransport,
             makeCableLink: makeCableLink,
@@ -182,8 +186,15 @@ public final class HostRegistry {
             localState: localState,
             clipboard: clipboard,
             bridgePreferences: bridgePreferences,
+            phoneDevice: phoneDevice,
             now: now,
             sleep: sleep
         )
+        // MACs refreshed from the computer (S16) go to its Keychain item, unless it was forgotten meanwhile.
+        connection.saveCredentials = { [store, weak self] updated in
+            guard let self, self.connection(for: updated.id) != nil else { return }
+            try? store.save(updated)
+        }
+        return connection
     }
 }

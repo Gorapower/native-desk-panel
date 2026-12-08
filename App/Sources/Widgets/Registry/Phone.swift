@@ -8,6 +8,8 @@ import SwiftUI
 
 extension WidgetRegistryGroup {
     static let phoneWidgets = WidgetRegistryGroup(slice: .s16, entries: [
-        // WidgetRegistration("type") { context in MyWidgetView(context: context) },
+        WidgetRegistration("battery") { context in PhoneBatteryWidget(context: context) },
+        WidgetRegistration("chargecare") { context in ChargeCareWidget(context: context) },
+        WidgetRegistration("dictate") { context in DictationWidget(context: context) },
     ])
 }

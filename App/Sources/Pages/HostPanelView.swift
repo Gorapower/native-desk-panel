@@ -28,6 +28,8 @@ struct HostPanelView: View {
     @State private var ai: AIPanelController
     /// This host's Quick timers, Pomodoros and water reminders on this panel, on any page (S4).
     @State private var timeAlerts: TimeAlertsController
+    /// This host's battery reminder and the panel size its battery report carries (S16).
+    @State private var phone: PhonePanelController
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
 
@@ -46,6 +48,7 @@ struct HostPanelView: View {
         _backdrop = State(initialValue: PanelBackdropModel(connection: connection))
         _ai = State(initialValue: AIPanelController(connection: connection))
         _timeAlerts = State(initialValue: TimeAlertsController(connection: connection))
+        _phone = State(initialValue: PhonePanelController(connection: connection))
     }
 
     var body: some View {
@@ -70,6 +73,8 @@ struct HostPanelView: View {
             }
             .overlay { ApprovalOverlay(controller: ai) }
             .overlay { TimeAlertOverlay(controller: timeAlerts) }
+            .overlay(alignment: .bottom) { BatteryReminderCard(controller: phone) }
+            .onChange(of: proxy.size, initial: true) { _, size in phone.setViewport(size) }
             .sheet(isPresented: closedByUser($overviewShown)) {
                 if let layout = scene.layout {
                     OverviewView(connection: connection, layout: layout, current: scene.pageIndex, screen: proxy.size,
@@ -180,6 +185,7 @@ struct HostPanelView: View {
         .onDisappear {
             stopTicking()
             display.deactivate()
+            phone.leave()
         }
         .accessibilityIdentifier("panel-view")
     }
@@ -270,6 +276,7 @@ struct HostPanelView: View {
                     // only while the app is in front: an alarm taken during the move to the background would go unseen
                     if UIApplication.shared.applicationState == .active, timeAlerts.tick(at: now, quiet: display.nightOn) { display.alert(at: now) }
                     display.tick(at: now)
+                    phone.tick(at: now, canPresent: !display.nightOn && !display.dimmed && !ai.promptShown)
                     backdrop.tick(pageID: scene.pageID, look: display.look, settings: display.settings,
                                   nightOn: display.nightOn, at: now)
                 }
@@ -390,8 +397,11 @@ private struct ConnectionPill: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let phase = connection.phase(at: context.date)
             if phase != .online {
-                PhaseBadge(phase: phase)
-                    .background(.regularMaterial, in: Capsule())
+                VStack(alignment: .trailing, spacing: 6) {
+                    PhaseBadge(phase: phase)
+                        .background(.regularMaterial, in: Capsule())
+                    WakeButton(connection: connection, compact: true)
+                }
             }
         }
     }
@@ -406,6 +416,7 @@ private struct PanelWaitingView: View {
             let phase = connection.phase(at: context.date)
             VStack(spacing: 16) {
                 StatusBanner(connection: connection, phase: phase, now: context.date)
+                WakeButton(connection: connection)
                 if connection.session.unavailable.contains(.config) {
                     ContentUnavailableView("No Pages", systemImage: "rectangle.on.rectangle.slash",
                                            description: Text("\(connection.credentials.name) does not share its pages with this device."))
