@@ -202,7 +202,7 @@ public enum DeckRules {
     /// The rows an audio widget shows, or why it shows none.
     public static func audioContent(_ mode: DeckWidgetKind.AudioMode, snapshot s: DeckSnapshot, options: DeckOptions,
                                      os: String?) -> AudioContent {
-        guard s.audio.available else { return .message(s.audio.error ?? "Audio is unavailable on this computer.") }
+        guard s.audio.available else { return .message(s.audio.error ?? L("Audio is unavailable on this computer.")) }
         let application = options.string("application")?.lowercased()
         var rows: [AudioRow]
         switch mode {
@@ -230,13 +230,13 @@ public enum DeckRules {
         if rows.isEmpty {
             if onlyOnWindows(s, os: os) {
                 switch mode {
-                case .apps, .app: return .message("Per-app volume is only on Windows for now.")
-                case .microphone: return .message("Microphone control is only on Windows for now.")
-                case .balance: return .message("Balance is only on Windows for now.")
+                case .apps, .app: return .message(L("Per-app volume is only on Windows for now."))
+                case .microphone: return .message(L("Microphone control is only on Windows for now."))
+                case .balance: return .message(L("Balance is only on Windows for now."))
                 default: break
                 }
             }
-            return .message(mode == .app ? "Start the selected application and play audio." : "No matching audio devices.")
+            return .message(mode == .app ? L("Start the selected application and play audio.") : L("No matching audio devices."))
         }
         return .rows(rows)
     }
@@ -322,8 +322,8 @@ public enum DeckRules {
     public static func chooserContent(_ kind: DeckWidgetKind.ChooserKind, snapshot s: DeckSnapshot, options: DeckOptions,
                                       os: String?, storedPlayer: String?) -> ChooserContent {
         if kind == .input || kind == .output {
-            if onlyOnWindows(s, os: os) { return .message("Switching audio devices is only on Windows for now.") }
-            if !s.audio.available { return .message(s.audio.error ?? "Audio is unavailable on this computer.") }
+            if onlyOnWindows(s, os: os) { return .message(L("Switching audio devices is only on Windows for now.")) }
+            if !s.audio.available { return .message(s.audio.error ?? L("Audio is unavailable on this computer.")) }
         }
         let labels = chooserLabels(options.string("labels"))
         let role = options.string("role") ?? "all"
@@ -349,8 +349,8 @@ public enum DeckRules {
         let wanted = (kind == .input || kind == .output) ? options.strings("devices") : []
         if !wanted.isEmpty { items = items.filter { wanted.contains($0.id) } }
         if items.isEmpty {
-            if !wanted.isEmpty { return .message("None of the picked devices is connected.") }
-            return .message(kind == .media ? "Start a media player on the computer." : "No compatible devices found.")
+            if !wanted.isEmpty { return .message(L("None of the picked devices is connected.")) }
+            return .message(kind == .media ? L("Start a media player on the computer.") : L("No compatible devices found."))
         }
         return .entries(items.map {
             ChooserEntry(id: $0.id, name: $0.name, label: labels[$0.name] ?? $0.name, selected: $0.id == chosen)
@@ -462,9 +462,9 @@ public enum DeckRules {
     /// Why push-to-talk cannot be pressed, or nil when it can.
     public static func pushToTalkUnavailable(_ s: DeckSnapshot, options: DeckOptions, os: String?) -> String? {
         if pushToTalkDevice(s, options: options) != nil { return nil }
-        if !s.audio.available { return s.audio.error ?? "Audio is unavailable on this computer." }
-        if onlyOnWindows(s, os: os) { return "Microphone control is only on Windows for now." }
-        return "No microphone is available."
+        if !s.audio.available { return s.audio.error ?? L("Audio is unavailable on this computer.") }
+        if onlyOnWindows(s, os: os) { return L("Microphone control is only on Windows for now.") }
+        return L("No microphone is available.")
     }
 
     // MARK: - Mute results
@@ -473,16 +473,16 @@ public enum DeckRules {
     public static func micsCameraText(_ r: DeckResult) -> String {
         let mics: String
         switch r.mics {
-        case "muted": mics = "Microphones muted"
-        case "pending": mics = "A microphone could not be muted; retrying"
-        default: mics = "No microphone could be muted"
+        case "muted": mics = L("Microphones muted")
+        case "pending": mics = L("A microphone could not be muted; retrying")
+        default: mics = L("No microphone could be muted")
         }
         let camera: String
         switch r.camera {
-        case "stopped": camera = "OBS virtual camera stopped"
-        case "off": camera = "OBS virtual camera was already off"
-        case "not-connected": camera = "Camera not turned off: OBS is not connected"
-        default: camera = "Camera not turned off: OBS did not stop the virtual camera"
+        case "stopped": camera = L("OBS virtual camera stopped")
+        case "off": camera = L("OBS virtual camera was already off")
+        case "not-connected": camera = L("Camera not turned off: OBS is not connected")
+        default: camera = L("Camera not turned off: OBS did not stop the virtual camera")
         }
         return mics + " · " + camera
     }
@@ -490,9 +490,9 @@ public enum DeckRules {
     /// What "Unmute microphones" did.
     public static func micsOnText(_ r: DeckResult) -> String {
         switch r.mics {
-        case "unmuted": return "Microphones unmuted"
-        case "none": return "No microphone muted by this panel's computer to unmute"
-        default: return "A microphone could not be unmuted"
+        case "unmuted": return L("Microphones unmuted")
+        case "none": return L("No microphone muted by this panel's computer to unmute")
+        default: return L("A microphone could not be unmuted")
         }
     }
 

@@ -44,13 +44,13 @@ public enum MediaCommand: Equatable, Sendable {
     func refusal(status: Int) -> String {
         switch (self, status) {
         case (.selectPlayer, 404), (.setVolume(_, true), 404), (.volume(_, true), 404):
-            return "Turn on \"Control the player\" for this widget on the computer"
-        case (.selectPlayer, 400): return "This computer cannot switch players"
-        case (.setVolume(_, true), 500), (.volume(_, true), 500): return "The playing app's volume could not be changed"
-        case (.seek, 400): return "The player did not move"
-        case (.setVolume, 400), (.volume, 400): return "The computer's volume could not be changed"
-        case (_, 400): return "The player did not respond"
-        default: return "The computer refused (\(status))"
+            return L("Turn on \"Control the player\" for this widget on the computer")
+        case (.selectPlayer, 400): return L("This computer cannot switch players")
+        case (.setVolume(_, true), 500), (.volume(_, true), 500): return L("The playing app's volume could not be changed")
+        case (.seek, 400): return L("The player did not move")
+        case (.setVolume, 400), (.volume, 400): return L("The computer's volume could not be changed")
+        case (_, 400): return L("The player did not respond")
+        default: return L("The computer refused (\(status))")
         }
     }
 }
@@ -73,8 +73,8 @@ public enum MediaCommandError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case let .refused(_, message): return message
-        case .noAnswer: return "The computer did not answer. It is not sent again."
-        case .noAddress: return "No address is stored for this computer."
+        case .noAnswer: return L("The computer did not answer. It is not sent again.")
+        case .noAddress: return L("No address is stored for this computer.")
         }
     }
 }

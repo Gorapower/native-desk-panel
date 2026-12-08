@@ -110,12 +110,12 @@ public struct AppConsoleModel: Equatable, Sendable {
 
     public var message: String? {
         switch status {
-        case .loading: return "Loading…"
-        case .notOnPhone: return "This console isn't on one of this device's pages on the computer"
-        case .unreachable: return "The computer did not answer"
-        case .windowsOnly: return "The app console needs a Windows computer"
-        case .noProfile: return "No keys set for the app in front"
-        case .controlOff: return "Turn on \u{201C}Send keys to the computer\u{201D} in this widget's settings"
+        case .loading: return L("Loading…")
+        case .notOnPhone: return L("This console isn't on one of this device's pages on the computer")
+        case .unreachable: return L("The computer did not answer")
+        case .windowsOnly: return L("The app console needs a Windows computer")
+        case .noProfile: return L("No keys set for the app in front")
+        case .controlOff: return L("Turn on \u{201C}Send keys to the computer\u{201D} in this widget's settings")
         case .ready: return nil
         }
     }

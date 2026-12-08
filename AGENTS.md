@@ -49,7 +49,7 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   `PhonePanelController`. Haptics for new views go through `PhoneHaptics` (a no-op on iPad). Broadcast Wake-on-LAN on
   a device waits for Apple's multicast entitlement (INV-3).
   Still out of scope until their slice lands: other
-  real widget views (S7), localization (S18), signing/TestFlight.
+  real widget views (S7), signing/TestFlight. Localization (S18) is in; see [Localization](#localization).
   Discord, OBS, Spotify and Plex (S10) are in: `Kit/Discord/`, `Kit/OBS/`, `Kit/Streaming/` (`ServiceClient` wraps a
   host's `DeckClient` and keeps the agent's reason for a 400; `ServiceFeed` is one host's shared read of one route);
   live services are pending real-host validation.
@@ -159,6 +159,45 @@ orientation and the Guided Access request. Only the panel on screen with the app
   colors.
 - **Prompts and alarms** (S8, S4): set `display.promptShown` while a prompt is up and call `display.alert()` when a
   prompt, timer or alarm needs to be seen; it lifts the night screen for a minute.
+
+## Localization
+
+The app's own texts are in the PhoneBox panel's 24 languages (DS-21): one String Catalog,
+`App/Resources/Localizable.xcstrings` (JSON, edited on Linux with `Tools/l10n/l10n.py`; Xcode compiles it into the app
+and the Share extension), plus `App/Resources/InfoPlist.xcstrings` for the permission texts. The app follows the
+system language (or the one chosen for it in iOS Settings) until the window shows a computer whose config selects one
+(`display.language`); then the whole window follows that computer (`Localization.setOverrideLanguage`, RootView), with
+right-to-left layout for Arabic. Logic: `Kit/Localization/`.
+
+**Adding a text.** Every user-visible English text reaches the catalog in one of two ways, and nothing else is seen:
+
+- a plain literal that is the whole first argument of a SwiftUI view or modifier that localizes it: `Text("Done")`,
+  `Button("Pair", action:)`, `Label("Wake", systemImage:)`, `.navigationTitle("Computers")`, `.accessibilityLabel(…)`
+  (the list is `SWIFTUI_APIS` in `Tools/l10n/l10n.py`); it must not interpolate;
+- `L("…")` anywhere else, in the app, the Share extension and DeskPanelKit: `Text(L("\(n) prompts waiting"))`,
+  `Text(on ? L("On") : L("Off"))`, `x ?? L("Ready")`, error and status texts returned from Kit. Values are put in as
+  text (`%@`, or `%1$@`, `%2$@` …). For a table built once, mark the text with `LT("…")` and call `L(value)` where it
+  is shown, so it follows a language change. Numbers, units and symbols that are not language use `Text(verbatim:)`.
+
+Never localize what goes to the computer (request bodies, ids, option values), what code compares, user content
+(names, titles from the config) or brand names. Then:
+
+```sh
+python3 Tools/l10n/l10n.py missing -o /tmp/missing.json   # the texts without all 23 translations
+# write /tmp/new.json as {"de": {"<key>": "<text>"}, "fr": {…}, …} for every language listed
+python3 Tools/l10n/l10n.py apply /tmp/new.json             # adds keys, merges translations, drops unused keys
+python3 Tools/l10n/l10n.py check                           # exit 0: every text in all 24 languages
+```
+
+Keep each `%@` / `%n$@` of the key in the translation (reordering is fine). Reuse the PhoneBox panel's wording where it
+has the same text (`android/app/src/main/assets/www/i18n.js` and `locale-*.js` upstream, MIT; see
+THIRD-PARTY-NOTICES.md). `LocalizationTests` (kit-test) fails when a source text is missing from the catalog, a
+language is missing, or placeholders differ. Pseudo-language (truncation) check: launch with `-NDPPseudoLanguage YES
+-NSDoubleLocalizedStrings YES -NSAccentuateLocalizedStrings YES` (agent-device: one `--launch-args=` per word). `L()`
+texts come out accented, about 40 % longer and bracketed (`[Ţéxţ ··]`, placeholders kept), SwiftUI's literals accented
+and doubled by iOS; a text missing from the catalog stays plain English, and a cut-off end shows truncation. A language without
+changing the simulator: `--launch-args=-AppleLanguages --launch-args="(ar)"`; a computer's own language: its config's
+`display.language` (`Fixtures/synthetic/config/ai-language-de.json`, `…-ar.json`).
 
 ## Proof
 

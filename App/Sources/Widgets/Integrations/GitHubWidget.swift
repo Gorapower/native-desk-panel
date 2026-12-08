@@ -27,17 +27,17 @@ struct GitHubWidget: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 6) {
                             if listsNotes, !snapshot.notificationItems.isEmpty {
-                                section("Notifications", count: snapshot.notificationText)
+                                section(L("Notifications"), count: snapshot.notificationText)
                                 ForEach(Array(snapshot.notificationItems.prefix(12).enumerated()), id: \.offset) { _, note in
                                     noteRow(note, now: now)
                                 }
                             }
-                            section("Review requests", count: "\(snapshot.reviewRequests.count)")
+                            section(L("Review requests"), count: "\(snapshot.reviewRequests.count)")
                             if snapshot.reviewRequests.isEmpty {
                                 Text("No review requests").font(.caption).foregroundStyle(.secondary)
                             }
                             ForEach(Array(snapshot.reviewRequests.enumerated()), id: \.offset) { _, pr in prRow(pr, mine: false) }
-                            section("My pull requests", count: "\(snapshot.myPrs.count)")
+                            section(L("My pull requests"), count: "\(snapshot.myPrs.count)")
                             if snapshot.myPrs.isEmpty {
                                 Text("No open pull requests").font(.caption).foregroundStyle(.secondary)
                             }
@@ -50,7 +50,7 @@ struct GitHubWidget: View {
                     Text("GitHub: " + error).font(.caption2).foregroundStyle(.orange).lineLimit(3)
                 }
             } else {
-                DeckMessage(text: "Waiting for GitHub data…", symbol: "arrow.triangle.pull")
+                DeckMessage(text: L("Waiting for GitHub data…"), symbol: "arrow.triangle.pull")
             }
         }
         .padding(10)
@@ -93,7 +93,7 @@ struct GitHubWidget: View {
         .buttonStyle(.plain)
         .disabled(pr.url == nil)
         .accessibilityElement(children: .combine)
-        .accessibilityHint(pr.url == nil ? "" : "Opens the pull request")
+        .accessibilityHint(pr.url == nil ? "" : L("Opens the pull request"))
         .accessibilityIdentifier("github-pr-\(pr.label)")
     }
 
@@ -109,10 +109,10 @@ struct GitHubWidget: View {
         return Image(systemName: symbol).font(.caption).foregroundStyle(color).frame(width: 16)
             .accessibilityLabel({
                 switch checks {
-                case .passed: return "Checks passed"
-                case .failed: return "Checks failed"
-                case .pending: return "Checks running"
-                case .none: return "No checks"
+                case .passed: return L("Checks passed")
+                case .failed: return L("Checks failed")
+                case .pending: return L("Checks running")
+                case .none: return L("No checks")
                 }
             }())
     }

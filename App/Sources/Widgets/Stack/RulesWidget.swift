@@ -16,13 +16,13 @@ struct RulesWidget: View {
             let pausedUntil = answered.map { $0.flatMap { $0 > timeline.date ? $0 : nil } } ?? list.pausedUntil
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(context.options["title"]?.stringValue ?? "Rules").font(.headline).lineLimit(1)
+                    Text(context.options["title"]?.stringValue ?? L("Rules")).font(.headline).lineLimit(1)
                     Spacer()
                     if context.session.state != nil {
                         Button {
                             toggle(resume: pausedUntil != nil)
                         } label: {
-                            Label(pausedUntil != nil ? "Resume" : "Pause",
+                            Label(pausedUntil != nil ? L("Resume") : L("Pause"),
                                   systemImage: pausedUntil != nil ? "play.fill" : "pause.fill")
                                 .font(.caption.weight(.semibold))
                         }
@@ -34,7 +34,7 @@ struct RulesWidget: View {
                     }
                 }
                 if let pausedUntil {
-                    Text("Paused until \(pausedUntil.formatted(date: .omitted, time: .shortened))")
+                    Text(L("Paused until \(pausedUntil.formatted(date: .omitted, time: .shortened))"))
                         .font(.caption).foregroundStyle(.orange)
                 }
                 if let failure {
@@ -62,7 +62,7 @@ struct RulesWidget: View {
                                 .font(.subheadline)
                                 .padding(.vertical, 3)
                                 .accessibilityElement(children: .combine)
-                                .accessibilityValue(active ? "active" : "")
+                                .accessibilityValue(active ? L("active") : "")
                             }
                         }
                     }
@@ -83,9 +83,9 @@ struct RulesWidget: View {
             do {
                 answered = .some(try await context.connection.pauseRules(minutes: resume ? 0 : 60))
             } catch HostCommandError.refused(let status) {
-                failure = "The computer refused (\(status))."
+                failure = L("The computer refused (\(status)).")
             } catch {
-                failure = "\(context.connection.credentials.name) did not answer."
+                failure = L("\(context.connection.credentials.name) did not answer.")
             }
             sending = false
         }

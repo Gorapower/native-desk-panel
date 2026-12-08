@@ -57,7 +57,7 @@ public struct BatteriesOptions: Equatable, Sendable {
 
     public init(_ options: JSONValue) {
         let t = options["title"]?.stringValue ?? ""
-        title = t.isEmpty ? "Batteries" : t
+        title = t.isEmpty ? L("Batteries") : t
         phone = options["phone"]?.boolValue != false
         let l = options["low"]?.doubleValue.map { Int($0) } ?? options["low"]?.stringValue.flatMap { Int($0) } ?? 20
         low = l > 0 ? l : 20
@@ -132,7 +132,7 @@ public struct AppsOptions: Equatable, Sendable {
 
     public init(_ options: JSONValue) {
         let t = options["title"]?.stringValue ?? ""
-        title = t.isEmpty ? "Apps" : t
+        title = t.isEmpty ? L("Apps") : t
         search = options["search"]?.boolValue != false
         confirm = options["confirm"]?.boolValue != false
         pinned = (options["pinned"]?.stringValue ?? "").split(separator: ",")
@@ -190,6 +190,6 @@ public struct CommandOutput: Decodable, Equatable, Sendable {
     /// What the card shows as its body.
     public var displayText: String {
         if !output.isEmpty { return output }
-        return running ? "Running…" : "No output"
+        return running ? L("Running…") : L("No output")
     }
 }

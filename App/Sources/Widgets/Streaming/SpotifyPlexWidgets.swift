@@ -31,7 +31,7 @@ struct QueueWidget: View {
             if let spotify {
                 ServiceCard(title: ServiceTitle.of(context), symbol: "music.note.list", feed: spotify, model: model) { state in
                     if !state.connected {
-                        DeckMessage(text: state.error ?? "Connect Spotify in the computer's settings.", symbol: "music.note")
+                        DeckMessage(text: state.error ?? L("Connect Spotify in the computer's settings."), symbol: "music.note")
                     } else {
                         list(current: state.current.map { Row(id: $0.id, name: $0.name, artist: $0.artist, cover: $0.coverURL) },
                              playing: state.playing == true,
@@ -45,7 +45,7 @@ struct QueueWidget: View {
             } else if let plex {
                 ServiceCard(title: ServiceTitle.of(context), symbol: "music.note.list", feed: plex, model: model) { state in
                     if !state.connected {
-                        DeckMessage(text: state.error ?? "Connect Plex in the computer's settings.", symbol: "music.note")
+                        DeckMessage(text: state.error ?? L("Connect Plex in the computer's settings."), symbol: "music.note")
                     } else {
                         list(current: state.current.map { Row(id: $0.id, name: $0.name, artist: $0.artist, cover: nil) },
                              playing: state.playing,
@@ -73,7 +73,7 @@ struct QueueWidget: View {
             HStack(spacing: 10) {
                 if covers { CoverImage(url: current?.cover, size: 52) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(current == nil ? "Nothing playing" : playing ? "Now playing" : "Paused")
+                    Text(current == nil ? L("Nothing playing") : playing ? L("Now playing") : L("Paused"))
                         .font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
                     Text(current?.name ?? "—").font(.headline).lineLimit(2).minimumScaleFactor(0.8)
                     if let artist = current?.artist, !artist.isEmpty {
@@ -86,7 +86,7 @@ struct QueueWidget: View {
             .accessibilityElement(children: .combine)
             Divider()
             if queue.isEmpty {
-                DeckMessage(text: note ?? "The queue is empty.", symbol: "list.bullet")
+                DeckMessage(text: note ?? L("The queue is empty."), symbol: "list.bullet")
             } else {
                 Text("Up next").font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
                 ScrollView {
@@ -124,13 +124,13 @@ struct SpotifySaveWidget: View {
     var body: some View {
         ServiceCard(title: ServiceTitle.of(context), symbol: "heart", feed: feed, model: model) { state in
             if !state.connected {
-                DeckMessage(text: state.error ?? "Connect Spotify in the computer's settings.", symbol: "music.note")
+                DeckMessage(text: state.error ?? L("Connect Spotify in the computer's settings."), symbol: "music.note")
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
                         CoverImage(url: state.current?.coverURL, size: 40)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(state.current?.name ?? "Nothing playing").font(.callout.weight(.semibold)).lineLimit(2)
+                            Text(state.current?.name ?? L("Nothing playing")).font(.callout.weight(.semibold)).lineLimit(2)
                             if let artist = state.current?.artist, !artist.isEmpty {
                                 Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
@@ -138,7 +138,7 @@ struct SpotifySaveWidget: View {
                     }
                     Spacer(minLength: 0)
                     Button {
-                        Task { await model.deck(SpotifyCommand.saveCurrent.path, key: "save", done: "Saved to your Spotify library.", slow: true) }
+                        Task { await model.deck(SpotifyCommand.saveCurrent.path, key: "save", done: L("Saved to your Spotify library."), slow: true) }
                     } label: {
                         Label("Save to library", systemImage: "heart.fill")
                     }
@@ -223,7 +223,7 @@ struct SpotifyLibraryWidget: View {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if list.items.isEmpty {
             VStack(spacing: 6) {
-                DeckMessage(text: list.note ?? (library.view == .playlists ? "No playlists." : "No songs."), symbol: "music.note.list")
+                DeckMessage(text: list.note ?? (library.view == .playlists ? L("No playlists.") : L("No songs.")), symbol: "music.note.list")
                 // the agent drops unplayable items after paging, so an empty page can have more after it
                 if list.nextPage != nil { loadMore }
             }

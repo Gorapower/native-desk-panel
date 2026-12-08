@@ -55,11 +55,11 @@ struct AppsWidget: View {
     private func content(_ options: AppsOptions) -> some View {
         if let list {
             if !list.supported {
-                SystemWidgetNote(text: "The apps list is available on macOS and Linux computers", symbol: "square.grid.3x3")
+                SystemWidgetNote(text: L("The apps list is available on macOS and Linux computers"), symbol: "square.grid.3x3")
             } else {
                 let items = list.filtered(query: query, pinned: options.pinned)
                 if items.isEmpty {
-                    SystemWidgetNote(text: query.isEmpty ? "No apps found" : "No apps match \u{201C}\(query)\u{201D}")
+                    SystemWidgetNote(text: query.isEmpty ? L("No apps found") : L("No apps match \u{201C}\(query)\u{201D}"))
                 } else {
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 6)], spacing: 8) {
@@ -69,7 +69,7 @@ struct AppsWidget: View {
                 }
             }
         } else {
-            SystemWidgetNote(text: failed ? "The computer did not answer" : "Loading…")
+            SystemWidgetNote(text: failed ? L("The computer did not answer") : L("Loading…"))
         }
     }
 
@@ -80,7 +80,7 @@ struct AppsWidget: View {
         } label: {
             VStack(spacing: 3) {
                 AppIcon(connection: context.connection, app: app)
-                Text(isArmed ? "Tap again to open" : app.name)
+                Text(isArmed ? L("Tap again to open") : app.name)
                     .font(.caption2)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
@@ -97,7 +97,7 @@ struct AppsWidget: View {
 
     private func tap(_ app: CatalogApp, options: AppsOptions, canOpen: Bool) {
         guard canOpen else {
-            banner.show("Opening apps needs an All apps widget saved on a page", isError: true)
+            banner.show(L("Opening apps needs an All apps widget saved on a page"), isError: true)
             return
         }
         if options.confirm, armed != app.id {
@@ -116,9 +116,9 @@ struct AppsWidget: View {
             defer { busy = nil }
             do {
                 try await context.connection.openApp(id: app.id)
-                banner.show("Opening \(app.name)")
+                banner.show(L("Opening \(app.name)"))
             } catch {
-                banner.show((error as? SystemActionError)?.message ?? "Could not open \(app.name)", isError: true)
+                banner.show((error as? SystemActionError)?.message ?? L("Could not open \(app.name)"), isError: true)
             }
         }
     }
@@ -163,7 +163,7 @@ struct CommandWidget: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SystemWidgetHeader(title: context.text("title", "Command").uppercased(), tint: .gray)
+            SystemWidgetHeader(title: context.text("title", L("Command")).uppercased(), tint: .gray)
             Group {
                 if let output {
                     Text(output.displayText)
@@ -173,7 +173,7 @@ struct CommandWidget: View {
                         .minimumScaleFactor(output.isShort ? 0.3 : 0.5)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: output.isShort ? .center : .topLeading)
                 } else {
-                    SystemWidgetNote(text: failed ? "Unavailable" : "…")
+                    SystemWidgetNote(text: failed ? L("Unavailable") : "…")
                 }
             }
             if let output, output.hasRun {
@@ -222,8 +222,8 @@ struct CommandWidget: View {
 
     private func footer(_ output: CommandOutput, now: Date) -> String {
         let age = max(0, now.timeIntervalSince1970 - Double(output.at) / 1000)
-        let ago = age < 60 ? "\(Int(age)) s ago" : age < 3600 ? "\(Int(age / 60)) min ago" : "\(Int(age / 3600)) h ago"
-        return (output.running ? "refreshing · " : "") + ago + (output.durationMs > 0 ? " · \(Int(output.durationMs.rounded())) ms" : "")
+        let ago = age < 60 ? L("\(Int(age)) s ago") : age < 3600 ? L("\(Int(age / 60)) min ago") : L("\(Int(age / 3600)) h ago")
+        return (output.running ? L("refreshing") + " · " : "") + ago + (output.durationMs > 0 ? " · \(Int(output.durationMs.rounded())) ms" : "")
     }
 }
 
@@ -239,9 +239,9 @@ struct BatteriesWidget: View {
         VStack(alignment: .leading, spacing: 6) {
             SystemWidgetHeader(title: options.title.uppercased(), tint: .green)
             if list == nil && devices.isEmpty {
-                SystemWidgetNote(text: failed ? "The computer did not answer" : "Loading…")
+                SystemWidgetNote(text: failed ? L("The computer did not answer") : L("Loading…"))
             } else if devices.isEmpty {
-                SystemWidgetNote(text: "No wireless devices report a battery level", symbol: "battery.0percent")
+                SystemWidgetNote(text: L("No wireless devices report a battery level"), symbol: "battery.0percent")
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 6) {
@@ -275,7 +275,7 @@ struct BatteriesWidget: View {
             SystemBar(fraction: Double(d.level) / 100, tint: color, height: 5).frame(maxWidth: 80)
             HStack(spacing: 1) {
                 if d.charging == true { Image(systemName: "bolt.fill").font(.caption2).foregroundStyle(.yellow) }
-                Text("\(d.level)%").font(.caption.monospacedDigit().weight(.semibold))
+                Text(verbatim: "\(d.level)%").font(.caption.monospacedDigit().weight(.semibold))
             }
             .frame(minWidth: 42, alignment: .trailing)
         }
@@ -301,7 +301,7 @@ struct BatteriesWidget: View {
         device.isBatteryMonitoringEnabled = true
         guard device.batteryLevel >= 0 else { return [] }
         let charging = device.batteryState == .charging || device.batteryState == .full
-        return [DeviceBattery(name: device.userInterfaceIdiom == .pad ? "This iPad" : "This iPhone",
+        return [DeviceBattery(name: device.userInterfaceIdiom == .pad ? L("This iPad") : L("This iPhone"),
                               level: Int((device.batteryLevel * 100).rounded()), kind: "phone", charging: charging)]
     }
 }
@@ -310,11 +310,11 @@ struct BatteriesWidget: View {
 /// OBS streams or records, or a pushed value is on.
 struct OnAirWidget: View {
     let context: WidgetContext
-    var defaultText = "ON AIR"
+    var defaultText: LocalizedText = LT("ON AIR")
 
     var body: some View {
         let model = OnAirModel(state: context.session.state, push: context.session.push, options: context.options,
-                               defaultText: defaultText)
+                               defaultText: L(defaultText))
         VStack(spacing: 4) {
             HStack(spacing: 6) {
                 Circle().fill(model.isOn ? Color.white : Color.secondary.opacity(0.4)).frame(width: 9, height: 9)
@@ -342,7 +342,7 @@ struct OnAirWidget: View {
         }
         .animation(.easeInOut(duration: 0.3), value: model.isOn)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(model.isOn ? "On" : "Off")
+        .accessibilityValue(model.isOn ? L("On") : L("Off"))
         .accessibilityIdentifier("system-onair")
     }
 }

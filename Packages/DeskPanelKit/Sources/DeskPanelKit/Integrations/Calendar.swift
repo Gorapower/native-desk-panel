@@ -58,7 +58,7 @@ public struct CalendarEvent: Decodable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        title = c.lenient(.title) ?? "(no title)"
+        title = c.lenient(.title) ?? L("(no title)")
         allDay = c.lenient(.allDay) ?? false
         let startMs = c.lenientInt(.start) ?? 0
         let endMs = c.lenientInt(.end) ?? startMs
@@ -94,24 +94,24 @@ public struct CalendarFilter: Sendable {
 public enum CalendarText {
     /// Before the first answer, nothing loaded yet, or an empty calendar.
     public static func empty(_ answer: CalendarAnswer?, none: String) -> String {
-        guard let answer else { return "Loading…" }
-        if answer.updated == 0, answer.events.isEmpty { return "Add a calendar in the computer’s settings (General)." }
+        guard let answer else { return L("Loading…") }
+        if answer.updated == 0, answer.events.isEmpty { return L("Add a calendar in the computer’s settings (General).") }
         return none
     }
 
     /// "12 min" under an hour, else "2 h 5 min".
     public static func minutes(_ seconds: TimeInterval) -> String {
         let left = Int((seconds / 60).rounded())
-        if left < 60 { return "\(max(1, left)) min" }
+        if left < 60 { return L("\(max(1, left)) min") }
         let h = left / 60, m = left % 60
-        return m == 0 ? "\(h) h" : "\(h) h \(m) min"
+        return m == 0 ? L("\(h) h") : L("\(h) h \(m) min")
     }
 
     public static func time(_ date: Date, calendar: Calendar = .current) -> String {
         let f = DateFormatter()
         f.calendar = calendar
         f.timeZone = calendar.timeZone
-        f.locale = Locale.current
+        f.locale = Localization.locale
         f.setLocalizedDateFormatFromTemplate("jmm")
         return f.string(from: date)
     }
@@ -120,7 +120,7 @@ public enum CalendarText {
         let f = DateFormatter()
         f.calendar = calendar
         f.timeZone = calendar.timeZone
-        f.locale = Locale.current
+        f.locale = Localization.locale
         f.setLocalizedDateFormatFromTemplate(long ? "EEEE" : "EEE")
         return f.string(from: date)
     }
@@ -147,15 +147,15 @@ public struct NextUp: Equatable, Sendable {
         let left = (isNow ? event.end : event.start).timeIntervalSince(now)
         let when: String
         if isNow {
-            when = "now · \(CalendarText.minutes(left)) left"
+            when = L("now · \(CalendarText.minutes(left)) left")
         } else if calendar.isDate(event.start, inSameDayAs: now) || left < 12 * 3600 {
-            when = "in \(CalendarText.minutes(left))"
+            when = L("in \(CalendarText.minutes(left))")
         } else {
             when = CalendarText.weekday(event.start, calendar: calendar)
         }
         var meta = [CalendarText.time(event.start, calendar: calendar) + "–" + CalendarText.time(event.end, calendar: calendar)]
         if let location = event.location { meta.append(location) }
-        if isNow, let next { meta.append("then \(next.title) at \(CalendarText.time(next.start, calendar: calendar))") }
+        if isNow, let next { meta.append(L("then \(next.title) at \(CalendarText.time(next.start, calendar: calendar))")) }
         let span = event.end.timeIntervalSince(event.start)
         let progress = isNow ? min(1, span > 0 ? now.timeIntervalSince(event.start) / span : 1) : nil
         return NextUp(event: event, isNow: isNow, when: when, meta: meta.joined(separator: " · "), progress: progress)
@@ -201,10 +201,10 @@ public struct Agenda: Equatable, Sendable {
             let title = Self.dayTitle(day, today: today, calendar: calendar)
             let isNow = event == current
             var trailing: String?
-            if isNow { trailing = "until " + CalendarText.time(event.end, calendar: calendar) }
+            if isNow { trailing = L("until \(CalendarText.time(event.end, calendar: calendar))") }
             else if event == next { trailing = Self.inMinutes(event.start.timeIntervalSince(now)) }
             let spanSeconds = event.end.timeIntervalSince(event.start)
-            let row = Row(event: event, time: event.allDay ? "all day" : CalendarText.time(event.start, calendar: calendar),
+            let row = Row(event: event, time: event.allDay ? L("all day") : CalendarText.time(event.start, calendar: calendar),
                           trailing: trailing, isNow: isNow,
                           progress: isNow && spanSeconds > 0 ? min(1, now.timeIntervalSince(event.start) / spanSeconds) : nil)
             if let last = days.indices.last, days[last].title == title { days[last].rows.append(row) }
@@ -214,23 +214,23 @@ public struct Agenda: Equatable, Sendable {
     }
 
     static func dayTitle(_ day: Date, today: Date, calendar: Calendar) -> String {
-        if day == today { return "Today" }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today), day == tomorrow { return "Tomorrow" }
+        if day == today { return L("Today") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today), day == tomorrow { return L("Tomorrow") }
         let f = DateFormatter()
         f.calendar = calendar
         f.timeZone = calendar.timeZone
-        f.locale = Locale.current
+        f.locale = Localization.locale
         f.setLocalizedDateFormatFromTemplate("EEEdMMM")
         return f.string(from: day)
     }
 
     /// "Now", "in 12 min", "in 3 h 5 min"; nil past a day.
     static func inMinutes(_ seconds: TimeInterval) -> String? {
-        if seconds <= 0 { return "Now" }
+        if seconds <= 0 { return L("Now") }
         if seconds > 86400 { return nil }
-        return "in " + CalendarText.minutes(seconds)
+        return L("in \(CalendarText.minutes(seconds))")
     }
 
     public var isEmpty: Bool { days.isEmpty }
-    public var emptyText: String { "Nothing in the next \(dayCount) days." }
+    public var emptyText: String { L("Nothing in the next \(dayCount) days.") }
 }

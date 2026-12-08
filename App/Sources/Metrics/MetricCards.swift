@@ -83,7 +83,7 @@ struct PercentChart: View {
         .chartYAxis {
             AxisMarks(values: [0, 50, 100]) { value in
                 AxisGridLine()
-                AxisValueLabel { if let v = value.as(Int.self) { Text("\(v)%") } }
+                AxisValueLabel { if let v = value.as(Int.self) { Text(verbatim: "\(v)%") } }
             }
         }
         .chartXAxis(.hidden)
@@ -114,7 +114,7 @@ struct CPUCard: View {
     let points: [MetricPoint]
 
     var body: some View {
-        MetricCard(title: "CPU", systemImage: "cpu", tint: .blue) {
+        MetricCard(title: L("CPU"), systemImage: "cpu", tint: .blue) {
             BigValue(value: pc.cpu.map(Format.percent) ?? "–", detail: detail)
             PercentChart(points: points, value: \.cpu, tint: .blue)
         }
@@ -133,8 +133,8 @@ struct GPUCard: View {
     let points: [MetricPoint]
 
     var body: some View {
-        MetricCard(title: "GPU", systemImage: "rectangle.3.group", tint: .purple) {
-            Text(gpu.name ?? "Graphics")
+        MetricCard(title: L("GPU"), systemImage: "rectangle.3.group", tint: .purple) {
+            Text(gpu.name ?? L("Graphics"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -142,7 +142,7 @@ struct GPUCard: View {
             if let fraction = gpu.vramFraction, let used = gpu.vramUsed, let total = gpu.vramTotal {
                 VStack(alignment: .leading, spacing: 4) {
                     UsageBar(fraction: fraction, tint: .purple)
-                    Text("VRAM \(Format.gigabytes(used)) of \(Format.gigabytes(total))")
+                    Text(L("VRAM \(Format.gigabytes(used)) of \(Format.gigabytes(total))"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -166,13 +166,13 @@ struct MemoryCard: View {
     let points: [MetricPoint]
 
     var body: some View {
-        MetricCard(title: "Memory", systemImage: "memorychip", tint: .teal) {
+        MetricCard(title: L("Memory"), systemImage: "memorychip", tint: .teal) {
             BigValue(value: pc.memoryFraction.map { Format.percent($0 * 100) } ?? "–", detail: usage)
             if let fraction = pc.memoryFraction {
                 UsageBar(fraction: fraction, tint: .teal)
             }
             if let used = pc.swapUsedGb, let total = pc.swapTotalGb, total > 0 {
-                Text("Swap \(Format.gigabytes(used)) of \(Format.gigabytes(total))")
+                Text(L("Swap \(Format.gigabytes(used)) of \(Format.gigabytes(total))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -184,7 +184,7 @@ struct MemoryCard: View {
 
     private var usage: String? {
         guard let used = pc.ramUsedGb, let total = pc.ramTotalGb else { return nil }
-        return "\(Format.gigabytes(used)) of \(Format.gigabytes(total))"
+        return L("\(Format.gigabytes(used)) of \(Format.gigabytes(total))")
     }
 }
 
@@ -193,10 +193,10 @@ struct NetworkCard: View {
     let points: [MetricPoint]
 
     var body: some View {
-        MetricCard(title: "Network", systemImage: "arrow.up.arrow.down", tint: .orange) {
+        MetricCard(title: L("Network"), systemImage: "arrow.up.arrow.down", tint: .orange) {
             HStack(spacing: 24) {
-                rate("Down", pc.netDownBps, systemImage: "arrow.down", tint: .orange)
-                rate("Up", pc.netUpBps, systemImage: "arrow.up", tint: .pink)
+                rate(L("Down"), pc.netDownBps, systemImage: "arrow.down", tint: .orange)
+                rate(L("Up"), pc.netUpBps, systemImage: "arrow.up", tint: .pink)
             }
             NetworkChart(points: points)
         }
@@ -250,13 +250,13 @@ struct DisksCard: View {
     let disks: [DiskInfo]
 
     var body: some View {
-        MetricCard(title: "Disks", systemImage: "internaldrive", tint: .indigo) {
+        MetricCard(title: L("Disks"), systemImage: "internaldrive", tint: .indigo) {
             ForEach(disks) { disk in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text(disk.name).font(.subheadline.weight(.medium))
                         Spacer()
-                        Text("\(Format.gigabytes(disk.usedGb)) of \(Format.gigabytes(disk.totalGb))")
+                        Text(L("\(Format.gigabytes(disk.usedGb)) of \(Format.gigabytes(disk.totalGb))"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()

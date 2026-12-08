@@ -228,7 +228,7 @@ public struct PanelLayout: Equatable, Sendable {
     }
 
     /// Shown before a computer's first layout arrives with no page enabled, like the upstream panel.
-    public static let fallbackPages: [PanelPage] = [
+    public static var fallbackPages: [PanelPage] { [
         PanelPage(id: "home", title: "Home", icon: "🏠", widgets: [
             PanelWidget(id: "clock", type: "clock", x: 0, y: 0, w: 6, h: 4, options: .object([:])),
             PanelWidget(id: "media", type: "media", x: 6, y: 0, w: 6, h: 4, options: .object([:])),
@@ -237,7 +237,7 @@ public struct PanelLayout: Equatable, Sendable {
             PanelWidget(id: "ram", type: "stat", x: 6, y: 4, w: 3, h: 2, options: .object(["metric": .string("ram")])),
             PanelWidget(id: "net", type: "stat", x: 9, y: 4, w: 3, h: 2, options: .object(["metric": .string("net")])),
         ]),
-    ]
+    ] }
 }
 
 private extension Character {

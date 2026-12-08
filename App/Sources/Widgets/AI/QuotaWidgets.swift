@@ -17,19 +17,19 @@ struct QuotasWidget: View {
             let window = paging.window(count: count, at: timeline.date)
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text(context.widget.type == "codexbar" ? "CODEXBAR" : "AI QUOTAS")
+                    Text(context.widget.type == "codexbar" ? "CODEXBAR" : L("AI QUOTAS"))
                         .font(.caption.weight(.bold)).foregroundStyle(.secondary)
                     Spacer()
                     if window.count < count {
-                        Text("\(window.lowerBound + 1)–\(window.upperBound) of \(count)")
+                        Text(L("\(window.lowerBound + 1)–\(window.upperBound) of \(count)"))
                             .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
                 if context.session.quotas == nil {
                     AIWidgetNote(text: context.session.unavailable.contains(.quotas)
-                                 ? "Not shared by this computer" : "Quota data arrives once the computer is connected.")
+                                 ? L("Not shared by this computer") : L("Quota data arrives once the computer is connected."))
                 } else if count == 0 {
-                    AIWidgetNote(text: "No quota data from the providers this widget shows")
+                    AIWidgetNote(text: L("No quota data from the providers this widget shows"))
                 } else {
                     let layout = context.place.w >= context.place.h * 2
                         ? AnyLayout(HStackLayout(alignment: .top, spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
@@ -87,7 +87,7 @@ private struct ProviderCard: View {
                 LimitRow(limit: limit, now: now)
             }
             if sessionDetails, let codex = provider.codex, codex.model != nil {
-                Text([codex.model, codex.effort, codex.totalTokens.map { QuotaFormat.tokens($0) + " tokens" }]
+                Text([codex.model, codex.effort, codex.totalTokens.map { L("\(QuotaFormat.tokens($0)) tokens") }]
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
@@ -110,7 +110,7 @@ private struct LimitRow: View {
             HStack {
                 Text(limit.label).font(.caption.weight(.medium)).lineLimit(1)
                 Spacer(minLength: 4)
-                Text("\(Int(limit.percent.rounded()))%").font(.caption.weight(.bold).monospacedDigit())
+                Text(verbatim: "\(Int(limit.percent.rounded()))%").font(.caption.weight(.bold).monospacedDigit())
                     .foregroundStyle(QuotaColor.color(limit.percent))
             }
             QuotaBar(percent: limit.percent, marker: pace?.elapsed)
@@ -163,7 +163,7 @@ private struct OverviewCard: View {
             HStack(spacing: 6) {
                 Image(systemName: "chart.bar.fill").foregroundStyle(.orange)
                 Text("Overview").font(.subheadline.weight(.semibold))
-                Text("\(overview.windowDays)-day spend").font(.caption2).foregroundStyle(.secondary)
+                Text(L("\(overview.windowDays)-day spend")).font(.caption2).foregroundStyle(.secondary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 16) {
                 VStack(alignment: .leading) {
@@ -244,7 +244,7 @@ struct QuotaRingWidget: View {
     }
 
     private func subtitle(limit: QuotaLimit?, pace: QuotaLimit.Pace?, now: Date, hasReport: Bool) -> String {
-        guard let limit else { return hasReport ? "No data" : "Waiting…" }
+        guard let limit else { return hasReport ? L("No data") : L("Waiting…") }
         return AIFormat.reset(limit.resetsAt, now: now) ?? limit.resetDescription ?? ""
     }
 }
@@ -265,11 +265,11 @@ struct LlamaSwapWidget: View {
             }
             if let status, status.connected {
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
-                    stat("\(status.inflight)", "in flight")
+                    stat("\(status.inflight)", L("in flight"))
                     stat(status.genTps.map { String(format: "%.0f", $0) } ?? "—", "tok/s")
-                    stat(status.todayRequests.map(String.init) ?? "—", "today")
+                    stat(status.todayRequests.map(String.init) ?? "—", L("today"))
                 }
-                Text("Tokens today: \(QuotaFormat.tokens(status.todayInputTokens)) in · \(QuotaFormat.tokens(status.todayOutputTokens)) out")
+                Text(L("Tokens today: \(QuotaFormat.tokens(status.todayInputTokens)) in · \(QuotaFormat.tokens(status.todayOutputTokens)) out"))
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 if status.loadedModels.isEmpty {
                     Text("No model loaded").font(.caption).foregroundStyle(.secondary)
@@ -294,9 +294,9 @@ struct LlamaSwapWidget: View {
                     status = try await context.connection.read(LlamaSwapStatus.self, LlamaSwapStatus.path)
                     problem = nil
                 } catch HostCommandError.refused(let code) where code == 403 || code == 404 {
-                    problem = "Not available on this computer"
+                    problem = L("Not available on this computer")
                 } catch {
-                    if status == nil { problem = "The computer did not answer" }
+                    if status == nil { problem = L("The computer did not answer") }
                 }
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
@@ -305,9 +305,9 @@ struct LlamaSwapWidget: View {
     }
 
     private func note(_ s: LlamaSwapStatus?) -> String {
-        guard let s else { return "Loading…" }
-        if s.configured == false { return "Set the llama-swap address on the computer" }
-        return s.error ?? (s.configured == true ? "Connecting to llama-swap…" : "llama-swap is offline")
+        guard let s else { return L("Loading…") }
+        if s.configured == false { return L("Set the llama-swap address on the computer") }
+        return s.error ?? (s.configured == true ? L("Connecting to llama-swap…") : L("llama-swap is offline"))
     }
 
     private func stat(_ value: String, _ label: String) -> some View {

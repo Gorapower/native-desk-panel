@@ -52,7 +52,7 @@ struct TopProcessesWidget: View {
                     }
                     Spacer(minLength: 0)
                 } else {
-                    SystemWidgetNote(text: feed.failed && feed.list == nil ? "The computer did not answer" : "Measuring…")
+                    SystemWidgetNote(text: feed.failed && feed.list == nil ? L("The computer did not answer") : L("Measuring…"))
                 }
             }
             .padding(10)
@@ -67,11 +67,11 @@ struct TopProcessesWidget: View {
 
     private func title(_ pc: PCSnapshot?) -> String {
         if sort == .mem {
-            guard let used = pc?.ramUsedGb, let total = pc?.ramTotalGb, total > 0 else { return "TOP MEMORY" }
-            return "TOP MEMORY (\(Int((used / total * 100).rounded()))% · \(SystemFormat.whole(used))/\(SystemFormat.whole(total)) GB)"
+            guard let used = pc?.ramUsedGb, let total = pc?.ramTotalGb, total > 0 else { return L("TOP MEMORY") }
+            return L("TOP MEMORY") + " (\(Int((used / total * 100).rounded()))% · \(SystemFormat.whole(used))/\(SystemFormat.whole(total)) GB)"
         }
-        guard let cpu = pc?.cpu else { return "TOP CPU" }
-        return "TOP CPU (\(Int(cpu.rounded()))%)"
+        guard let cpu = pc?.cpu else { return L("TOP CPU") }
+        return L("TOP CPU") + " (\(Int(cpu.rounded()))%)"
     }
 }
 
@@ -103,7 +103,7 @@ struct ProcessesWidget: View {
                 if let list = feed.list, !list.groups.isEmpty {
                     grid(list, size: geo.size)
                 } else {
-                    SystemWidgetNote(text: feed.failed && feed.list == nil ? "The computer did not answer" : "Measuring…")
+                    SystemWidgetNote(text: feed.failed && feed.list == nil ? L("The computer did not answer") : L("Measuring…"))
                 }
             }
             .padding(10)
@@ -123,7 +123,7 @@ struct ProcessesWidget: View {
         if sort == .mem, let used = pc?.ramUsedGb, let total = pc?.ramTotalGb, total > 0 {
             load = "RAM \(Int((used / total * 100).rounded()))% · "
         }
-        return width > 380 ? load + "\(list.total) processes, \(list.groupCount ?? list.groups.count) apps" : load + "\(list.total)"
+        return width > 380 ? load + L("\(list.total) processes, \(list.groupCount ?? list.groups.count) apps") : load + "\(list.total)"
     }
 
     private func grid(_ list: ProcessList, size: CGSize) -> some View {
@@ -147,7 +147,7 @@ struct ProcessesWidget: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
                     Text(g.title).font(.subheadline).lineLimit(1)
-                    if g.count > 1 { Text("×\(g.count)").font(.caption2).foregroundStyle(.secondary) }
+                    if g.count > 1 { Text(verbatim: "×\(g.count)").font(.caption2).foregroundStyle(.secondary) }
                     if g.locked { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary) }
                 }
                 SystemBar(fraction: (sort == .cpu ? g.cpu : g.memMb) / top, tint: .pink, height: 4)
@@ -234,7 +234,7 @@ struct ProcessSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
                 ToolbarItem(placement: .destructiveAction) {
                     Button(role: .destructive) { confirmAll = true } label: {
-                        Text((detail?.instances.count ?? 0) > 1 ? "End All" : "End")
+                        Text((detail?.instances.count ?? 0) > 1 ? L("End All") : L("End"))
                     }
                     .disabled(!canEnd || sending || detail?.locked != false || detail?.instances.isEmpty != false)
                     .accessibilityIdentifier("process-end-all")
@@ -245,16 +245,16 @@ struct ProcessSheet: View {
                     SystemActionBanner(text: message.text, isError: message.isError).padding()
                 }
             }
-            .confirmationDialog("End \(group.title)?", isPresented: $confirmAll, titleVisibility: .visible) {
-                Button("End \(detail?.instances.count ?? 0) on \(connection.credentials.name)", role: .destructive) {
+            .confirmationDialog(L("End \(group.title)?"), isPresented: $confirmAll, titleVisibility: .visible) {
+                Button(L("End \(detail?.instances.count ?? 0) on \(connection.credentials.name)"), role: .destructive) {
                     Task { await endAll() }
                 }
             } message: {
                 Text("Unsaved work in it is lost.")
             }
-            .confirmationDialog("End PID " + String(confirmPID?.pid ?? 0) + "?", isPresented: Binding(
+            .confirmationDialog(L("End PID \(confirmPID?.pid ?? 0)?"), isPresented: Binding(
                 get: { confirmPID != nil }, set: { if !$0 { confirmPID = nil } }), titleVisibility: .visible) {
-                Button("End on \(connection.credentials.name)", role: .destructive) {
+                Button(L("End on \(connection.credentials.name)"), role: .destructive) {
                     if let instance = confirmPID { Task { await end(instance) } }
                 }
             }
@@ -272,7 +272,7 @@ struct ProcessSheet: View {
     private var subtitle: String {
         guard let detail else { return connection.credentials.name }
         let n = detail.instances.count
-        return "\(n) \(n == 1 ? "instance" : "instances") · CPU \(String(format: "%.1f", detail.totalCPU))% · \(SystemFormat.memory(megabytes: detail.totalMemMb))"
+        return (n == 1 ? L("1 instance") : L("\(n) instances")) + " · CPU \(String(format: "%.1f", detail.totalCPU))% · \(SystemFormat.memory(megabytes: detail.totalMemMb))"
     }
 
     private func instanceRow(_ i: ProcessInstance, detail: ProcessDetail) -> some View {
@@ -299,16 +299,16 @@ struct ProcessSheet: View {
         if i.session != nil || i.window != nil, let args = i.args, !args.isEmpty { parts.append(args) }
         if let started = i.startedAt {
             let age = Date().timeIntervalSince1970 - Double(started) / 1000
-            parts.append(age < 60 ? "just started" : "started \(Self.duration(age)) ago")
+            parts.append(age < 60 ? L("just started") : L("started \(Self.duration(age)) ago"))
         }
         return parts.joined(separator: " · ")
     }
 
     static func duration(_ seconds: TimeInterval) -> String {
         let m = Int(seconds / 60)
-        if m < 60 { return "\(m) min" }
-        if m < 1440 { return "\(m / 60) h \(m % 60) min" }
-        return "\(m / 1440) d"
+        if m < 60 { return L("\(m) min") }
+        if m < 1440 { return L("\(m / 60) h \(m % 60) min") }
+        return L("\(m / 1440) d")
     }
 
     private func end(_ instance: ProcessInstance) async {
@@ -316,9 +316,9 @@ struct ProcessSheet: View {
         defer { sending = false }
         do {
             _ = try await connection.endProcess(pid: instance.pid)
-            banner.show("Ended PID \(instance.pid)")
+            banner.show(L("Ended PID \(instance.pid)"))
         } catch {
-            banner.show((error as? SystemActionError)?.message ?? "The computer did not end it", isError: true)
+            banner.show((error as? SystemActionError)?.message ?? L("The computer did not end it"), isError: true)
         }
     }
 
@@ -327,9 +327,9 @@ struct ProcessSheet: View {
         defer { sending = false }
         do {
             let result = try await connection.endProcesses(named: group.name)
-            banner.show("Ended \(result.killed) of \(group.title)" + (result.failed > 0 ? ", \(result.failed) could not be ended" : ""))
+            banner.show(L("Ended \(result.killed) of \(group.title)") + (result.failed > 0 ? L(", \(result.failed) could not be ended") : ""))
         } catch {
-            banner.show((error as? SystemActionError)?.message ?? "The computer did not end them", isError: true)
+            banner.show((error as? SystemActionError)?.message ?? L("The computer did not end them"), isError: true)
         }
     }
 }

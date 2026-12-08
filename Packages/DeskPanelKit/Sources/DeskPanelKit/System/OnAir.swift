@@ -19,14 +19,14 @@ public struct OnAirModel: Equatable, Sendable {
     /// The computer cannot tell whether the chosen device is in use.
     public var notDetectable: Bool
 
-    public init(state: AgentState?, push: PushValues?, options: JSONValue, defaultText: String = "ON AIR") {
+    public init(state: AgentState?, push: PushValues?, options: JSONValue, defaultText: String = L("ON AIR")) {
         let source = options["source"]?.stringValue.flatMap(Source.init(rawValue:)) ?? .both
         let privacy = state?.readings.privacy
         mic = (source == .both || source == .mic) && privacy?.mic == true
         camera = (source == .both || source == .camera) && privacy?.camera == true
         let live = state?.readings.obs
         let obsOn = (source == .both || source == .obs) && (live?.isLive ?? false)
-        obs = obsOn ? (live?.streaming == true ? "OBS live" : "OBS recording") : nil
+        obs = obsOn ? (live?.streaming == true ? L("OBS live") : L("OBS recording")) : nil
         // the catalog's default key is "onair"; an emptied field means no pushed value
         let key = options["key"]?.stringValue ?? "onair"
         let pushed = key.isEmpty ? nil : Self.pushedValue(push?.items[key])
@@ -66,9 +66,9 @@ public struct OnAirModel: Equatable, Sendable {
     /// The line under the sign.
     public var caption: String {
         if isOn {
-            return [mic ? "Microphone" : nil, camera ? "Camera" : nil, obs, detail.isEmpty ? nil : detail]
+            return [mic ? L("Microphone") : nil, camera ? L("Camera") : nil, obs, detail.isEmpty ? nil : detail]
                 .compactMap { $0 }.joined(separator: " · ")
         }
-        return notDetectable ? "Not detectable on this computer" : "Off air"
+        return notDetectable ? L("Not detectable on this computer") : L("Off air")
     }
 }

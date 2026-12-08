@@ -33,10 +33,10 @@ struct ObsStudioWidget: View {
                 let now = ProcessInfo.processInfo.systemUptime
                 let _ = timeline.date
                 HStack(spacing: 6) {
-                    pill(on: s.streaming, label: "LIVE", tint: .red,
+                    pill(on: s.streaming, label: L("LIVE"), tint: .red,
                          time: ObsRules.elapsed(ms: s.streamMs, running: s.streaming, receivedAt: feed.receivedAt, now: now),
                          command: .toggleStream, control: status.control, id: "obs-stream")
-                    pill(on: s.recording, label: s.recordPaused ? "PAUSED" : "REC", tint: s.recordPaused ? .orange : .red,
+                    pill(on: s.recording, label: s.recordPaused ? L("PAUSED") : L("REC"), tint: s.recordPaused ? .orange : .red,
                          time: ObsRules.elapsed(ms: s.recordMs, running: s.recording, paused: s.recordPaused,
                                                 receivedAt: feed.receivedAt, now: now),
                          command: .toggleRecord, control: status.control, id: "obs-record")
@@ -44,7 +44,7 @@ struct ObsStudioWidget: View {
                 .frame(maxHeight: 56)
             }
             HStack(spacing: 6) {
-                Label(s.scene ?? "No scene", systemImage: "rectangle.on.rectangle")
+                Label(s.scene ?? L("No scene"), systemImage: "rectangle.on.rectangle")
                     .font(.callout.weight(.semibold)).lineLimit(1)
                 Spacer(minLength: 0)
                 if s.recording {
@@ -56,7 +56,7 @@ struct ObsStudioWidget: View {
                     .buttonStyle(ServiceButtonStyle())
                     .frame(width: 44, height: 34)
                     .disabled(!status.control || model.isBusy("pause"))
-                    .accessibilityLabel(s.recordPaused ? "Resume recording" : "Pause recording")
+                    .accessibilityLabel(s.recordPaused ? L("Resume recording") : L("Pause recording"))
                 }
                 if let muted = s.micMuted {
                     Button {
@@ -67,7 +67,7 @@ struct ObsStudioWidget: View {
                     .buttonStyle(ServiceButtonStyle(tint: .red, selected: muted))
                     .frame(width: 44, height: 34)
                     .disabled(!status.control || model.isBusy("mic"))
-                    .accessibilityLabel(muted ? "Unmute \(s.micName ?? "microphone")" : "Mute \(s.micName ?? "microphone")")
+                    .accessibilityLabel(muted ? L("Unmute \(s.micName ?? L("microphone"))") : L("Mute \(s.micName ?? L("microphone"))"))
                     .accessibilityIdentifier("obs-mic")
                 }
             }
@@ -101,12 +101,12 @@ struct ObsStudioWidget: View {
                     Circle().fill(on ? tint : Color.secondary.opacity(0.4)).frame(width: 8, height: 8)
                     Text(label).font(.caption.weight(.bold))
                 }
-                Text(on ? ObsRules.clock(time) : "off").font(.callout.monospacedDigit())
+                Text(on ? ObsRules.clock(time) : L("off")).font(.callout.monospacedDigit())
             }
         }
         .buttonStyle(ServiceButtonStyle(tint: tint, selected: on))
         .disabled(!control || model.isBusy(id))
-        .accessibilityLabel(on ? "\(label) \(ObsRules.clock(time)). Stop" : "\(label) off. Start")
+        .accessibilityLabel(on ? L("\(label) \(ObsRules.clock(time)). Stop") : L("\(label) off. Start"))
         .accessibilityIdentifier(id)
     }
 }
@@ -187,13 +187,13 @@ struct ObsDeckWidget: View {
 
     @ViewBuilder private func mixer(_ deck: ObsDeck) -> some View {
         if deck.inputs.isEmpty {
-            DeckMessage(text: "No OBS inputs found.", symbol: "slider.vertical.3")
+            DeckMessage(text: L("No OBS inputs found."), symbol: "slider.vertical.3")
         } else if DeckOptions(context.options).string("layout") == "vertical" {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(deck.inputs) { input in
                         VStack(spacing: 4) {
-                            DeckSlider(value: Double(input.volume ?? 0), range: 0...100, label: "\(input.name) volume",
+                            DeckSlider(value: Double(input.volume ?? 0), range: 0...100, label: L("\(input.name) volume"),
                                        disabled: input.volume == nil || locked, vertical: true) { value in
                                 await model.deck(ObsCommand.deckVolume(input: input.id, percent: Int(value)).path, key: "v:" + input.id)
                             }
@@ -212,12 +212,12 @@ struct ObsDeckWidget: View {
                             HStack {
                                 Text(input.name).font(.caption.weight(.medium)).lineLimit(1)
                                 Spacer()
-                                Text(input.volume.map { "\($0)%" } ?? "No audio").font(.caption2.monospacedDigit())
+                                Text(input.volume.map { "\($0)%" } ?? L("No audio")).font(.caption2.monospacedDigit())
                                     .foregroundStyle(.secondary)
                             }
                             if input.volume != nil || input.muted != nil {
                             HStack(spacing: 6) {
-                                DeckSlider(value: Double(input.volume ?? 0), range: 0...100, label: "\(input.name) volume",
+                                DeckSlider(value: Double(input.volume ?? 0), range: 0...100, label: L("\(input.name) volume"),
                                            disabled: input.volume == nil || locked) { value in
                                     await model.deck(ObsCommand.deckVolume(input: input.id, percent: Int(value)).path, key: "v:" + input.id)
                                 }
@@ -241,14 +241,14 @@ struct ObsDeckWidget: View {
         .buttonStyle(ServiceButtonStyle(tint: .red, selected: input.muted == true))
         .frame(width: 40, height: 30)
         .disabled(input.muted == nil || locked || model.isBusy("m:" + input.id))
-        .accessibilityLabel(input.muted == true ? "Unmute \(input.name)" : "Mute \(input.name)")
+        .accessibilityLabel(input.muted == true ? L("Unmute \(input.name)") : L("Mute \(input.name)"))
     }
 
     // MARK: Scenes and sources
 
     @ViewBuilder private func scenes(_ deck: ObsDeck) -> some View {
         if deck.scenes.isEmpty {
-            DeckMessage(text: "No scenes in OBS.", symbol: "rectangle.on.rectangle")
+            DeckMessage(text: L("No scenes in OBS."), symbol: "rectangle.on.rectangle")
         } else {
             DeckButtonGrid(items: deck.scenes.map(ObsName.init), minWidth: 96, height: 44) { scene in
                 Button(scene.id) { send(.deckScene(scene.id), key: "scene") }
@@ -261,7 +261,7 @@ struct ObsDeckWidget: View {
 
     @ViewBuilder private func sources(_ deck: ObsDeck) -> some View {
         if deck.sources.isEmpty {
-            DeckMessage(text: "No sources in the current scene.", symbol: "square.3.layers.3d")
+            DeckMessage(text: L("No sources in the current scene."), symbol: "square.3.layers.3d")
         } else {
             DeckButtonGrid(items: deck.sources, minWidth: 110, height: 44) { source in
                 Button {
@@ -271,7 +271,7 @@ struct ObsDeckWidget: View {
                 }
                 .buttonStyle(ServiceButtonStyle(selected: source.enabled))
                 .disabled(locked || model.isBusy("s:\(source.id)"))
-                .accessibilityValue(source.enabled ? "Shown" : "Hidden")
+                .accessibilityValue(source.enabled ? L("Shown") : L("Hidden"))
             }
         }
     }
@@ -289,8 +289,8 @@ struct ObsDeckWidget: View {
                     send(.deckRecord, key: "record")
                 } label: {
                     VStack(spacing: 2) {
-                        Label(deck.recording ? "Stop recording" : "Start recording", systemImage: "record.circle")
-                        if deck.recording { Text((deck.recordPaused ? "Paused " : "") + ObsRules.clock(rec)).font(.caption.monospacedDigit()) }
+                        Label(deck.recording ? L("Stop recording") : L("Start recording"), systemImage: "record.circle")
+                        if deck.recording { Text(deck.recordPaused ? L("Paused \(ObsRules.clock(rec))") : ObsRules.clock(rec)).font(.caption.monospacedDigit()) }
                     }
                 }
                 .buttonStyle(ServiceButtonStyle(tint: .red, selected: deck.recording))
@@ -298,7 +298,7 @@ struct ObsDeckWidget: View {
                 Button {
                     send(.deckPause, key: "pause")
                 } label: {
-                    Label(deck.recordPaused ? "Resume" : "Pause", systemImage: deck.recordPaused ? "play.fill" : "pause.fill")
+                    Label(deck.recordPaused ? L("Resume") : L("Pause"), systemImage: deck.recordPaused ? "play.fill" : "pause.fill")
                 }
                 .buttonStyle(ServiceButtonStyle(tint: .orange, selected: deck.recordPaused))
                 .disabled(!deck.recording || locked || model.isBusy("pause"))
@@ -306,7 +306,7 @@ struct ObsDeckWidget: View {
                     send(.deckStream, key: "stream")
                 } label: {
                     VStack(spacing: 2) {
-                        Label(deck.streaming ? "Stop stream" : "Start stream", systemImage: "dot.radiowaves.left.and.right")
+                        Label(deck.streaming ? L("Stop stream") : L("Start stream"), systemImage: "dot.radiowaves.left.and.right")
                         if deck.streaming { Text(ObsRules.clock(live)).font(.caption.monospacedDigit()) }
                     }
                 }
@@ -321,7 +321,7 @@ struct ObsDeckWidget: View {
             Button {
                 send(.deckReplay, key: "replay")
             } label: {
-                Label(deck.replayActive == true ? "Stop buffer" : "Start buffer", systemImage: "gobackward")
+                Label(deck.replayActive == true ? L("Stop buffer") : L("Start buffer"), systemImage: "gobackward")
                     .labelStyle(StackedLabel())
             }
             .buttonStyle(ServiceButtonStyle(selected: deck.replayActive == true))
@@ -347,7 +347,7 @@ struct ObsDeckWidget: View {
             Button {
                 send(.deckCamera, key: "camera")
             } label: {
-                Label(deck.cameraActive == true ? "Stop virtual camera" : "Start virtual camera", systemImage: "web.camera")
+                Label(deck.cameraActive == true ? L("Stop virtual camera") : L("Start virtual camera"), systemImage: "web.camera")
             }
             .buttonStyle(ServiceButtonStyle(selected: deck.cameraActive == true))
             .disabled(!deck.cameraAvailable || locked || model.isBusy("camera"))
@@ -369,11 +369,11 @@ struct ObsDeckWidget: View {
             }
             HStack {
                 Text("Duration").font(.caption)
-                DeckSlider(value: Double(deck.duration ?? 300), range: 50...10_000, step: 50, label: "Transition duration",
+                DeckSlider(value: Double(deck.duration ?? 300), range: 50...10_000, step: 50, label: L("Transition duration"),
                            disabled: deck.duration == nil || locked) { value in
                     await model.deck(ObsCommand.deckDuration(ms: ObsRules.durationStep(value)).path, key: "duration")
                 }
-                Text(deck.duration.map { "\($0) ms" } ?? "Fixed").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                Text(deck.duration.map { "\($0) ms" } ?? L("Fixed")).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                     .frame(minWidth: 56, alignment: .trailing)
             }
         }

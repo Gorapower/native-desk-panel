@@ -23,7 +23,7 @@ struct PlaylistsWidget: View {
             let items = DeckRules.actionItems(type: context.widget.type, kinds: kinds, snapshot: snapshot,
                                               options: DeckOptions(context.options))
             if items.isEmpty {
-                DeckMessage(text: "Assign controls in the computer's Control Deck settings.", symbol: "music.note.list")
+                DeckMessage(text: L("Assign controls in the computer's Control Deck settings."), symbol: "music.note.list")
             } else {
                 DeckButtonGrid(items: items, minWidth: 104, height: 56) { item in
                     Button {
@@ -31,7 +31,7 @@ struct PlaylistsWidget: View {
                     } label: {
                         VStack(spacing: 2) {
                             Text(item.name).font(.callout.weight(.medium)).lineLimit(2)
-                            Text(item.state ?? "Ready").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            Text(item.state ?? L("Ready")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
                     .buttonStyle(ServiceButtonStyle())
@@ -50,7 +50,7 @@ struct PlaylistsWidget: View {
         DeckHaptics.tap()
         do {
             try await service.client.deckAction(path, slow: true)
-            deck.show("Started \(item.name).")  // replaces an earlier error
+            deck.show(L("Started \(item.name)."))  // replaces an earlier error
         } catch let error as ServiceError {
             deck.show(error.message, error: true)
             DeckHaptics.failure()

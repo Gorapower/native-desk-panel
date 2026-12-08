@@ -41,7 +41,7 @@ struct SpectrumWidget: View {
                 }
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     if MediaFeed.now - lastFrame > 3 {
-                        Text(answer?.waitingNote ?? "Waiting for sound…")
+                        Text(answer?.waitingNote ?? L("Waiting for sound…"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)

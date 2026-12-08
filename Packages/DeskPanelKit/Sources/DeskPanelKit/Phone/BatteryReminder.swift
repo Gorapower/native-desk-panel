@@ -43,7 +43,7 @@ public struct BatteryReminder: Equatable, Sendable {
         public var autoDismiss: Bool
 
         public var message: String {
-            (kind == .unplug ? "Unplug the phone" : "Plug the phone in") + " · \(level)%"
+            (kind == .unplug ? L("Unplug the phone") : L("Plug the phone in")) + " · \(level)%"
         }
     }
 

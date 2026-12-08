@@ -36,7 +36,7 @@ final class DeckWidgetModel {
             if case let .refused(_, result) = error { return result }
             return nil
         } catch {
-            show("The computer did not answer.", error: true)
+            show(L("The computer did not answer."), error: true)
             return nil
         }
     }

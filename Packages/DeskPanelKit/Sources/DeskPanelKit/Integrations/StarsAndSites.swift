@@ -106,11 +106,11 @@ public enum GitHubStars {
     public static func problem(_ repo: GitHubStarsRepo) -> String? {
         guard let error = repo.error, repo.stars == nil || error != "network" else { return nil }
         switch error {
-        case "notFound": return "Not found, or not public"
-        case "rateLimited": return "GitHub’s hourly limit is reached; the computer tries again later"
-        case "network": return "GitHub could not be reached"
-        case "tooMany": return "Over 8 repositories in all: not read"
-        default: return "GitHub did not answer as expected"
+        case "notFound": return L("Not found, or not public")
+        case "rateLimited": return L("GitHub’s hourly limit is reached; the computer tries again later")
+        case "network": return L("GitHub could not be reached")
+        case "tooMany": return L("Over 8 repositories in all: not read")
+        default: return L("GitHub did not answer as expected")
         }
     }
 
@@ -119,8 +119,8 @@ public enum GitHubStars {
         n > 0 ? "+\(n)" : n < 0 ? "\u{2212}\(-n)" : "±0"
     }
 
-    public static let empty = "List repositories (owner/name) in the widget’s settings on the computer."
-    public static let notARepo = "Not a repository: use owner/name"
+    public static var empty: String { L("List repositories (owner/name) in the widget’s settings on the computer.") }
+    public static var notARepo: String { L("Not a repository: use owner/name") }
 }
 
 public struct WebsitesAnswer: Decodable, Equatable, Sendable {
@@ -185,20 +185,20 @@ public struct WebsiteStatus: Decodable, Equatable, Sendable, Identifiable {
         case "down":
             let reason: String
             switch errorKind ?? "" {
-            case "status": reason = "unexpected status"
-            case "word": reason = "word not found"
-            case "tls": reason = "certificate refused"
-            case "dns": reason = "name not found"
-            case "refused": reason = "connection refused"
-            case "timeout": reason = "no answer"
-            default: reason = "failed"
+            case "status": reason = L("unexpected status")
+            case "word": reason = L("word not found")
+            case "tls": reason = L("certificate refused")
+            case "dns": reason = L("name not found")
+            case "refused": reason = L("connection refused")
+            case "timeout": reason = L("no answer")
+            default: reason = L("failed")
             }
             return code.map { "\($0) · \(reason)" } ?? reason
         case "up":
             if times, let ms { return "\(ms) ms" }
-            return code.map(String.init) ?? "Up"
-        case "off": return "Not checked"
-        default: return "Checking…"
+            return code.map(String.init) ?? L("Up")
+        case "off": return L("Not checked")
+        default: return L("Checking…")
         }
     }
 }

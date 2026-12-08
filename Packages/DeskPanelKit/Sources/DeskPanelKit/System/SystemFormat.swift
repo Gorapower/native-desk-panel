@@ -52,9 +52,9 @@ public enum SystemFormat {
     public static func uptime(seconds: Int64) -> String {
         let s = max(seconds, 0)
         let days = s / 86_400, hours = (s % 86_400) / 3600, minutes = (s % 3600) / 60
-        if days > 0 { return "Up \(days) d \(hours) h" }
-        if hours > 0 { return "Up \(hours) h \(minutes) min" }
-        return "Up \(minutes) min"
+        if days > 0 { return L("Up \(days) d \(hours) h") }
+        if hours > 0 { return L("Up \(hours) h \(minutes) min") }
+        return L("Up \(minutes) min")
     }
 
     /// The CPU's name without the maker and past its fourth word: "Ryzen 5 3600 6-Core".
@@ -102,7 +102,7 @@ public struct GPUMemory: Equatable, Sendable {
     public var used: Double
     public var total: Double
 
-    public var label: String { kind == .vram ? "VRAM" : "GPU memory" }
+    public var label: String { kind == .vram ? "VRAM" : L("GPU memory") }
     public var fraction: Double { total > 0 ? min(max(used / total, 0), 1) : 0 }
     public var text: String { "\(SystemFormat.oneDecimal(used)) / \(SystemFormat.whole(total)) GB" }
 

@@ -11,8 +11,8 @@ public enum SystemActionError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case let .refused(_, message): return message
-        case .noAnswer: return "The computer did not answer. It is not sent again; check the computer."
-        case .noAddress: return "No address is stored for this computer."
+        case .noAnswer: return L("The computer did not answer. It is not sent again; check the computer.")
+        case .noAddress: return L("No address is stored for this computer.")
         }
     }
 
@@ -74,9 +74,9 @@ extension HostConnection {
             return (try? JSONDecoder().decode(KillResult.self, from: body)) ?? KillResult(killed: 1)
         } catch {
             throw SystemActionError(error, refusals: [
-                403: "Ending processes is turned off on the computer",
-                409: "Nothing was ended: the process is gone or could not be ended",
-            ], fallback: "The computer did not end it")
+                403: L("Ending processes is turned off on the computer"),
+                409: L("Nothing was ended: the process is gone or could not be ended"),
+            ], fallback: L("The computer did not end it"))
         }
     }
 
@@ -85,9 +85,9 @@ extension HostConnection {
         do {
             _ = try await sendCommand(CatalogApp.openPath(id))
         } catch {
-            throw SystemActionError(error, refusals: [400: "The computer could not open it",
-                                                      403: "Opening apps is turned off on the computer"],
-                                    fallback: "The computer did not open it")
+            throw SystemActionError(error, refusals: [400: L("The computer could not open it"),
+                                                      403: L("Opening apps is turned off on the computer")],
+                                    fallback: L("The computer did not open it"))
         }
     }
 
@@ -97,11 +97,11 @@ extension HostConnection {
             _ = try await sendCommand(path)
         } catch {
             throw SystemActionError(error, refusals: [
-                403: "Sending keys is off in this widget's settings",
-                404: "Nothing is set for this key",
-                409: "The app in front changed",
-                429: "Still sending the previous keys",
-            ], fallback: "The computer did not send the keys")
+                403: L("Sending keys is off in this widget's settings"),
+                404: L("Nothing is set for this key"),
+                409: L("The app in front changed"),
+                429: L("Still sending the previous keys"),
+            ], fallback: L("The computer did not send the keys"))
         }
     }
 }

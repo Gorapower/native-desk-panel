@@ -256,18 +256,18 @@ public enum ObsRules {
 
     /// Why the `obs` widget shows no live state, or nil when it can.
     public static func unavailable(_ status: ObsStatus) -> String? {
-        if !status.enabled { return "Turn on OBS in the computer's settings (General › OBS)." }
-        if !status.snapshot.connected { return status.snapshot.error ?? "Connecting to OBS…" }
+        if !status.enabled { return L("Turn on OBS in the computer's settings (General › OBS).") }
+        if !status.snapshot.connected { return status.snapshot.error ?? L("Connecting to OBS…") }
         return nil
     }
 
     /// Why an OBS deck widget shows nothing, or nil when it can.
     public static func unavailable(_ deck: ObsDeck) -> String? {
         if deck.connected { return nil }
-        if deck.loading { return deck.error ?? "Discovering OBS controls…" }
-        return deck.error ?? "Connect OBS in the computer's settings."
+        if deck.loading { return deck.error ?? L("Discovering OBS controls…") }
+        return deck.error ?? L("Connect OBS in the computer's settings.")
     }
 
     /// The sentence shown instead of controls when the agent does not accept OBS commands.
-    public static let controlOff = "Control is off: turn on Control for an OBS widget in the computer's settings."
+    public static var controlOff: String { L("Control is off: turn on Control for an OBS widget in the computer's settings.") }
 }

@@ -26,7 +26,7 @@ struct HostDetailView: View {
                             .saturation(phase == .online ? 1 : 0.2)
                             .animation(.easeInOut(duration: 0.3), value: phase)
                     } else if phase == .connecting || phase == .online || phase == .stale {
-                        ProgressView(phase == .connecting ? "Connecting…" : "Waiting for the first sample…")
+                        ProgressView(phase == .connecting ? L("Connecting…") : L("Waiting for the first sample…"))
                             .frame(maxWidth: .infinity, minHeight: 200)
                     }
                 }
@@ -55,7 +55,7 @@ struct HostDetailView: View {
                 }
             }
         }
-        .confirmationDialog("Forget \(connection.credentials.name)?", isPresented: $confirmForget, titleVisibility: .visible) {
+        .confirmationDialog(L("Forget \(connection.credentials.name)?"), isPresented: $confirmForget, titleVisibility: .visible) {
             Button("Forget", role: .destructive, action: forget)
         } message: {
             Text("Its key is deleted from this device. You can pair it again from the computer's settings.")
@@ -91,9 +91,9 @@ struct HostHeader: View {
         var parts: [String] = []
         if let os = Format.osName(connection.state?.os) { parts.append(os) }
         if let cpu = connection.state?.pc?.cpuName, !cpu.isEmpty { parts.append(cpu) }
-        if let uptime = connection.state?.pc?.uptimeSec { parts.append("up \(Format.uptime(uptime))") }
+        if let uptime = connection.state?.pc?.uptimeSec { parts.append(L("up \(Format.uptime(uptime))")) }
         if connection.activeRoute == .cable {
-            parts.append("USB cable")
+            parts.append(L("USB cable"))
         } else if let address = connection.activeAddress ?? connection.credentials.hosts.first {
             parts.append("\(address):\(connection.credentials.port)")
         }
@@ -131,18 +131,18 @@ struct TransportStatus: View {
     }
 
     private var text: String {
-        let cable = connection.isCableConnected ? "USB cable: Connected" : "USB cable: Not connected"
+        let cable = connection.isCableConnected ? L("USB cable: Connected") : L("USB cable: Not connected")
         switch phase {
         case .connecting:
-            return connection.isCableConnected ? "Connecting over the USB cable…" : "Connecting…"
+            return connection.isCableConnected ? L("Connecting over the USB cable…") : L("Connecting…")
         case .unauthorized:
-            return "The computer refused this device's key · \(cable)"
+            return L("The computer refused this device's key · \(cable)")
         case .offline:
-            return connection.isCableConnected ? "\(cable) · no answer from the computer" : "No answer over Wi-Fi · \(cable)"
+            return connection.isCableConnected ? L("\(cable) · no answer from the computer") : L("No answer over Wi-Fi · \(cable)")
         case .online, .stale:
             switch connection.activeRoute {
             case .cable: return cable
-            case let .network(address): return "Wi-Fi: \(address) · \(cable)"
+            case let .network(address): return L("Wi-Fi: \(address) · \(cable)")
             case nil: return cable
             }
         }
@@ -160,7 +160,7 @@ struct LinkStatus: View {
             Image(systemName: icon)
             Text(text)
             if let event = connection.session.recentEvents.last {
-                Text("· Last event: \(EventSummary.text(event))")
+                Text(L("· Last event: \(EventSummary.text(event))"))
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -179,11 +179,11 @@ struct LinkStatus: View {
     }
 
     private var text: String {
-        if streaming { return "Live stream" }
+        if streaming { return L("Live stream") }
         switch phase {
-        case .offline, .unauthorized: return "Not connected"
+        case .offline, .unauthorized: return L("Not connected")
         default:
-            return connection.streamStatus == .connecting ? "Polling every second, stream reconnecting" : "Polling every second"
+            return connection.streamStatus == .connecting ? L("Polling every second, stream reconnecting") : L("Polling every second")
         }
     }
 }
@@ -192,8 +192,8 @@ enum EventSummary {
     static func text(_ event: PanelEvent) -> String {
         let title = event.data?["title"]?.stringValue ?? event.data?["text"]?.stringValue
         switch event.kind {
-        case "notify": return title.map { "“\($0)”" } ?? "notification"
-        case "goto": return event.data?["page"]?.stringValue.map { "go to page \($0)" } ?? "page switch"
+        case "notify": return title.map { "“\($0)”" } ?? L("notification")
+        case "goto": return event.data?["page"]?.stringValue.map { L("go to page \($0)") } ?? L("page switch")
         default: return event.kind
         }
     }
@@ -246,22 +246,22 @@ struct StatusBanner: View {
     }
 
     private var content: (icon: String, title: String, message: String)? {
-        let lastSeen = connection.health.lastSuccessAt.map { "Last update \(Format.age(now.timeIntervalSince($0))) ago." } ?? "No answer yet."
+        let lastSeen = connection.health.lastSuccessAt.map { L("Last update \(Format.age(now.timeIntervalSince($0))) ago.") } ?? L("No answer yet.")
         switch phase {
         case .online, .connecting:
             return nil
         case .stale:
             let age = connection.health.lastFreshSampleAt.map { Format.age(now.timeIntervalSince($0)) } ?? "–"
-            return ("clock.badge.exclamationmark", "Data is \(age) old",
-                    [connection.lastError, "Showing the last sample while waiting for a new one."].compactMap { $0 }.joined(separator: " "))
+            return ("clock.badge.exclamationmark", L("Data is \(age) old"),
+                    [connection.lastError, L("Showing the last sample while waiting for a new one.")].compactMap { $0 }.joined(separator: " "))
         case .offline:
             var message = [connection.lastError, lastSeen].compactMap { $0 }.joined(separator: " ")
             if let next = connection.nextAttemptAt, next > now {
-                message += " Retrying in \(Format.age(next.timeIntervalSince(now)))."
+                message += " " + L("Retrying in \(Format.age(next.timeIntervalSince(now))).")
             }
-            return ("wifi.exclamationmark", "\(connection.credentials.name) is offline", message)
+            return ("wifi.exclamationmark", L("\(connection.credentials.name) is offline"), message)
         case .unauthorized:
-            return ("lock.slash", "Not authorized", connection.lastError ?? "The computer refused this device's key.")
+            return ("lock.slash", L("Not authorized"), connection.lastError ?? L("The computer refused this device's key."))
         }
     }
 }

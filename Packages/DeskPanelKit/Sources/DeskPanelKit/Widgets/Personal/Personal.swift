@@ -43,29 +43,29 @@ public struct BreathePattern: Equatable, Sendable {
 // MARK: - Quote
 
 public enum Quotes {
-    public static let builtIn: [(text: String, author: String)] = [
-        ("The best way out is always through.", "Robert Frost"),
-        ("Simplicity is the ultimate sophistication.", "Leonardo da Vinci"),
-        ("Well begun is half done.", "Aristotle"),
-        ("Premature optimization is the root of all evil.", "Donald Knuth"),
-        ("Talk is cheap. Show me the code.", "Linus Torvalds"),
-        ("First, solve the problem. Then, write the code.", "John Johnson"),
-        ("Programs must be written for people to read.", "Harold Abelson"),
-        ("Make it work, make it right, make it fast.", "Kent Beck"),
-        ("Deleted code is debugged code.", "Jeff Sickel"),
-        ("Waste no more time arguing what a good man should be. Be one.", "Marcus Aurelius"),
-        ("What stands in the way becomes the way.", "Marcus Aurelius"),
-        ("We suffer more often in imagination than in reality.", "Seneca"),
-        ("Luck is what happens when preparation meets opportunity.", "Seneca"),
-        ("Do what you can, with what you have, where you are.", "Theodore Roosevelt"),
-        ("Nothing in life is to be feared, it is only to be understood.", "Marie Curie"),
-        ("Imagination is more important than knowledge.", "Albert Einstein"),
-        ("Knowledge is power.", "Francis Bacon"),
-        ("Measure twice, cut once.", "Proverb"),
-        ("Rome wasn’t built in a day.", "Proverb"),
-        ("Drop by drop, a lake is formed.", "Turkish proverb"),
-        ("Patience is bitter, but its fruit is sweet.", "Proverb"),
-        ("A journey of a thousand miles begins with a single step.", "Laozi"),
+    public static let builtIn: [(text: LocalizedText, author: LocalizedText)] = [
+        (LT("The best way out is always through."), LT("Robert Frost")),
+        (LT("Simplicity is the ultimate sophistication."), LT("Leonardo da Vinci")),
+        (LT("Well begun is half done."), LT("Aristotle")),
+        (LT("Premature optimization is the root of all evil."), LT("Donald Knuth")),
+        (LT("Talk is cheap. Show me the code."), LT("Linus Torvalds")),
+        (LT("First, solve the problem. Then, write the code."), LT("John Johnson")),
+        (LT("Programs must be written for people to read."), LT("Harold Abelson")),
+        (LT("Make it work, make it right, make it fast."), LT("Kent Beck")),
+        (LT("Deleted code is debugged code."), LT("Jeff Sickel")),
+        (LT("Waste no more time arguing what a good man should be. Be one."), LT("Marcus Aurelius")),
+        (LT("What stands in the way becomes the way."), LT("Marcus Aurelius")),
+        (LT("We suffer more often in imagination than in reality."), LT("Seneca")),
+        (LT("Luck is what happens when preparation meets opportunity."), LT("Seneca")),
+        (LT("Do what you can, with what you have, where you are."), LT("Theodore Roosevelt")),
+        (LT("Nothing in life is to be feared, it is only to be understood."), LT("Marie Curie")),
+        (LT("Imagination is more important than knowledge."), LT("Albert Einstein")),
+        (LT("Knowledge is power."), LT("Francis Bacon")),
+        (LT("Measure twice, cut once."), LT("Proverb")),
+        (LT("Rome wasn’t built in a day."), LT("Proverb")),
+        (LT("Drop by drop, a lake is formed."), LT("Turkish proverb")),
+        (LT("Patience is bitter, but its fruit is sweet."), LT("Proverb")),
+        (LT("A journey of a thousand miles begins with a single step."), LT("Laozi")),
     ]
 
     /// The widget's own quotes (`text — author`, one per line), or the built-in list.
@@ -76,7 +76,7 @@ public enum Quotes {
             }
             return (line, "")
         }
-        return own.isEmpty ? builtIn : own
+        return own.isEmpty ? builtIn.map { (text: L($0.text), author: L($0.author)) } : own
     }
 
     /// `minutes` between changes (default 30, at least 1).

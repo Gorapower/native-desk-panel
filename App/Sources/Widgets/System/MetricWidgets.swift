@@ -49,7 +49,7 @@ struct StatWidget: View {
         .modifier(CPUDetailsOnTap(context: context, enabled: metric == .cpu))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(metric.name)
-        .accessibilityValue("\(text.value) \(text.unit), \(metric.detail(in: state))")
+        .accessibilityValue(Text(verbatim: "\(text.value) \(text.unit), \(metric.detail(in: state))"))
         .accessibilityIdentifier("system-stat-\(metric.rawValue)")
     }
 
@@ -112,7 +112,7 @@ struct GaugeWidget: View {
         .modifier(CPUDetailsOnTap(context: context, enabled: metric == .cpu))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(metric.name)
-        .accessibilityValue("\(text.value) \(text.unit)")
+        .accessibilityValue(Text(verbatim: "\(text.value) \(text.unit)"))
         .accessibilityIdentifier("system-gauge-\(metric.rawValue)")
     }
 }
@@ -152,7 +152,7 @@ struct ChartWidget: View {
             chart(metrics, state: state, history: history)
                 .frame(maxHeight: .infinity)
             if !option.unknown.isEmpty {
-                Text("Not shown: \(option.unknown.joined(separator: ", "))")
+                Text(L("Not shown: \(option.unknown.joined(separator: ", "))"))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
@@ -167,14 +167,14 @@ struct ChartWidget: View {
 
     private func title(_ metrics: [SystemMetric], single: SystemMetric?, isNetwork: Bool) -> String {
         if let single { return single.name.uppercased() }
-        if isNetwork { return "NETWORK" }
+        if isNetwork { return L("NETWORK") }
         return metrics.map(\.label).joined(separator: " · ")
     }
 
     private func trailing(_ state: AgentState?, single: SystemMetric?, isNetwork: Bool) -> String {
         if let single { return single.title(in: state) ?? "" }
         if isNetwork, let ping = state?.readings.ping {
-            return "Ping \(ping.ms.map { "\(Int($0.rounded())) ms" } ?? "—") · loss \(SystemFormat.whole(ping.lossPct ?? 0))%"
+            return L("Ping \(ping.ms.map { "\(Int($0.rounded())) ms" } ?? "—") · loss \(SystemFormat.whole(ping.lossPct ?? 0))%")
         }
         return ""
     }
@@ -194,7 +194,7 @@ struct ChartWidget: View {
             HStack(spacing: 3) {
                 Circle().fill(metric.tint).frame(width: 6, height: 6)
                 Text(metric == .down ? "↓" : metric == .up ? "↑" : metric.label).foregroundStyle(.secondary)
-                Text("\(text.value) \(text.unit)").fontWeight(.semibold)
+                Text(verbatim: "\(text.value) \(text.unit)").fontWeight(.semibold)
             }
             .lineLimit(1)
         }
@@ -290,14 +290,14 @@ struct CPUDetailsSheet: View {
                     if let m = pc?.cpuCoreMaxLoad { LabeledContent("Busiest core", value: "\(SystemFormat.whole(m))%") }
                     if let up = pc?.uptimeSec { LabeledContent("Uptime", value: SystemFormat.uptime(seconds: up)) }
                 } header: {
-                    Text(pc?.cpuName ?? "Processor")
+                    Text(pc?.cpuName ?? L("Processor"))
                 }
                 Section("Cores") {
                     if let cores = pc?.cpuCores, !cores.isEmpty {
                         ForEach(cores) { core in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Text("Core \(core.number)").font(.subheadline.weight(.medium))
+                                    Text(L("Core \(core.number)")).font(.subheadline.weight(.medium))
                                     Spacer()
                                     Text([core.load.map { "\(SystemFormat.whole($0))%" },
                                           core.clockMhz.map { "\(SystemFormat.whole($0)) MHz" },

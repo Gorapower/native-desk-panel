@@ -18,7 +18,7 @@ struct PrinterWidget: View {
     private var options: PrinterOptions { PrinterOptions(context.options) }
 
     private var title: String {
-        DeckOptions(context.options).title ?? context.catalogEntry?.name ?? "Printer"
+        DeckOptions(context.options).title ?? context.catalogEntry?.name ?? L("Printer")
     }
 
     var body: some View {
@@ -69,10 +69,10 @@ struct PrinterWidget: View {
             }
             if let remaining = card.remaining {
                 HStack {
-                    Text(PrinterCard.duration(remaining) + " left").font(.callout.weight(.medium)).monospacedDigit()
+                    Text(L("\(PrinterCard.duration(remaining)) left")).font(.callout.weight(.medium)).monospacedDigit()
                     Spacer()
                     if let done = card.doneAt {
-                        Text("done at " + doneText(done)).font(.caption).foregroundStyle(.secondary)
+                        Text(L("done at \(doneText(done))")).font(.caption).foregroundStyle(.secondary)
                     } else if card.phase == .paused {
                         Text("Paused").font(.caption).foregroundStyle(.orange)
                     }
@@ -96,6 +96,7 @@ struct PrinterWidget: View {
         let time = CalendarText.time(date)
         guard !Calendar.current.isDateInToday(date) else { return time }
         let f = DateFormatter()
+        f.locale = Localization.locale
         f.setLocalizedDateFormatFromTemplate("EEE")
         return f.string(from: date) + " " + time
     }

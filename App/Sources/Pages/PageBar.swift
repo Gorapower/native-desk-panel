@@ -82,7 +82,7 @@ struct PageBar: View {
                 Image(systemName: vertical ? "chevron.up" : "chevron.left").frame(width: 28, height: 28)
             }
             .accessibilityLabel("Previous Page")
-            Text("\(current + 1) / \(pages.count)")
+            Text(verbatim: "\(current + 1) / \(pages.count)")
                 .font(.footnote.monospacedDigit())
                 .fixedSize()
             Button { select((current + 1) % pages.count) } label: {
@@ -128,7 +128,7 @@ struct PageBar: View {
 
     private func pageLabel(_ index: Int) -> String {
         let page = pages[index]
-        return "Page \(index + 1), \(page.title)"
+        return L("Page \(index + 1), \(page.title)")
     }
 }
 
@@ -139,7 +139,7 @@ struct PageTitleFlash: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
+            Text(verbatim: "\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
             if !page.icon.isEmpty { Text(page.icon) }
             Text(page.title)
         }

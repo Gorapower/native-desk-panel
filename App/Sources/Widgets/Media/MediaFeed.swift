@@ -74,7 +74,7 @@ final class MediaFeed {
             // what was shown at once did not happen (or may not have): the state shows what is true
             if case .playPause = command { take(connection.session.state?.playback.media) }
         } catch {
-            show("The computer did not answer.", error: true)
+            show(L("The computer did not answer."), error: true)
         }
     }
 

@@ -35,17 +35,17 @@ struct DiscordVoiceButtons: View {
     var body: some View {
         let s = status.snapshot
         HStack(spacing: 6) {
-            voiceButton(.mute, symbol: s.muted ? "mic.slash.fill" : "mic.fill", label: s.muted ? "Unmute" : "Mute",
+            voiceButton(.mute, symbol: s.muted ? "mic.slash.fill" : "mic.fill", label: s.muted ? L("Unmute") : L("Mute"),
                         selected: s.muted, enabled: status.control, id: "discord-mute")
-            voiceButton(.deafen, symbol: s.deafened ? "speaker.slash.fill" : "headphones", label: s.deafened ? "Undeafen" : "Deafen",
+            voiceButton(.deafen, symbol: s.deafened ? "speaker.slash.fill" : "headphones", label: s.deafened ? L("Undeafen") : L("Deafen"),
                         selected: s.deafened, enabled: status.control, id: "discord-deafen")
             if !compact, s.inputMode != nil {
                 voiceButton(.inputMode, symbol: s.pushToTalk ? "hand.tap.fill" : "waveform",
-                            label: s.pushToTalk ? "Push to talk" : "Voice activity", selected: s.pushToTalk,
+                            label: s.pushToTalk ? L("Push to talk") : L("Voice activity"), selected: s.pushToTalk,
                             enabled: status.joinControl, id: "discord-inputmode", tint: .indigo)
             }
             if s.inCall {
-                voiceButton(.leave, symbol: "phone.down.fill", label: "Leave", selected: true, enabled: status.control,
+                voiceButton(.leave, symbol: "phone.down.fill", label: L("Leave"), selected: true, enabled: status.control,
                             id: "discord-leave", tint: .red)
             }
         }
@@ -62,7 +62,7 @@ struct DiscordVoiceButtons: View {
         .frame(minWidth: 30, maxWidth: compact ? 44 : 56, minHeight: 34, maxHeight: 44)
         .disabled(!enabled || model.isBusy(id))
         .accessibilityLabel(label)
-        .accessibilityValue(selected ? "On" : "Off")
+        .accessibilityValue(selected ? L("On") : L("Off"))
         .accessibilityIdentifier(id)
     }
 }
@@ -90,10 +90,10 @@ struct DiscordMembers: View {
                         Text(member.name).font(.caption2).lineLimit(1).frame(maxWidth: 56)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(member.name + (member.speaking ? ", speaking" : "") + (member.deafened ? ", deafened" : member.muted ? ", muted" : ""))
+                    .accessibilityLabel(member.name + (member.speaking ? L(", speaking") : "") + (member.deafened ? L(", deafened") : member.muted ? L(", muted") : ""))
                 }
                 if let limit, members.count > limit {
-                    Text("+\(members.count - limit)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(verbatim: "+\(members.count - limit)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
             }
         }
@@ -129,11 +129,11 @@ struct DiscordChannelList: View {
         let groups = DiscordRules.servers(s, favourites: favs.set, all: editing)
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(editing ? "Star servers and channels" : "Voice channels")
+                Text(editing ? L("Star servers and channels") : L("Voice channels"))
                     .font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
                 Spacer()
                 if canEdit {
-                    Button(editing ? "Done" : "Favourites") { editing.toggle() }
+                    Button(editing ? L("Done") : L("Favourites")) { editing.toggle() }
                         .font(.caption)
                         .accessibilityIdentifier("discord-edit-favourites")
                 }
@@ -165,9 +165,9 @@ struct DiscordChannelList: View {
                     InitialsAvatar(name: group.name, image: group.icon.flatMap { DiscordRules.imagePath(kind: "guild", id: group.id, hash: $0) }
                         .flatMap(AgentImageCache.of(context.connection).image), size: 20)
                     Text(group.name).font(.caption.weight(.semibold)).lineLimit(1)
-                    Text("\(group.channels.count)").font(.caption2).foregroundStyle(.secondary)
+                    Text(verbatim: "\(group.channels.count)").font(.caption2).foregroundStyle(.secondary)
                     if group.inVoice > 0 {
-                        Label("\(group.inVoice)", systemImage: "person.fill").font(.caption2).foregroundStyle(.green)
+                        Label { Text(verbatim: "\(group.inVoice)") } icon: { Image(systemName: "person.fill") }.font(.caption2).foregroundStyle(.green)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: open.contains(group.id) || group.current ? "chevron.down" : "chevron.right")
@@ -175,7 +175,7 @@ struct DiscordChannelList: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(group.name), \(group.channels.count) channels\(group.inVoice > 0 ? ", \(group.inVoice) in voice" : "")")
+            .accessibilityLabel(group.inVoice > 0 ? L("\(group.name), \(group.channels.count) channels, \(group.inVoice) in voice") : L("\(group.name), \(group.channels.count) channels"))
             if editing { star(.guild, group.id, on: favs.set.contains(.guild, group.id), version: favs.version) }
         }
     }
@@ -184,13 +184,13 @@ struct DiscordChannelList: View {
         HStack(spacing: 4) {
             Button {
                 guard !current else { return }
-                Task { await model.action(DiscordCommand.join(channel: channel.id).path, key: "join", done: "Joining \(channel.name)…") }
+                Task { await model.action(DiscordCommand.join(channel: channel.id).path, key: "join", done: L("Joining \(channel.name)…")) }
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "speaker.wave.2").font(.caption2)
                     Text(channel.name).font(.caption).lineLimit(1)
                     Spacer(minLength: 0)
-                    if let n = channel.occupancy { Text("\(n)").font(.caption2.weight(.semibold)).foregroundStyle(.green) }
+                    if let n = channel.occupancy { Text(verbatim: "\(n)").font(.caption2.weight(.semibold)).foregroundStyle(.green) }
                 }
                 .padding(.horizontal, 6).padding(.vertical, 5)
                 .background(current ? Color.accentColor.opacity(0.25) : Color(.tertiarySystemFill).opacity(0.6),
@@ -198,7 +198,7 @@ struct DiscordChannelList: View {
             }
             .buttonStyle(.plain)
             .disabled(!status.joinControl || model.isBusy("join") || editing)
-            .accessibilityLabel(current ? "\(channel.name), you are here" : "Join \(channel.name)")
+            .accessibilityLabel(current ? L("\(channel.name), you are here") : L("Join \(channel.name)"))
             .accessibilityIdentifier("discord-channel-\(channel.id)")
             if editing { star(.channel, channel.id, on: favs.set.contains(.channel, channel.id), version: favs.version) }
         }
@@ -214,7 +214,7 @@ struct DiscordChannelList: View {
         .buttonStyle(.plain)
         .frame(width: 28, height: 28)
         .disabled(saving || version == nil)
-        .accessibilityLabel(on ? "Remove from favourites" : "Add to favourites")
+        .accessibilityLabel(on ? L("Remove from favourites") : L("Add to favourites"))
         .accessibilityIdentifier("discord-star-\(id)")
     }
 
@@ -226,7 +226,7 @@ struct DiscordChannelList: View {
         let current = favourites.set
         let wanted = current.setting(kind, id, on: on)
         if on, (kind == .guild ? wanted.guilds : wanted.channels).count > DiscordFavorites.maxPerList {
-            model.show("At most \(DiscordFavorites.maxPerList) favourites.", error: true)
+            model.show(L("At most \(DiscordFavorites.maxPerList) favourites."), error: true)
             return
         }
         DeckHaptics.tap()
@@ -237,7 +237,7 @@ struct DiscordChannelList: View {
             case let .saved(newVersion):
                 override = DiscordFavoritesOverride(base: base, version: newVersion, set: wanted)
             case .conflict:
-                model.show("The settings changed on the computer. Try again in a moment.", error: true)
+                model.show(L("The settings changed on the computer. Try again in a moment."), error: true)
                 DeckHaptics.failure()
             case let .refused(reason):
                 model.show(reason, error: true)
@@ -354,9 +354,9 @@ struct DiscordChatView: View {
                 }
                 ServiceCard(title: "", symbol: "", feed: pickerFeed, padding: 0) { chat in
                     if !chat.enabled {
-                        DeckMessage(text: "The Discord chat is off in the computer's settings.", symbol: "bubble.left.and.bubble.right")
+                        DeckMessage(text: L("The Discord chat is off in the computer's settings."), symbol: "bubble.left.and.bubble.right")
                     } else if !chat.ready {
-                        DeckMessage(text: chat.error ?? "The chat is not ready.", symbol: "bubble.left.and.bubble.right")
+                        DeckMessage(text: chat.error ?? L("The chat is not ready."), symbol: "bubble.left.and.bubble.right")
                     } else {
                         picker(chat)
                     }
@@ -365,9 +365,9 @@ struct DiscordChatView: View {
         } else {
             ServiceCard(title: "", symbol: "", feed: feed, padding: 0) { chat in
                 if !chat.enabled {
-                    DeckMessage(text: "The Discord chat is off in the computer's settings.", symbol: "bubble.left.and.bubble.right")
+                    DeckMessage(text: L("The Discord chat is off in the computer's settings."), symbol: "bubble.left.and.bubble.right")
                 } else if !chat.ready {
-                    DeckMessage(text: chat.error ?? "The chat is not ready.", symbol: "bubble.left.and.bubble.right")
+                    DeckMessage(text: chat.error ?? L("The chat is not ready."), symbol: "bubble.left.and.bubble.right")
                 } else {
                     messages(chat)
                 }
@@ -376,7 +376,7 @@ struct DiscordChatView: View {
     }
 
     private var channelButton: some View {
-        Button(picking ? "Done" : "Channel") {
+        Button(picking ? L("Done") : L("Channel")) {
             picking.toggle()
             pickerServer = nil
             pickerChannels = nil
@@ -389,7 +389,7 @@ struct DiscordChatView: View {
     private func messages(_ chat: DiscordChat) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Label(chat.channel.map { "#\($0.name)" } ?? chat.callName ?? "No channel", systemImage: "number")
+                Label(chat.channel.map { "#\($0.name)" } ?? chat.callName ?? L("No channel"), systemImage: "number")
                     .font(.caption.weight(.semibold)).lineLimit(1)
                 if let guild = chat.channel?.guild { Text(guild).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
                 Spacer()
@@ -439,7 +439,7 @@ struct DiscordChatView: View {
                     }
                 } else {
                     // the agent accepts `voice` in or out of a call: the chat then follows the next voice channel
-                    pickerRow("Follow the voice channel", unread: false) { choose("voice") }
+                    pickerRow(L("Follow the voice channel"), unread: false) { choose("voice") }
                     ForEach(chat.servers) { server in
                         pickerRow(server.name, unread: server.unread) { open(server) }
                     }
@@ -513,7 +513,7 @@ struct DiscordMessageRow: View {
                 }
                 if !message.text.isEmpty { Text(message.text).font(.caption).lineLimit(6) }
                 if message.attachments > 0 {
-                    Label("\(message.attachments) attachment\(message.attachments == 1 ? "" : "s")", systemImage: "paperclip")
+                    Label(message.attachments == 1 ? L("1 attachment") : L("\(message.attachments) attachments"), systemImage: "paperclip")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 if let embed = message.embed { Text(embed).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
@@ -553,17 +553,17 @@ struct DiscordShareView: View {
     var body: some View {
         ServiceCard(title: "", symbol: "", feed: feed, padding: 0) { share in
             if !share.enabled {
-                DeckMessage(text: "Screen share is off in the computer's Discord settings.", symbol: "rectangle.on.rectangle.slash")
+                DeckMessage(text: L("Screen share is off in the computer's Discord settings."), symbol: "rectangle.on.rectangle.slash")
             } else if !share.ready {
-                DeckMessage(text: share.error ?? (share.refused ? "Discord did not allow screen share." : "Waiting for Discord…"),
+                DeckMessage(text: share.error ?? (share.refused ? L("Discord did not allow screen share.") : L("Waiting for Discord…")),
                             symbol: "rectangle.on.rectangle.slash")
             } else if !share.inCall {
-                DeckMessage(text: "Join a voice channel to share your screen.", symbol: "rectangle.on.rectangle")
+                DeckMessage(text: L("Join a voice channel to share your screen."), symbol: "rectangle.on.rectangle")
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     if share.active == true {
                         HStack {
-                            Label(share.name.map { "Sharing \($0)" } ?? "Sharing", systemImage: "dot.radiowaves.left.and.right")
+                            Label(share.name.map { L("Sharing \($0)") } ?? L("Sharing"), systemImage: "dot.radiowaves.left.and.right")
                                 .font(.callout.weight(.semibold)).foregroundStyle(.red)
                             Spacer()
                             Button("Stop") { Task { await model.action(DiscordCommand.shareStop.path, key: "share", describe: describe) } }
@@ -607,10 +607,10 @@ enum DiscordPanel: String, Identifiable {
 
     var title: String {
         switch self {
-        case .channels: return "Channels"
-        case .sounds: return "Soundboard"
-        case .chat: return "Chat"
-        case .share: return "Screen share"
+        case .channels: return L("Channels")
+        case .sounds: return L("Soundboard")
+        case .chat: return L("Chat")
+        case .share: return L("Screen share")
         }
     }
 }

@@ -43,9 +43,9 @@ public struct ClipboardAnswer: Decodable, Equatable, Sendable {
     }
 
     public var body: Body {
-        if !windows { return .message("Clipboard history works on Windows computers.") }
-        if !recording { return .message("Turn on “Remember what is copied” in the widget’s settings on the computer.") }
-        if items.isEmpty { return .message("Copy some text on the computer.") }
+        if !windows { return .message(L("Clipboard history works on Windows computers.")) }
+        if !recording { return .message(L("Turn on “Remember what is copied” in the widget’s settings on the computer.")) }
+        if items.isEmpty { return .message(L("Copy some text on the computer.")) }
         return .list(items)
     }
 }

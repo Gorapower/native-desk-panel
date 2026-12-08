@@ -195,7 +195,7 @@ public enum BridgeClipboardSender {
                             transport: any AgentTransport) async -> BridgeSendResult {
         if let refusal = BridgeText.refusal(text) { return refusal }
         guard let request = AgentRequest.bridgeClipboard(host: host, port: port, token: token, identity: identity, text: text) else {
-            return .unreachable("The address \(host) is not valid.")
+            return .unreachable(L("The address \(host) is not valid."))
         }
         do {
             let (response, body) = try await transport.send(request)

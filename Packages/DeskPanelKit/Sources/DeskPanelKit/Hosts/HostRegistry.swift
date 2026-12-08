@@ -82,7 +82,7 @@ public final class HostRegistry {
             for host in localState.hosts() where !paired.contains(host) { localState.remove(host) }
         } catch {
             connections = []
-            loadError = "The paired computers could not be read from the Keychain (\(error))."
+            loadError = L("The paired computers could not be read from the Keychain (\(error)).")
         }
         if isActive { connections.forEach { $0.start() } }
     }

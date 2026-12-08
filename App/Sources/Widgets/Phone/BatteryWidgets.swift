@@ -16,7 +16,7 @@ struct PhoneBatteryWidget: View {
                                 size: ring)
                         .frame(maxWidth: .infinity)
                     Text("PHONE").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
-                    Text(reading.map { $0.plugged ? "Charging" : "On battery" } ?? "Battery level unavailable")
+                    Text(reading.map { $0.plugged ? L("Charging") : L("On battery") } ?? L("Battery level unavailable"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -52,7 +52,7 @@ struct ChargeCareWidget: View {
                             Image(systemName: reading.plugged ? "bolt.fill" : "battery.75percent")
                                 .foregroundStyle(reading.plugged ? .green : .secondary)
                         }
-                        Text(reading.map { ChargeCareText.line($0, settings: settings) } ?? "Battery level unavailable")
+                        Text(reading.map { ChargeCareText.line($0, settings: settings) } ?? L("Battery level unavailable"))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }

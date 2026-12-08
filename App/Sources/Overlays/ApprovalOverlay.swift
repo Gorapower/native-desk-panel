@@ -133,7 +133,7 @@ struct ApprovalCard: View {
                 }
                 Spacer(minLength: 4)
                 if queue.cards.count > 1 {
-                    Text("1 of \(queue.cards.count)")
+                    Text(L("1 of \(queue.cards.count)"))
                         .font(.caption.weight(.semibold).monospacedDigit())
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -164,12 +164,12 @@ struct ApprovalCard: View {
                     .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .accessibilityIdentifier("approval-detail")
                 if clamped != nil {
-                    Button(expanded ? "Show less" : "Show more") { expanded.toggle() }
+                    Button(expanded ? L("Show less") : L("Show more")) { expanded.toggle() }
                         .font(.caption.weight(.semibold))
                 }
             }
             if card.offersAlways, let pattern = card.alwaysPattern {
-                Text("Allow always saves: \(pattern)").font(.caption).foregroundStyle(.secondary)
+                Text(L("Allow always saves: \(pattern)")).font(.caption).foregroundStyle(.secondary)
             }
             if let line = timeLine(queue: queue, now: now) {
                 Label(line, systemImage: "terminal")
@@ -183,18 +183,19 @@ struct ApprovalCard: View {
     /// The project and the computer it runs on.
     private var project: String {
         let name = card.project.isEmpty ? card.session : card.project
-        return name.isEmpty ? host : "\(name) on \(host)"
+        return name.isEmpty ? host : L("\(name) on \(host)")
     }
 
     private func timeLine(queue: ApprovalQueue, now: Date) -> String? {
         if card.kind == .question {
-            return card.reply || !card.options.isEmpty ? nil : "Answer in the terminal"
+            return card.reply || !card.options.isEmpty ? nil : L("Answer in the terminal")
         }
         guard card.expiresAt > 0 else { return nil }
         let left = queue.phoneDate(agentMs: card.expiresAt).timeIntervalSince(now)
-        guard left > 0 else { return "Asking in the terminal" }
+        guard left > 0 else { return L("Asking in the terminal") }
         let s = Int(left.rounded(.up))
-        return "Asked in the terminal in \(s / 60):" + String(format: "%02d", s % 60)
+        let time = "\(s / 60):" + String(format: "%02d", s % 60)
+        return L("Asked in the terminal in \(time)")
     }
 
     // MARK: - Answers
@@ -210,7 +211,7 @@ struct ApprovalCard: View {
                         tap(.answer(option.value))
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(isArmed ? "Tap again to confirm · \(queue.confirmSecondsLeft(at: now))" : option.label)
+                            Text(isArmed ? L("Tap again to confirm · \(queue.confirmSecondsLeft(at: now))") : option.label)
                                 .font(.body.weight(.semibold))
                             if let description = option.description, !isArmed {
                                 Text(description).font(.caption).foregroundStyle(.secondary)
@@ -227,7 +228,7 @@ struct ApprovalCard: View {
             }
             if card.offersText {
                 HStack(spacing: 8) {
-                    TextField(card.reply ? "Reply to \(card.agent.name)" : "Type an answer", text: $text, axis: .vertical)
+                    TextField(card.reply ? L("Reply to \(card.agent.name)") : L("Type an answer"), text: $text, axis: .vertical)
                         .lineLimit(1...4)
                         .textFieldStyle(.roundedBorder)
                         .focused($textFocused)
@@ -242,7 +243,7 @@ struct ApprovalCard: View {
                 }
             }
             if card.offersSkip {
-                Button(card.reply ? "Done" : "Got it") { tap(.skip) }
+                Button(card.reply ? L("Done") : L("Got it")) { tap(.skip) }
                     .buttonStyle(.bordered)
                     .frame(maxWidth: .infinity)
                     .disabled(locked)
@@ -255,8 +256,8 @@ struct ApprovalCard: View {
                     Button {
                         tap(.always)
                     } label: {
-                        Text(isArmed ? "Tap again to allow always · \(queue.confirmSecondsLeft(at: now))"
-                             : left > 0 ? "Allow Always · \(left)" : "Allow Always")
+                        Text(isArmed ? L("Tap again to allow always · \(queue.confirmSecondsLeft(at: now))")
+                             : left > 0 ? L("Allow Always · \(left)") : L("Allow Always"))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
                     }
@@ -278,7 +279,7 @@ struct ApprovalCard: View {
                     Button {
                         tap(.allow)
                     } label: {
-                        Text(isArmed ? "Tap again to allow · \(queue.confirmSecondsLeft(at: now))" : "Allow")
+                        Text(isArmed ? L("Tap again to allow · \(queue.confirmSecondsLeft(at: now))") : L("Allow"))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)

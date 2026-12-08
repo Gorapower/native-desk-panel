@@ -66,11 +66,11 @@ public enum DiscordFavorites {
                 if let text = value["version"]?.stringValue { return text }
                 return value["version"]?.int64Value.map(String.init)
             }
-            return version.map { .saved(version: $0) } ?? .refused("The computer's answer could not be read.")
+            return version.map { .saved(version: $0) } ?? .refused(L("The computer's answer could not be read."))
         case 409: return .conflict
         case 403: return .refused(ServiceError.notAllowed.message)
         default:
-            return .refused(ServiceAnswer.reason(body) ?? "The computer did not save this (HTTP \(status)).")
+            return .refused(ServiceAnswer.reason(body) ?? L("The computer did not save this (HTTP \(status))."))
         }
     }
 

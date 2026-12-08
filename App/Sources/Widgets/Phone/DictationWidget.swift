@@ -96,9 +96,9 @@ struct DictationWidget: View {
         }
     }
 
-    private static let keys: [(DictationKey, String, String)] = [
-        (.esc, "Esc", "Escape"), (.tab, "Tab", "Tab"), (.backspace, "⌫", "Backspace"), (.left, "←", "Left"),
-        (.up, "↑", "Up"), (.down, "↓", "Down"), (.right, "→", "Right"), (.enter, "⏎", "Enter"),
+    private static let keys: [(DictationKey, String, LocalizedText)] = [
+        (.esc, "Esc", LT("Escape")), (.tab, "Tab", LT("Tab")), (.backspace, "⌫", LT("Backspace")), (.left, "←", LT("Left")),
+        (.up, "↑", LT("Up")), (.down, "↓", LT("Down")), (.right, "→", LT("Right")), (.enter, "⏎", LT("Enter")),
     ]
 
     /// Every modifier and key on one line, for a short cell (a two-row widget in landscape).
@@ -135,13 +135,13 @@ struct DictationWidget: View {
         .accessibilityLabel("Keys")
     }
 
-    private func keyButton(_ key: (DictationKey, String, String)) -> some View {
+    private func keyButton(_ key: (DictationKey, String, LocalizedText)) -> some View {
         Button(key.1) {
             Haptics.phone.tap()
             Task { await model.press(key.0) }
         }
         .buttonStyle(KeyStyle(on: false, wide: key.0 == .enter))
-        .accessibilityLabel(key.2)
+        .accessibilityLabel(L(key.2))
         .accessibilityIdentifier("dictate-key-\(key.0.rawValue)")
     }
 
@@ -157,7 +157,7 @@ struct DictationWidget: View {
                 .background(Circle().fill(model.listening ? Color.red : Color.accentColor.opacity(0.15)))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(model.listening ? "Stop listening" : "Dictate")
+        .accessibilityLabel(model.listening ? L("Stop listening") : L("Dictate"))
         .accessibilityIdentifier("dictate-mic")
     }
 

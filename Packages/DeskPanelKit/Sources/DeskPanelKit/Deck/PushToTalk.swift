@@ -56,11 +56,11 @@ public final class PushToTalkController {
                 lease = try await self.client.send(.pttBegin(device: device)).lease
             } catch {
                 guard self.hold == hold else { return }
-                self.fail((error as? DeckError)?.message ?? "The microphone did not open.")
+                self.fail((error as? DeckError)?.message ?? L("The microphone did not open."))
                 return
             }
             guard let lease, !lease.isEmpty else {
-                if self.hold == hold { self.fail("The computer did not open the microphone.") }
+                if self.hold == hold { self.fail(L("The computer did not open the microphone.")) }
                 return
             }
             guard self.hold == hold, self.held else {
@@ -102,9 +102,9 @@ public final class PushToTalkController {
                     guard self.hold == hold, self.lease == lease else { return }
                     // Expired (60 s cap, or no contact for 3 s): the microphone is already restored or will be.
                     self.message = (error as? DeckError).map { err -> String in
-                        if case .refused = err { return "Hold ended on the computer. Press again to talk." }
+                        if case .refused = err { return L("Hold ended on the computer. Press again to talk.") }
                         return err.message
-                    } ?? "Hold ended."
+                    } ?? L("Hold ended.")
                     self.release()
                     return
                 }

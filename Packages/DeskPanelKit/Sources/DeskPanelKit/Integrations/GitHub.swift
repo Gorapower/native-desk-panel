@@ -80,8 +80,8 @@ public struct GitHubPullRequest: Decodable, Equatable, Sendable {
     /// "approved", "changes", or nil.
     public var reviewText: String? {
         switch review {
-        case "APPROVED": return "approved"
-        case "CHANGES_REQUESTED": return "changes"
+        case "APPROVED": return L("approved")
+        case "CHANGES_REQUESTED": return L("changes")
         default: return nil
         }
     }

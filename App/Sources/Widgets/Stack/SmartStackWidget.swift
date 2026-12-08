@@ -32,7 +32,7 @@ struct SmartStackWidget: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stack-\(context.widget.id)")
-        .accessibilityValue("card \(rotation.index + 1) of \(stack.cards.count)\(rotation.isPaused ? ", paused" : "")")
+        .accessibilityValue(L("card \(rotation.index + 1) of \(stack.cards.count)") + (rotation.isPaused ? L(", paused") : ""))
     }
 
     private var cards: some View {
@@ -70,8 +70,8 @@ struct SmartStackWidget: View {
                 rotation.tick(at: Date(), visible: true)
             }
         }
-        .accessibilityAction(named: "Next card") { rotation.swipe(next: true, at: Date()) }
-        .accessibilityAction(named: "Previous card") { rotation.swipe(next: false, at: Date()) }
+        .accessibilityAction(named: L("Next card")) { rotation.swipe(next: true, at: Date()) }
+        .accessibilityAction(named: L("Previous card")) { rotation.swipe(next: false, at: Date()) }
     }
 
     /// The dots down the trailing edge, and the pause button.
@@ -101,7 +101,7 @@ struct SmartStackWidget: View {
                     .padding(3)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(rotation.isPaused ? "Resume stack" : "Pause stack")
+            .accessibilityLabel(rotation.isPaused ? L("Resume stack") : L("Pause stack"))
             .accessibilityIdentifier("stack-pause-\(context.widget.id)")
         }
         .padding(.vertical, 6)

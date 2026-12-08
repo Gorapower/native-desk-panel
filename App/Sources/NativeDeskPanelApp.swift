@@ -8,6 +8,10 @@ struct NativeDeskPanelApp: App {
     @State private var registry = AppEnvironment.makeRegistry()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        AppLanguage.configure()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(registry: registry)

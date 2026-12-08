@@ -17,16 +17,16 @@ struct SessionsWidget: View {
             HStack(spacing: 6) {
                 Text("AI SESSIONS").font(.caption.weight(.bold)).foregroundStyle(.secondary)
                 Spacer(minLength: 4)
-                CountChip(count: feed.counts.working, label: "working", color: .green)
-                CountChip(count: feed.counts.waiting, label: "waiting", color: .orange)
-                CountChip(count: feed.counts.idle, label: "idle", color: .gray)
+                CountChip(count: feed.counts.working, label: L("working"), color: .green)
+                CountChip(count: feed.counts.waiting, label: L("waiting"), color: .orange)
+                CountChip(count: feed.counts.idle, label: L("idle"), color: .gray)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("sessions-counts")
             if context.session.work == nil {
-                AIWidgetNote(text: context.session.unavailable.contains(.work) ? "Not shared by this computer" : "Loading…")
+                AIWidgetNote(text: context.session.unavailable.contains(.work) ? L("Not shared by this computer") : L("Loading…"))
             } else if sessions.isEmpty {
-                AIWidgetNote(text: "No coding sessions running")
+                AIWidgetNote(text: L("No coding sessions running"))
             } else if listLayout || context.place.w < 4 {
                 ScrollView {
                     VStack(spacing: 6) {
@@ -66,24 +66,24 @@ private struct CountChip: View {
     var body: some View {
         HStack(spacing: 3) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text("\(count)").font(.caption.weight(.semibold).monospacedDigit())
+            Text(verbatim: "\(count)").font(.caption.weight(.semibold).monospacedDigit())
         }
         .opacity(count == 0 ? 0.45 : 1)
-        .accessibilityLabel("\(count) \(label)")
+        .accessibilityLabel(Text(verbatim: "\(count) \(label)"))
     }
 }
 
 extension CodingSession {
     var statusText: String {
         switch status {
-        case "busy": return "Working"
-        case "shell": return "Running a command"
-        case "waiting": return waitingFor.map { "Waiting: \($0)" } ?? "Waiting for input"
-        case "idle": return "Idle"
-        case "completed": return "Done"
-        case "stopped": return "Stopped"
-        case "failed": return "Failed"
-        default: return "No signal"
+        case "busy": return L("Working")
+        case "shell": return L("Running a command")
+        case "waiting": return waitingFor.map { L("Waiting: \($0)") } ?? L("Waiting for input")
+        case "idle": return L("Idle")
+        case "completed": return L("Done")
+        case "stopped": return L("Stopped")
+        case "failed": return L("Failed")
+        default: return L("No signal")
         }
     }
 
@@ -197,11 +197,11 @@ struct SessionDetailSheet: View {
                     if let tool = s.lastTool { LabeledContent("Last tool", value: tool) }
                 }
                 Section("Timing") {
-                    if s.startedAt > 0 { LabeledContent("Started", value: AIFormat.ago(agentMs: s.startedAt, offset: offset) + " ago") }
+                    if s.startedAt > 0 { LabeledContent("Started", value: L("\(AIFormat.ago(agentMs: s.startedAt, offset: offset)) ago")) }
                     if let turn = s.turnStartedAt, turn > 0, s.activity == .working {
                         LabeledContent("This turn", value: AIFormat.ago(agentMs: turn, offset: offset))
                     }
-                    if s.since > 0 { LabeledContent("Status since", value: AIFormat.ago(agentMs: s.since, offset: offset) + " ago") }
+                    if s.since > 0 { LabeledContent("Status since", value: L("\(AIFormat.ago(agentMs: s.since, offset: offset)) ago")) }
                 }
                 if s.totalTokens != nil || s.inputTokens != nil || s.contextUse != nil {
                     Section("Tokens") {
@@ -229,7 +229,7 @@ struct SessionDetailSheet: View {
                             } else {
                                 ForEach(conversation.messages) { m in
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(m.role == "user" ? "You" : "Claude").font(.caption.weight(.bold))
+                                        Text(m.role == "user" ? L("You") : "Claude").font(.caption.weight(.bold))
                                             .foregroundStyle(m.role == "user" ? Color.accentColor : Color.secondary)
                                         Text(m.text).font(.callout).textSelection(.enabled)
                                     }
@@ -314,10 +314,10 @@ enum AIFormat {
         guard let ms else { return nil }
         let date = Date(timeIntervalSince1970: TimeInterval(ms) / 1000)
         let left = date.timeIntervalSince(now) * 1000
-        guard left > 0 else { return "resetting" }
+        guard left > 0 else { return L("resetting") }
         let time = Calendar.current.isDate(date, inSameDayAs: now)
             ? date.formatted(date: .omitted, time: .shortened)
-            : date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
-        return "\(time) · in \(QuotaFormat.duration(ms: left))"
+            : date.formatted(.dateTime.weekday(.abbreviated).hour().minute().locale(Localization.locale))
+        return L("\(time) · in \(QuotaFormat.duration(ms: left))")
     }
 }

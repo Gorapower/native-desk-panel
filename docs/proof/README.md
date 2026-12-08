@@ -1,3 +1,4 @@
+S18 localization: see [s18/README.md](s18/README.md) (24 languages from one string catalog, key and placeholder test, pseudo-language and Arabic RTL screenshots on both simulators, a computer's own `display.language`).
 S11 web data and Custom HTML: see [s11/README.md](s11/README.md) (recorded service answers, stock agent 0.10.19 feeds, stocks and forum answers, bridge allow-list and host tests, all 13 widgets on both simulators).
 
 S16 phone extras: see [s16/README.md](s16/README.md) (stock agent 0.10.19 took the battery report into its charge guard, `/api/wake/macs`, a refused dictation; fake-agent dictation and keys from both simulators; wake packets received from the Simulator; microphone, haptics and device Wake-on-LAN pending).

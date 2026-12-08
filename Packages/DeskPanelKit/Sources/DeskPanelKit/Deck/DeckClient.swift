@@ -28,19 +28,19 @@ public enum DeckError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case let .refused(reason, _): return reason
-        case .unknownOutcome: return "No answer. It may still have happened on the computer."
-        case .notSent: return "No address for this computer."
+        case .unknownOutcome: return L("No answer. It may still have happened on the computer.")
+        case .notSent: return L("No address for this computer.")
         case let .status(code): return DeckError.describe(status: code)
-        case .badAnswer: return "The computer's answer could not be read."
+        case .badAnswer: return L("The computer's answer could not be read.")
         }
     }
 
     static func describe(status: Int) -> String {
         switch status {
-        case 401, 403: return "The computer did not allow this."
-        case 404: return "The computer does not offer this."
-        case 501: return "Not supported by this computer."
-        default: return "The computer could not do this (HTTP \(status))."
+        case 401, 403: return L("The computer did not allow this.")
+        case 404: return L("The computer does not offer this.")
+        case 501: return L("Not supported by this computer.")
+        default: return L("The computer could not do this (HTTP \(status)).")
         }
     }
 }
@@ -59,11 +59,11 @@ public enum ShortcutRunError: Error, Equatable, Sendable {
 
     public var message: String {
         switch self {
-        case .refused: return "The computer refused this."
-        case .tooFast: return "Too fast: at most four values a second."
-        case .failed: return "The shortcut failed. The computer's agent log has the details."
-        case .unknownOutcome: return "No answer. It may still have run on the computer."
-        case .notSent: return "No address for this computer."
+        case .refused: return L("The computer refused this.")
+        case .tooFast: return L("Too fast: at most four values a second.")
+        case .failed: return L("The shortcut failed. The computer's agent log has the details.")
+        case .unknownOutcome: return L("No answer. It may still have run on the computer.")
+        case .notSent: return L("No address for this computer.")
         case let .status(code): return DeckError.describe(status: code)
         }
     }
@@ -91,7 +91,7 @@ public final class DeckClient {
     public func send(_ command: DeckCommand) async throws -> DeckResult {
         defer { if command.changesState { onChange?() } }
         let result = try await post(command.path)
-        guard result.ok else { throw DeckError.refused(result.error ?? "The computer did not do this.", result) }
+        guard result.ok else { throw DeckError.refused(result.error ?? L("The computer did not do this."), result) }
         return result
     }
 

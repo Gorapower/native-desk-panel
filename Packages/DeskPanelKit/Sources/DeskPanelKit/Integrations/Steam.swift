@@ -90,23 +90,23 @@ public struct SteamFriend: Decodable, Equatable, Sendable, Identifiable {
 
     public static func stateLabel(_ state: Int) -> String {
         switch state {
-        case 0: return "Offline"
-        case 1: return "Online"
-        case 2: return "Busy"
-        case 3: return "Away"
-        case 4: return "Snooze"
-        case 5: return "Looking to trade"
-        case 6: return "Looking to play"
-        default: return "Online"
+        case 0: return L("Offline")
+        case 1: return L("Online")
+        case 2: return L("Busy")
+        case 3: return L("Away")
+        case 4: return L("Snooze")
+        case 5: return L("Looking to trade")
+        case 6: return L("Looking to play")
+        default: return L("Online")
         }
     }
 
     /// "Playing X", the state, "Last seen 3 h ago".
     public func line(now: Date) -> String {
-        if let game { return "Playing \(game)" }
+        if let game { return L("Playing \(game)") }
         if let state, state > 0 { return Self.stateLabel(state) }
         if let lastLogoff, lastLogoff > 0 {
-            return "Last seen " + PushFormat.duration(now.timeIntervalSince1970 - Double(lastLogoff)) + " ago"
+            return L("Last seen \(PushFormat.duration(now.timeIntervalSince1970 - Double(lastLogoff))) ago")
         }
         if let state { return Self.stateLabel(state) }
         return "?"
@@ -137,15 +137,15 @@ public struct SteamActivity: Decodable, Equatable, Sendable {
 
     public var label: String {
         switch kind {
-        case "playing": return "Started playing \(game ?? "a game")"
-        case "offline": return "Went offline"
-        default: return "Came online"
+        case "playing": return game.map { L("Started playing \($0)") } ?? L("Started playing a game")
+        case "offline": return L("Went offline")
+        default: return L("Came online")
         }
     }
 }
 
 public enum SteamRules {
-    public static let turnOn = "Connect Steam in the computer’s settings (General › Steam)."
+    public static var turnOn: String { L("Connect Steam in the computer’s settings (General › Steam).") }
 
     public enum Body: Equatable, Sendable {
         case loading
@@ -158,20 +158,20 @@ public enum SteamRules {
         guard let answer else { return .loading }
         guard answer.enabled else { return .message(turnOn) }
         let s = answer.snapshot
-        if !s.connected, s.friends.isEmpty { return .message(s.error ?? "Connecting…") }
-        if s.totalFriends == 0 { return .message("No Steam friends found.") }
-        if s.friends.isEmpty { return .message("Steam did not return friend details.") }
+        if !s.connected, s.friends.isEmpty { return .message(s.error ?? L("Connecting…")) }
+        if s.totalFriends == 0 { return .message(L("No Steam friends found.")) }
+        if s.friends.isEmpty { return .message(L("Steam did not return friend details.")) }
         let shown = s.friends.filter { offline || $0.isOnline }.sorted { a, b in
             if (a.game != nil) != (b.game != nil) { return a.game != nil }
             return a.name.localizedStandardCompare(b.name) == .orderedAscending
         }
-        return shown.isEmpty ? .message("No friends online.") : .friends(shown)
+        return shown.isEmpty ? .message(L("No friends online.")) : .friends(shown)
     }
 
     /// The line over a stale list: the last read failed.
     public static func stale(_ answer: SteamAnswer?) -> String? {
         guard let s = answer?.snapshot, let error = s.error else { return nil }
-        return "Steam refresh failed; showing older data. " + error
+        return L("Steam refresh failed; showing older data. \(error)")
     }
 }
 
@@ -291,12 +291,12 @@ public struct SteamLibraryOptions: Sendable {
 
         /// "Playing now", "Updating 41%", "Paused at 8%", "Update queued".
         public var status: String? {
-            if running { return "Playing now" }
-            let percent = progress.map { " \(Int(($0 * 100).rounded()))%" }
+            if running { return L("Playing now") }
+            let percent = progress.map { Int(($0 * 100).rounded()) }
             switch state {
-            case "updating": return "Updating" + (percent ?? "")
-            case "paused": return percent.map { "Paused at" + $0 } ?? "Update paused"
-            case "update": return "Update queued"
+            case "updating": return percent.map { L("Updating \($0)%") } ?? L("Updating")
+            case "paused": return percent.map { L("Paused at \($0)%") } ?? L("Update paused")
+            case "update": return L("Update queued")
             default: return nil
             }
         }
@@ -329,23 +329,23 @@ public struct SteamLibraryOptions: Sendable {
     }
 
     public func message(_ answer: SteamLibraryAnswer?, tiles: [Tile]) -> String? {
-        guard let answer else { return "Loading…" }
+        guard let answer else { return L("Loading…") }
         guard tiles.isEmpty else { return nil }
         if answer.others.isEmpty {
-            if !answer.enabled { return "Put this widget on an enabled page to read the library." }
-            if !answer.found { return "Steam was not found on this computer." }
-            if answer.error != nil { return "The Steam library could not be read." }
+            if !answer.enabled { return L("Put this widget on an enabled page to read the library.") }
+            if !answer.found { return L("Steam was not found on this computer.") }
+            if answer.error != nil { return L("The Steam library could not be read.") }
         }
-        return answer.games.isEmpty && answer.others.isEmpty ? "No installed games found." : "None of the favorite games is installed."
+        return answer.games.isEmpty && answer.others.isEmpty ? L("No installed games found.") : L("None of the favorite games is installed.")
     }
 
     /// Why a tap does not start this tile, before anything is sent.
     public func refusal(_ tile: Tile) -> String? {
-        if !allowLaunch { return "Turn on “Let the phone start games” in this widget’s settings on the computer." }
+        if !allowLaunch { return L("Turn on “Let the phone start games” in this widget’s settings on the computer.") }
         if tile.other, !allowLaunchOthers {
-            return "Turn on “Let the phone start the games found outside Steam” in this widget’s settings on the computer."
+            return L("Turn on “Let the phone start the games found outside Steam” in this widget’s settings on the computer.")
         }
-        if tile.running { return "\(tile.name) is already running." }
+        if tile.running { return L("\(tile.name) is already running.") }
         return nil
     }
 
@@ -354,9 +354,9 @@ public struct SteamLibraryOptions: Sendable {
         switch error {
         case let .coded(code, text):
             switch code {
-            case "notinstalled": return "\(game) is no longer installed."
-            case "off", "othersoff", "nosteam": return text ?? "Could not start \(game)."
-            default: return "Could not start \(game)."
+            case "notinstalled": return L("\(game) is no longer installed.")
+            case "off", "othersoff", "nosteam": return text ?? L("Could not start \(game).")
+            default: return L("Could not start \(game).")
             }
         default: return error.message
         }

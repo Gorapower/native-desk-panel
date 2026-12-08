@@ -14,7 +14,17 @@ struct RootView: View {
     @State private var settingsFor: HostID?
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
 
+    /// The language the shown computer's config selects (`display.language`); nil follows the system.
+    private var shownLanguage: String? {
+        picker.shown.flatMap { registry.connection(for: $0) }
+            .flatMap { Localization.hostLanguage(config: $0.session.config?.config) }
+    }
+
     var body: some View {
+        // Set before the views below read their texts; views showing `L(_:)` texts draw again when it changes
+        // (`Localization.changes`), so a language change keeps the panel and its state.
+        let language = shownLanguage
+        let _ = Localization.setOverrideLanguage(language)
         NavigationSplitView(columnVisibility: $columnVisibility) {
             HostListView(
                 registry: registry,
@@ -62,7 +72,7 @@ struct RootView: View {
                     picker.select(connection.id)
                     return nil
                 } catch {
-                    return "The pairing worked, but it could not be saved in the Keychain (\(error))."
+                    return L("The pairing worked, but it could not be saved in the Keychain (\(error)).")
                 }
             }
         }
@@ -104,6 +114,7 @@ struct RootView: View {
             // was chosen. An explicit choice is never changed.
             if picker.pick == nil, let plugged = ids.first(where: { !old.contains($0) }) { picker.select(plugged) }
         }
+        .panelLanguage(language)
         // The panel on screen hides the status bar (`display.orientation`'s full screen, DS-17).
         .statusBarHidden(PanelChrome.shared.statusBarHidden)
         .alert("Paired computers unavailable", isPresented: .constant(registry.loadError != nil)) {

@@ -99,10 +99,10 @@ public enum BatteryTone: Equatable, Sendable {
 public enum ChargeCareText {
     /// The line under the Battery care ring.
     public static func line(_ reading: BatteryReading, settings: ChargeSettings) -> String {
-        guard settings.enabled else { return "Battery care is off" }
+        guard settings.enabled else { return L("Battery care is off") }
         if reading.plugged {
-            return "Charges up to \(settings.max)%" + (reading.level >= settings.max ? " · power off soon" : "")
+            return L("Charges up to \(settings.max)%") + (reading.level >= settings.max ? " · " + L("power off soon") : "")
         }
-        return "Charges again at \(settings.min)%"
+        return L("Charges again at \(settings.min)%")
     }
 }

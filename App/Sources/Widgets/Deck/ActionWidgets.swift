@@ -23,19 +23,19 @@ struct ActionGroupDeckWidget: View {
         DeckCard(context: context, model: model, symbol: Self.symbol(type)) { snapshot in
             let items = DeckRules.actionItems(type: type, kinds: kinds, snapshot: snapshot, options: DeckOptions(context.options))
             if items.isEmpty {
-                DeckMessage(text: "Assign controls in the computer's Control Deck settings.", symbol: Self.symbol(type))
+                DeckMessage(text: L("Assign controls in the computer's Control Deck settings."), symbol: Self.symbol(type))
             } else {
                 DeckButtonGrid(items: items, minWidth: 104, height: 56) { item in
                     HStack(spacing: 4) {
                         Button {
                             Task {
                                 await model.perform(DeckRules.actionCommand(type: type, item: item), key: item.id,
-                                                    done: item.kind == "workflow" ? "\(item.name): accepted by GitHub" : nil)
+                                                    done: item.kind == "workflow" ? L("\(item.name): accepted by GitHub") : nil)
                             }
                         } label: {
                             VStack(spacing: 2) {
                                 Text(item.name).font(.callout.weight(.medium)).lineLimit(2)
-                                Text(item.state ?? "Ready").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                Text(item.state ?? L("Ready")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                             }
                         }
                         .buttonStyle(DeckButtonStyle(selected: ["Running", "Playing", "Active"].contains(item.state ?? "")))
@@ -50,7 +50,7 @@ struct ActionGroupDeckWidget: View {
                             .buttonStyle(DeckButtonStyle(tint: .red))
                             .frame(width: 40)
                             .disabled(model.isBusy(item.id + "/stop"))
-                            .accessibilityLabel("Stop \(item.name)")
+                            .accessibilityLabel(L("Stop \(item.name)"))
                         }
                     }
                 }
@@ -96,7 +96,7 @@ struct RadioDeckWidget: View {
         DeckCard(context: context, model: model, symbol: "radio") { snapshot in
             let items = DeckRules.actionItems(type: "radio", kinds: ["radio"], snapshot: snapshot, options: DeckOptions(context.options))
             if items.isEmpty {
-                DeckMessage(text: "Assign radio streams in the computer's Control Deck settings.", symbol: "radio")
+                DeckMessage(text: L("Assign radio streams in the computer's Control Deck settings."), symbol: "radio")
             } else {
                 if context.options["view"]?.stringValue == "carousel" {
                     ScrollView(.horizontal) {
@@ -147,7 +147,7 @@ struct RadioDeckWidget: View {
         .buttonStyle(.plain)
         .disabled(model.isBusy(item.id))
         .accessibilityLabel(item.name)
-        .accessibilityValue(playing ? "Playing" : "Stopped")
+        .accessibilityValue(playing ? L("Playing") : L("Stopped"))
         .task(id: key) {
             guard logos[key] == nil else { return }
             if let data = await model.client.radioLogo(id: item.id, rev: item.rev), let image = UIImage(data: data) {
@@ -167,7 +167,7 @@ struct MeetingTimerDeckWidget: View {
         let state = context.localStore.value(MeetingTimerState.self, for: storageKey) ?? MeetingTimerState()
         let limit = MeetingTimerState.limit(options: context.options)
         VStack(alignment: .leading, spacing: 6) {
-            DeckTitle(title: DeckOptions(context.options).title ?? "Meeting timer", symbol: "timer")
+            DeckTitle(title: DeckOptions(context.options).title ?? L("Meeting timer"), symbol: "timer")
             TimelineView(.periodic(from: .now, by: 1)) { timeline in
                 let elapsed = state.elapsed(at: timeline.date)
                 Text(MeetingTimerState.format(elapsed))
@@ -179,7 +179,7 @@ struct MeetingTimerDeckWidget: View {
                     .accessibilityIdentifier("deck-meeting-timer")
             }
             HStack(spacing: 6) {
-                Button(state.isRunning ? "Pause" : "Start") {
+                Button(state.isRunning ? L("Pause") : L("Start")) {
                     DeckHaptics.tap()
                     let current = context.localStore.value(MeetingTimerState.self, for: storageKey) ?? MeetingTimerState()
                     context.localStore.set(current.toggled(at: Date()), for: storageKey)

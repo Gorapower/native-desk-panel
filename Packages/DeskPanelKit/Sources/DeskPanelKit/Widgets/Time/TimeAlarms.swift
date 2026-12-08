@@ -59,8 +59,8 @@ public enum TimeAlarms {
                 guard var st = store.value(QuickTimer.self, for: storeKey), st.tick(at: now) else { continue }
                 store.set(st, for: storeKey)
                 let sound = TimerSound(options: o)
-                let label = o["label"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 } ?? "Timer"
-                alerts.append(TimeAlert(kind: .timer, key: key, title: "⏳ " + label, text: "Time is up", sound: sound.on,
+                let label = o["label"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 } ?? L("Timer")
+                alerts.append(TimeAlert(kind: .timer, key: key, title: "⏳ " + label, text: L("Time is up"), sound: sound.on,
                                         volume: sound.volume, vibration: [0, 300, 150, 300, 150, 600]))
             case "pomodoro":
                 let storeKey = TimeStoreKey.pomodoro(key)
@@ -87,7 +87,7 @@ public enum TimeAlarms {
                 let due = st.tick(settings: settings, now: now, calendar: calendar)
                 if st != stored { store.set(st, for: storeKey) }
                 if due {
-                    alerts.append(TimeAlert(kind: .water, key: key, title: "💧 Water intake", text: "Time to drink water",
+                    alerts.append(TimeAlert(kind: .water, key: key, title: "💧 " + L("Water intake"), text: L("Time to drink water"),
                                             sound: settings.sound, volume: 60, vibration: [0, 180, 110, 180]))
                 }
             default:

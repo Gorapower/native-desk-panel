@@ -229,7 +229,7 @@ public enum CodingAgent: String, Equatable, Sendable, CaseIterable {
         case .gentleShell: return "Gentle Shell"
         case .workbuddy: return "WorkBuddy"
         case .vibe: return "Mistral Vibe"
-        case .other: return "AI agent"
+        case .other: return L("AI agent")
         }
     }
 }

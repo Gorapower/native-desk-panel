@@ -36,8 +36,8 @@ struct NoteWidget: View {
                 .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Note: \(shown.value)")
-        .accessibilityHint(WidgetEdits.canEdit(widgetID: context.widget.id) ? "Opens the editor" : "")
+        .accessibilityLabel(L("Note: \(shown.value)"))
+        .accessibilityHint(WidgetEdits.canEdit(widgetID: context.widget.id) ? L("Opens the editor") : "")
         .accessibilityIdentifier("note-\(context.widget.id)")
         .sheet(isPresented: $editing) {
             NoteEditor(context: context, text: shown.value, version: shown.version) { saved in
@@ -78,7 +78,7 @@ private struct NoteEditor: View {
                         Text(message).font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("note-editor-message")
                     }
                     Spacer()
-                    Text("\(text.utf16.count)/\(WidgetEdits.noteMaxLength)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(verbatim: "\(text.utf16.count)/\(WidgetEdits.noteMaxLength)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
             .padding()
@@ -121,7 +121,7 @@ private struct NoteEditor: View {
                         saved(WidgetEditOverride(base: base, version: current.version, value: submitted))
                         dismiss()
                     } else {
-                        message = "Your earlier save reached the computer. Save again to keep this text."
+                        message = L("Your earlier save reached the computer. Save again to keep this text.")
                     }
                     return
                 }
@@ -132,21 +132,21 @@ private struct NoteEditor: View {
                    let options = current.options {
                     text = NoteOptions.text(options)
                     version = current.version
-                    message = "The note was changed on the computer. This is its text now; nothing was saved."
+                    message = L("The note was changed on the computer. This is its text now; nothing was saved.")
                 } else {
-                    message = "The note was changed on the computer. Nothing was saved."
+                    message = L("The note was changed on the computer. Nothing was saved.")
                 }
             case .gone:
                 context.connection.reloadConfigForEdit()
-                message = "This note is no longer on the computer."
+                message = L("This note is no longer on the computer.")
             case let .refused(reason):
                 message = reason
             }
         } catch WidgetEditError.unknownOutcome {
             unsure = submitted
-            message = "No answer from the computer. The note may have been saved."
+            message = L("No answer from the computer. The note may have been saved.")
         } catch {
-            message = "No address for this computer. Nothing was sent."
+            message = L("No address for this computer. Nothing was sent.")
         }
     }
 }
@@ -172,7 +172,7 @@ struct ChecklistWidget: View {
             let count = items.indices.filter { ticks.done.contains($0) }.count
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    TimeCardTitle(text: context.optionText("title") ?? "Today", trailing: "\(count) / \(items.count)")
+                    TimeCardTitle(text: context.optionText("title") ?? L("Today"), trailing: "\(count) / \(items.count)")
                     if WidgetEdits.canEdit(widgetID: context.widget.id) {
                         Button {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -271,7 +271,7 @@ private struct ChecklistEditor: View {
                                 .buttonStyle(.plain)
                                 .foregroundStyle(.red)
                                 .disabled(busy)
-                                .accessibilityLabel("Remove \(item)")
+                                .accessibilityLabel(L("Remove \(item)"))
                             }
                         }
                     }
@@ -292,7 +292,7 @@ private struct ChecklistEditor: View {
                     }
                 }
             }
-            .navigationTitle(context.optionText("title") ?? "Today")
+            .navigationTitle(context.optionText("title") ?? L("Today"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -336,7 +336,7 @@ private struct ChecklistEditor: View {
             case .conflict:
                 // the list changed elsewhere: show the computer's list (no write over it)
                 await reload()
-                message = "The list was changed on the computer. This is its list now."
+                message = L("The list was changed on the computer. This is its list now.")
             case .gone:
                 context.connection.reloadConfigForEdit()
                 dismiss()
@@ -348,9 +348,9 @@ private struct ChecklistEditor: View {
             // draft is cleared so a second Add of the same text is the user's own choice.
             if case let .add(sent) = op, newItem.trimmingCharacters(in: .whitespaces) == sent { newItem = "" }
             await reload()
-            message = "No answer from the computer. Showing its list as it is now."
+            message = L("No answer from the computer. Showing its list as it is now.")
         } catch {
-            message = "No address for this computer. Nothing was sent."
+            message = L("No address for this computer. Nothing was sent.")
         }
     }
 

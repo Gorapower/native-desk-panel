@@ -24,7 +24,7 @@ struct ConnectionSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Answering at", value: connection.activeAddress ?? "No answer yet")
+                    LabeledContent("Answering at", value: connection.activeAddress ?? L("No answer yet"))
                     LabeledContent("Port", value: String(credentials.port))
                 }
                 Section {
@@ -33,7 +33,7 @@ struct ConnectionSettingsView: View {
                     Text("From the pairing")
                 }
                 Section("Found on this network") {
-                    Text(credentials.foundHost ?? "None").monospaced()
+                    Text(credentials.foundHost ?? L("None")).monospaced()
                 }
                 Section {
                     TextField("192.168.1.20, desk.local", text: $text)
@@ -56,7 +56,7 @@ struct ConnectionSettingsView: View {
                         startSearch()
                     } label: {
                         HStack {
-                            Text(searching ? "Searching This Network…" : "Search This Network")
+                            Text(searching ? L("Searching This Network…") : L("Search This Network"))
                             if searching {
                                 Spacer()
                                 ProgressView()
@@ -94,12 +94,12 @@ struct ConnectionSettingsView: View {
         do {
             if let list = try registry.setManualHosts(text, for: connection.id) {
                 text = list.joined(separator: ", ")
-                message = list.isEmpty ? "Typed addresses cleared." : "Saved. Reconnecting…"
+                message = list.isEmpty ? L("Typed addresses cleared.") : L("Saved. Reconnecting…")
             } else {
-                message = "Enter up to 8 IPv4 addresses or host names, without https:// or a port."
+                message = L("Enter up to 8 IPv4 addresses or host names, without https:// or a port.")
             }
         } catch {
-            message = "The addresses could not be saved in the Keychain (\(error))."
+            message = L("The addresses could not be saved in the Keychain (\(error)).")
         }
     }
 
@@ -109,7 +109,7 @@ struct ConnectionSettingsView: View {
         searchTask = Task {
             let found = await registry.searchAddress(for: id, automatic: false)
             guard !Task.isCancelled else { return }
-            message = found.map { "Found at \($0). Reconnecting…" } ?? "Not found on this network."
+            message = found.map { L("Found at \($0). Reconnecting…") } ?? L("Not found on this network.")
         }
     }
 }

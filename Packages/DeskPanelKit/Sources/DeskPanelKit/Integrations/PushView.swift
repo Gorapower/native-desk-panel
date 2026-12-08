@@ -135,7 +135,7 @@ public enum PushFormat {
     public static func value(_ value: JSONValue?) -> String {
         switch value ?? .null {
         case .null: return "—"
-        case let .bool(b): return b ? "On" : "Off"
+        case let .bool(b): return b ? L("On") : L("Off")
         case let .number(n): return number(n)
         case let .string(s): return s.count > 200 ? String(s.prefix(200)) + "…" : s
         case let .array(list): return list.map { Self.value($0) }.joined(separator: ", ")
@@ -184,16 +184,16 @@ public enum PushFormat {
     }
 
     public static func ago(seconds: TimeInterval) -> String {
-        if seconds < 60 { return "just now" }
-        return duration(seconds) + " ago"
+        if seconds < 60 { return L("just now") }
+        return L("\(duration(seconds)) ago")
     }
 
     /// "45 s", "5 min", "3 h", "2 d".
     public static func duration(_ seconds: TimeInterval) -> String {
         let s = Swift.max(0, seconds)
-        if s < 60 { return "\(Int(s)) s" }
-        if s < 3600 { return "\(Int(s / 60)) min" }
-        if s < 86400 { return "\(Int(s / 3600)) h" }
-        return "\(Int(s / 86400)) d"
+        if s < 60 { return L("\(Int(s)) s") }
+        if s < 3600 { return L("\(Int(s / 60)) min") }
+        if s < 86400 { return L("\(Int(s / 3600)) h") }
+        return L("\(Int(s / 86400)) d")
     }
 }

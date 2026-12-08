@@ -97,7 +97,7 @@ public final class HostApprovals {
         }
         queue.finish(ticket, outcome, at: Date())
         persist(queue.answered) // a refused or unsent answer frees its card
-        result = Self.result(for: ticket, card: card, outcome: outcome, host: connection?.credentials.name ?? "the computer")
+        result = Self.result(for: ticket, card: card, outcome: outcome, host: connection?.credentials.name ?? L("the computer"))
         return tap
     }
 
@@ -146,22 +146,22 @@ public final class HostApprovals {
         switch outcome {
         case .accepted:
             switch ticket.decision {
-            case .allow: message = "Allowed \(tool)"
-            case .always: message = "Allowed \(tool) always"
-            case .deny: message = "Denied \(tool)"
-            case .skip: message = card.reply ? "Turn ended" : "The question is waiting at the computer"
+            case .allow: message = L("Allowed \(tool)")
+            case .always: message = L("Allowed \(tool) always")
+            case .deny: message = L("Denied \(tool)")
+            case .skip: message = card.reply ? L("Turn ended") : L("The question is waiting at the computer")
             case let .answer(value):
                 let label = card.options.first { $0.value == value }?.label ?? value
-                message = "Answered: \(label)"
+                message = L("Answered: \(label)")
             }
         case .refused:
-            message = "Not taken: the prompt was already answered or is no longer waiting"
+            message = L("Not taken: the prompt was already answered or is no longer waiting")
             isError = true
         case .notSent:
-            message = "Not sent: no address for \(host)"
+            message = L("Not sent: no address for \(host)")
             isError = true
         case .unknown:
-            message = "No reply from \(host). The answer is not sent again; if it did not arrive, the terminal asks."
+            message = L("No reply from \(host). The answer is not sent again; if it did not arrive, the terminal asks.")
             isError = true
         }
         return Result(cardID: ticket.id, decision: ticket.decision, outcome: outcome, message: message, isError: isError)

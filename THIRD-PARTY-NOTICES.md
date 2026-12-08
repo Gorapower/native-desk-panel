@@ -116,6 +116,10 @@ Adapted files:
   `W.guba`) and `agent/PhoneBox.Agent/Program.cs`, `FeedMonitor.cs`, `Stocks.cs`, `GubaFeed.cs` (their answers)
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Web/CustomHTML.swift` ← `widgets/pc.js` (`HTML_PRELUDE` (the page's
   `window.phonebox`), `HTML_KINDS`, `VALUE_GAP`, `httpUrl`, `webFrame`, `W.html`)
+- `App/Resources/Localizable.xcstrings` and `InfoPlist.xcstrings` (S18): translations of texts the PhoneBox panel has
+  too are taken from `android/app/src/main/assets/www/i18n.js` and `locale-*.js` (STRINGS, PANEL and CATALOG); the
+  language list and the `display.language` rules (`Kit/Localization/Localization.swift`) ← `www/i18n.js` (LANGUAGES)
+  and `agent/PhoneBox.Agent/Config.cs` (`DisplayConfig.Languages`)
 
 The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/`, `edits/`, `phone/` and `web/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 

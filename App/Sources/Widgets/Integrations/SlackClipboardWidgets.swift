@@ -39,7 +39,7 @@ struct SlackWidget: View {
                 case let .list(snapshot):
                     VStack(alignment: .leading, spacing: 4) {
                         if let error = snapshot.error {
-                            Text("Slack refresh failed; last update \(PushFormat.ago(ms: snapshot.updated, now: now) ?? "—"). \(error)")
+                            Text(L("Slack refresh failed; last update \(PushFormat.ago(ms: snapshot.updated, now: now) ?? "—"). \(error)"))
                                 .font(.caption2).foregroundStyle(.orange).lineLimit(3)
                         }
                         if snapshot.items.isEmpty {
@@ -88,9 +88,9 @@ struct SlackWidget: View {
         guard let answer else { return }
         if answer.retryIn > 0 {
             waitUntil = Date().addingTimeInterval(TimeInterval(min(answer.retryIn, 60)))
-            model.show("Slack was read moments ago; try again in \(answer.retryIn) s.")
+            model.show(L("Slack was read moments ago; try again in \(answer.retryIn) s."))
         } else if !answer.accepted {
-            model.show("The computer cannot read Slack now.", error: true)
+            model.show(L("The computer cannot read Slack now."), error: true)
         } else {
             // follow the list until the computer's attempt finished (30 s at most)
             for _ in 0..<15 {
@@ -140,7 +140,7 @@ struct ClipboardHistoryWidget: View {
     private var pastes: Bool { DeckOptions(context.options).bool("paste") == true }
 
     var body: some View {
-        IntegrationCard(title: DeckOptions(context.options).title ?? "Clipboard", symbol: "doc.on.clipboard",
+        IntegrationCard(title: DeckOptions(context.options).title ?? L("Clipboard"), symbol: "doc.on.clipboard",
                         feed: feed, model: model) { answer in
             if answer.recording, !answer.items.isEmpty {
                 Button("Clear") {
@@ -172,7 +172,7 @@ struct ClipboardHistoryWidget: View {
     private func row(_ item: ClipboardItem, now: Date) -> some View {
         Button {
             Task {
-                await model.perform("use-\(item.id)", done: pastes ? "Pasted" : "Copied on the computer") { client in
+                await model.perform("use-\(item.id)", done: pastes ? L("Pasted") : L("Copied on the computer")) { client in
                     try await client.action(ClipboardAnswer.usePath(item.id, widget: context.key))
                 }
             }
@@ -192,7 +192,7 @@ struct ClipboardHistoryWidget: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint(pastes ? "Pastes it on the computer" : "Copies it on the computer")
+        .accessibilityHint(pastes ? L("Pastes it on the computer") : L("Copies it on the computer"))
         .accessibilityIdentifier("clipboard-item-\(item.id)")
     }
 }

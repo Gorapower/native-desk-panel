@@ -54,7 +54,7 @@ struct PageButtonsWidget: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(index + 1) · \(page.title)")
+        .accessibilityLabel(Text(verbatim: "\(index + 1) · \(page.title)"))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("pagebutton-\(page.id)")
     }
