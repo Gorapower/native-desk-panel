@@ -35608,6 +35608,149 @@
         }
       }
     },
+    "Control off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التحكم متوقف"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovládání vypnuto"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuerung aus"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έλεγχος ανενεργός"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrôle désactivé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नियंत्रण बंद"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrol nonaktif"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo disattivato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作オフ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제어 꺼짐"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bediening uit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sterowanie wyłączone"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controle desligado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlo desligado"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control dezactivat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Управление выключено"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดการควบคุม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denetim kapalı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Керування вимкнено"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt điều khiển"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制已关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制已關閉"
+          }
+        }
+      }
+    },
     "Conversation" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -46186,6 +46329,578 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下載"
+          }
+        }
+      }
+    },
+    "Drag to move · Tap to click · Double-tap to drag · Bar or 2 fingers to scroll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب للتحريك · انقر للنقر · انقر مرتين للسحب · الشريط أو إصبعان للتمرير"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tažením přesunete · Klepnutím kliknete · Dvojitým klepnutím táhnete · Lišta nebo 2 prsty pro posouvání"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehen zum Bewegen · Tippen zum Klicken · Doppeltippen zum Ziehen · Leiste oder 2 Finger zum Scrollen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σύρετε για μετακίνηση · Πατήστε για κλικ · Διπλό πάτημα για σύρσιμο · Μπάρα ή 2 δάχτυλα για κύλιση"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para mover · Toca para hacer clic · Doble toque para arrastrar · Barra o 2 dedos para desplazar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glisser pour déplacer · Toucher pour cliquer · Double-appui pour faire glisser · Barre ou 2 doigts pour défiler"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हिलाने के लिए खींचें · क्लिक करने के लिए टैप करें · खींचने के लिए डबल-टैप करें · स्क्रॉल करने के लिए बार या 2 उंगलियां"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geser untuk memindahkan · Ketuk untuk mengklik · Ketuk dua kali untuk menyeret · Bilah atau 2 jari untuk menggulir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina per muovere · Tocca per cliccare · Doppio tocco per trascinare · Barra o 2 dita per scorrere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグで移動 · タップでクリック · ダブルタップでドラッグ · バーまたは2本指でスクロール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "드래그하여 이동 · 탭하여 클릭 · 두 번 탭하여 드래그 · 막대 또는 두 손가락으로 스크롤"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep om te bewegen · Tik om te klikken · Dubbeltik om te slepen · Balk of 2 vingers om te scrollen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeciągnij, aby przesunąć · Dotknij, aby kliknąć · Stuknij dwukrotnie, aby przeciągać · Pasek lub 2 palce, aby przewijać"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste para mover · Toque para clicar · Toque duplo para arrastar · Barra ou 2 dedos para rolar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste para mover · Toque para clicar · Duplo toque para arrastar · Barra ou 2 dedos para deslocar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glisează pentru a muta · Atinge pentru clic · Atinge de două ori pentru a trage · Bara sau 2 degete pentru derulare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ведите — курсор · Касание — щелчок · Двойное касание — перетаскивание · Полоса или 2 пальца — прокрутка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลากเพื่อย้าย · แตะเพื่อคลิก · แตะสองครั้งเพื่อลาก · แถบหรือ 2 นิ้วเพื่อเลื่อน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taşımak için sürükle · Tıklamak için dokun · Sürüklemek için çift dokun · Kaydırmak için çubuk ya da 2 parmak"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ведіть, щоб рухати · Торкніться для кліку · Подвійне торкання для перетягування · Смуга або 2 пальці для прокрутки"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo để di chuyển · Chạm để nhấp · Chạm hai lần để kéo · Thanh cuộn hoặc 2 ngón để cuộn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动以移动 · 轻点以单击 · 双击以拖拽 · 滚动条或双指滚动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖曳以移動 · 輕點以單擊 · 雙擊以拖曳 · 捲動列或雙指捲動"
+          }
+        }
+      }
+    },
+    "Drag to move · Tap to click · Double-tap to drag · Two fingers to scroll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب للتحريك · انقر للنقر · انقر مرتين للسحب · إصبعان للتمرير"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tažením přesunete · Klepnutím kliknete · Dvojitým klepnutím táhnete · Dva prsty pro posouvání"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehen zum Bewegen · Tippen zum Klicken · Doppeltippen zum Ziehen · Zwei Finger zum Scrollen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σύρετε για μετακίνηση · Πατήστε για κλικ · Διπλό πάτημα για σύρσιμο · Δύο δάχτυλα για κύλιση"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para mover · Toca para hacer clic · Doble toque para arrastrar · Dos dedos para desplazar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glisser pour déplacer · Toucher pour cliquer · Double-appui pour faire glisser · Deux doigts pour défiler"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हिलाने के लिए खींचें · क्लिक करने के लिए टैप करें · खींचने के लिए डबल-टैप करें · स्क्रॉल करने के लिए दो उंगलियां"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geser untuk memindahkan · Ketuk untuk mengklik · Ketuk dua kali untuk menyeret · Dua jari untuk menggulir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina per muovere · Tocca per cliccare · Doppio tocco per trascinare · Due dita per scorrere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグで移動 · タップでクリック · ダブルタップでドラッグ · 2本指でスクロール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "드래그하여 이동 · 탭하여 클릭 · 두 번 탭하여 드래그 · 두 손가락으로 스크롤"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep om te bewegen · Tik om te klikken · Dubbeltik om te slepen · Twee vingers om te scrollen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeciągnij, aby przesunąć · Dotknij, aby kliknąć · Stuknij dwukrotnie, aby przeciągać · Dwa palce, aby przewijać"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste para mover · Toque para clicar · Toque duplo para arrastar · Dois dedos para rolar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste para mover · Toque para clicar · Duplo toque para arrastar · Dois dedos para deslocar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glisează pentru a muta · Atinge pentru clic · Atinge de două ori pentru a trage · Două degete pentru derulare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ведите — курсор · Касание — щелчок · Двойное касание — перетаскивание · 2 пальца — прокрутка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลากเพื่อย้าย · แตะเพื่อคลิก · แตะสองครั้งเพื่อลาก · สองนิ้วเพื่อเลื่อน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taşımak için sürükle · Tıklamak için dokun · Sürüklemek için çift dokun · Kaydırmak için iki parmak"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ведіть, щоб рухати · Торкніться для кліку · Подвійне торкання для перетягування · Два пальці для прокрутки"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo để di chuyển · Chạm để nhấp · Chạm hai lần để kéo · Hai ngón để cuộn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动以移动 · 轻点以单击 · 双击以拖拽 · 双指滚动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖曳以移動 · 輕點以單擊 · 雙擊以拖曳 · 雙指捲動"
+          }
+        }
+      }
+    },
+    "Drag to move · Tap to click · Hold to drag · Bar or 2 fingers to scroll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب للتحريك · انقر للنقر · اضغط مطولًا للسحب · الشريط أو إصبعان للتمرير"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tažením posunete · Klepnutím kliknete · Podržením přetáhnete · Lišta nebo 2 prsty pro posouvání"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehen zum Bewegen · Tippen zum Klicken · Halten zum Ziehen · Leiste oder 2 Finger zum Scrollen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σύρετε για μετακίνηση · Πατήστε για κλικ · Κρατήστε για σύρσιμο · Μπάρα ή 2 δάχτυλα για κύλιση"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para mover · Toca para hacer clic · Mantén para arrastrar · Barra o 2 dedos para desplazar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glisser pour déplacer · Toucher pour cliquer · Maintenir pour faire glisser · Barre ou 2 doigts pour défiler"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खिसकाने के लिए खींचें · क्लिक के लिए टैप करें · खींचने के लिए दबाए रखें · स्क्रॉल के लिए बार या 2 उंगलियाँ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seret untuk memindah · Ketuk untuk klik · Tahan untuk menyeret · Bilah atau 2 jari untuk menggulir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina per muovere · Tocca per cliccare · Tieni premuto per trascinare · Barra o 2 dita per scorrere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグで移動 · タップでクリック · 長押しでドラッグ · バーまたは2本指でスクロール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "드래그하여 이동 · 탭하여 클릭 · 길게 눌러 드래그 · 막대 또는 두 손가락으로 스크롤"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep om te bewegen · Tik om te klikken · Houd vast om te slepen · Balk of 2 vingers om te scrollen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeciągnij, aby przesunąć · Dotknij, aby kliknąć · Przytrzymaj, aby przeciągać · Pasek lub 2 palce, aby przewijać"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste para mover · Toque para clicar · Segure para arrastar · Barra ou 2 dedos para rolar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste para mover · Toque para clicar · Mantenha para arrastar · Barra ou 2 dedos para deslocar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glisează pentru a muta · Atinge pentru clic · Ține apăsat pentru a trage · Bara sau 2 degete pentru derulare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ведите — курсор · Касание — щелчок · Удержание — перетаскивание · Полоса или 2 пальца — прокрутка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลากเพื่อย้าย · แตะเพื่อคลิก · กดค้างเพื่อลาก · แถบหรือ 2 นิ้วเพื่อเลื่อน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taşımak için sürükle · Tıklamak için dokun · Sürüklemek için basılı tut · Kaydırmak için çubuk ya da 2 parmak"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ведіть, щоб рухати · Торкніться для клацання · Утримуйте, щоб перетягувати · Смуга або 2 пальці для прокручування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo để di chuyển · Chạm để nhấp · Giữ để kéo · Thanh cuộn hoặc 2 ngón để cuộn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动以移动 · 轻点以单击 · 按住以拖拽 · 滚动条或双指滚动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖曳以移動 · 輕觸以點按 · 按住以拖曳 · 捲軸或雙指捲動"
+          }
+        }
+      }
+    },
+    "Drag to move · Tap to click · Hold to drag · Two fingers to scroll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب للتحريك · انقر للنقر · اضغط مطولًا للسحب · إصبعان للتمرير"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tažením posunete · Klepnutím kliknete · Podržením přetáhnete · Dva prsty pro posouvání"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehen zum Bewegen · Tippen zum Klicken · Halten zum Ziehen · Zwei Finger zum Scrollen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σύρετε για μετακίνηση · Πατήστε για κλικ · Κρατήστε για σύρσιμο · Δύο δάχτυλα για κύλιση"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra para mover · Toca para hacer clic · Mantén para arrastrar · Dos dedos para desplazar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glisser pour déplacer · Toucher pour cliquer · Maintenir pour faire glisser · Deux doigts pour défiler"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खिसकाने के लिए खींचें · क्लिक के लिए टैप करें · खींचने के लिए दबाए रखें · स्क्रॉल के लिए दो उंगलियाँ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seret untuk memindah · Ketuk untuk klik · Tahan untuk menyeret · Dua jari untuk menggulir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina per muovere · Tocca per cliccare · Tieni premuto per trascinare · Due dita per scorrere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグで移動 · タップでクリック · 長押しでドラッグ · 2本指でスクロール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "드래그하여 이동 · 탭하여 클릭 · 길게 눌러 드래그 · 두 손가락으로 스크롤"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep om te bewegen · Tik om te klikken · Houd vast om te slepen · Twee vingers om te scrollen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeciągnij, aby przesunąć · Dotknij, aby kliknąć · Przytrzymaj, aby przeciągać · Dwa palce, aby przewijać"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste para mover · Toque para clicar · Segure para arrastar · Dois dedos para rolar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste para mover · Toque para clicar · Mantenha para arrastar · Dois dedos para deslocar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glisează pentru a muta · Atinge pentru clic · Ține apăsat pentru a trage · Două degete pentru derulare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ведите — курсор · Касание — щелчок · Удержание — перетаскивание · 2 пальца — прокрутка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลากเพื่อย้าย · แตะเพื่อคลิก · กดค้างเพื่อลาก · สองนิ้วเพื่อเลื่อน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taşımak için sürükle · Tıklamak için dokun · Sürüklemek için basılı tut · Kaydırmak için iki parmak"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ведіть, щоб рухати · Торкніться для клацання · Утримуйте, щоб перетягувати · Два пальці для прокручування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo để di chuyển · Chạm để nhấp · Giữ để kéo · Hai ngón để cuộn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动以移动 · 轻点以单击 · 按住以拖拽 · 双指滚动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖曳以移動 · 輕觸以點按 · 按住以拖曳 · 雙指捲動"
           }
         }
       }
@@ -73789,6 +74504,149 @@
         }
       }
     },
+    "Live" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مباشر"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Živě"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ζωντανά"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En vivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En direct"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लाइव"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langsung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na żywo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao vivo"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em direto"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В реальном времени"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наживо"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trực tiếp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時"
+          }
+        }
+      }
+    },
     "Live stream" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -100669,6 +101527,149 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電腦上不允許：此小工具不能傳送此動作。"
+          }
+        }
+      }
+    },
+    "Not answering" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يستجيب"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neodpovídá"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwortet nicht"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν αποκρίνεται"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No responde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne répond pas"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जवाब नहीं दे रहा"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak menjawab"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non risponde"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "応答なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "응답 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reageert niet"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie odpowiada"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem resposta"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem resposta"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu răspunde"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не отвечает"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ตอบสนอง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıt vermiyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не відповідає"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không phản hồi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无响应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有回應"
           }
         }
       }
@@ -139136,6 +140137,149 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "傳送到電腦"
+          }
+        }
+      }
+    },
+    "Sending by request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إرسال عبر الطلبات"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odesílání požadavky"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden per Anfrage"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αποστολή με αιτήματα"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envío por solicitudes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoi par requêtes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुरोध से भेजा जा रहा है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengirim lewat permintaan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invio tramite richieste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエストで送信中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청으로 보내는 중"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzenden per verzoek"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysyłanie żądaniami"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviando por requisição"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A enviar por pedido"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trimitere prin cereri"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка запросами"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังส่งทีละคำขอ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstekle gönderiliyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилання запитами"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang gửi theo yêu cầu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按请求发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以請求傳送"
           }
         }
       }
@@ -178461,6 +179605,292 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在電腦上為 Discord 小工具開啟「控制」以開始分享。"
+          }
+        }
+      }
+    },
+    "Turn on control for this trackpad in the computer's widget settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شغّل التحكم في لوحة اللمس هذه من إعدادات الأداة على الكمبيوتر"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapněte ovládání tohoto touchpadu v nastavení widgetu na počítači"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schalte die Steuerung für dieses Trackpad in den Widget-Einstellungen am Computer ein"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ενεργοποιήστε τον έλεγχο για αυτό το trackpad στις ρυθμίσεις του widget στον υπολογιστή"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa el control de este trackpad en los ajustes del widget en el ordenador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez le contrôle de ce trackpad dans les réglages du widget sur l’ordinateur"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कंप्यूटर पर विजेट सेटिंग में इस ट्रैकपैड का नियंत्रण चालू करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan kontrol untuk trackpad ini di pengaturan widget di komputer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva il controllo per questo trackpad nelle impostazioni del widget sul computer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンピュータのウィジェット設定で、このトラックパッドの操作をオンにしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴퓨터의 위젯 설정에서 이 트랙패드의 제어를 켜세요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet de bediening voor dit trackpad aan in de widgetinstellingen op de computer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włącz sterowanie tym gładzikiem w ustawieniach widżetu na komputerze"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative o controle deste trackpad nas opções do widget no computador"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative o controlo deste trackpad nas definições do widget no computador"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activează controlul pentru acest trackpad în setările widgetului de pe computer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите управление этим трекпадом в настройках виджета на компьютере"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดการควบคุมแทร็กแพดนี้ในการตั้งค่าวิดเจ็ตบนคอมพิวเตอร์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu izleme dörtgeni için denetimi bilgisayardaki bileşen ayarlarından açın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкніть керування цим трекпадом у налаштуваннях віджета на комп’ютері"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật điều khiển cho trackpad này trong cài đặt widget trên máy tính"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在电脑上的小组件设置中为此触控板开启控制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在電腦上的小工具設定中為此觸控板開啟控制"
+          }
+        }
+      }
+    },
+    "Turn on control: the computer refused this trackpad. Allow mouse control for it in the computer's widget settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رفض الكمبيوتر لوحة اللمس هذه. اسمح بالتحكم في الماوس لها من إعدادات الأداة على الكمبيوتر."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počítač tento touchpad odmítl. Povolte pro něj ovládání myši v nastavení widgetu na počítači."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Computer hat dieses Trackpad abgelehnt. Erlaube die Maussteuerung dafür in den Widget-Einstellungen am Computer."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο υπολογιστής απέρριψε αυτό το trackpad. Επιτρέψτε τον έλεγχο ποντικιού για αυτό στις ρυθμίσεις του widget στον υπολογιστή."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ordenador rechazó este trackpad. Permite el control del ratón para él en los ajustes del widget en el ordenador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ordinateur a refusé ce trackpad. Autorisez le contrôle de la souris pour lui dans les réglages du widget sur l’ordinateur."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कंप्यूटर ने यह ट्रैकपैड अस्वीकार कर दिया। कंप्यूटर पर विजेट सेटिंग में इसके लिए माउस नियंत्रण की अनुमति दें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer menolak trackpad ini. Izinkan kontrol mouse untuknya di pengaturan widget di komputer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il computer ha rifiutato questo trackpad. Consenti il controllo del mouse per esso nelle impostazioni del widget sul computer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンピュータがこのトラックパッドを拒否しました。コンピュータのウィジェット設定で、このトラックパッドのマウス操作を許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴퓨터가 이 트랙패드를 거부했습니다. 컴퓨터의 위젯 설정에서 이 트랙패드의 마우스 제어를 허용하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De computer heeft dit trackpad geweigerd. Sta muisbediening ervoor toe in de widgetinstellingen op de computer."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer odrzucił ten gładzik. Zezwól na sterowanie myszą dla niego w ustawieniach widżetu na komputerze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador recusou este trackpad. Permita o controle do mouse para ele nas opções do widget no computador."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O computador recusou este trackpad. Permita o controlo do rato para ele nas definições do widget no computador."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computerul a refuzat acest trackpad. Permite controlul mouse-ului pentru el în setările widgetului de pe computer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Компьютер отклонил этот трекпад. Разрешите для него управление мышью в настройках виджета на компьютере."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอมพิวเตอร์ปฏิเสธแทร็กแพดนี้ อนุญาตการควบคุมเมาส์สำหรับแทร็กแพดนี้ในการตั้งค่าวิดเจ็ตบนคอมพิวเตอร์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilgisayar bu izleme dörtgenini reddetti. Bilgisayardaki bileşen ayarlarından bunun için fare denetimine izin verin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Комп’ютер відхилив цей трекпад. Дозвольте для нього керування мишею в налаштуваннях віджета на комп’ютері."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy tính đã từ chối trackpad này. Cho phép điều khiển chuột cho nó trong cài đặt widget trên máy tính."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电脑拒绝了此触控板。请在电脑上的小组件设置中允许它控制鼠标。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電腦拒絕了此觸控板。請在電腦上的小工具設定中允許它控制滑鼠。"
           }
         }
       }

@@ -1,0 +1,335 @@
+{
+ "allowed": true,
+ "openSockets": 1,
+ "socketsOpened": 1,
+ "socketEnds": [],
+ "frames": [
+  {
+   "n": 167,
+   "via": "ws",
+   "at": 1796755419.004,
+   "payload": {
+    "type": "move",
+    "dx": 36,
+    "dy": 48
+   }
+  },
+  {
+   "n": 168,
+   "via": "ws",
+   "at": 1796755419.02,
+   "payload": {
+    "type": "move",
+    "dx": 14,
+    "dy": 19
+   }
+  },
+  {
+   "n": 169,
+   "via": "ws",
+   "at": 1796755419.036,
+   "payload": {
+    "type": "move",
+    "dx": 15,
+    "dy": 19
+   }
+  },
+  {
+   "n": 170,
+   "via": "ws",
+   "at": 1796755419.054,
+   "payload": {
+    "type": "move",
+    "dx": 14,
+    "dy": 19
+   }
+  },
+  {
+   "n": 171,
+   "via": "ws",
+   "at": 1796755419.07,
+   "payload": {
+    "type": "move",
+    "dx": 16,
+    "dy": 22
+   }
+  },
+  {
+   "n": 172,
+   "via": "ws",
+   "at": 1796755419.086,
+   "payload": {
+    "type": "move",
+    "dx": 16,
+    "dy": 21
+   }
+  },
+  {
+   "n": 173,
+   "via": "ws",
+   "at": 1796755419.104,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 22
+   }
+  },
+  {
+   "n": 174,
+   "via": "ws",
+   "at": 1796755419.12,
+   "payload": {
+    "type": "move",
+    "dx": 16,
+    "dy": 21
+   }
+  },
+  {
+   "n": 175,
+   "via": "ws",
+   "at": 1796755419.136,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 24
+   }
+  },
+  {
+   "n": 176,
+   "via": "ws",
+   "at": 1796755419.154,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 22
+   }
+  },
+  {
+   "n": 177,
+   "via": "ws",
+   "at": 1796755419.187,
+   "payload": {
+    "type": "move",
+    "dx": 35,
+    "dy": 46
+   }
+  },
+  {
+   "n": 178,
+   "via": "ws",
+   "at": 1796755419.205,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 23
+   }
+  },
+  {
+   "n": 179,
+   "via": "ws",
+   "at": 1796755419.222,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 23
+   }
+  },
+  {
+   "n": 180,
+   "via": "ws",
+   "at": 1796755419.236,
+   "payload": {
+    "type": "move",
+    "dx": 19,
+    "dy": 24
+   }
+  },
+  {
+   "n": 181,
+   "via": "ws",
+   "at": 1796755419.255,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 23
+   }
+  },
+  {
+   "n": 182,
+   "via": "ws",
+   "at": 1796755419.271,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 23
+   }
+  },
+  {
+   "n": 183,
+   "via": "ws",
+   "at": 1796755419.286,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 23
+   }
+  },
+  {
+   "n": 184,
+   "via": "ws",
+   "at": 1796755419.304,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 23
+   }
+  },
+  {
+   "n": 185,
+   "via": "ws",
+   "at": 1796755419.322,
+   "payload": {
+    "type": "move",
+    "dx": 18,
+    "dy": 23
+   }
+  },
+  {
+   "n": 186,
+   "via": "ws",
+   "at": 1796755419.355,
+   "payload": {
+    "type": "move",
+    "dx": 33,
+    "dy": 46
+   }
+  },
+  {
+   "n": 187,
+   "via": "ws",
+   "at": 1796755419.37,
+   "payload": {
+    "type": "move",
+    "dx": 17,
+    "dy": 21
+   }
+  },
+  {
+   "n": 188,
+   "via": "ws",
+   "at": 1796755419.388,
+   "payload": {
+    "type": "move",
+    "dx": 16,
+    "dy": 22
+   }
+  },
+  {
+   "n": 189,
+   "via": "ws",
+   "at": 1796755419.405,
+   "payload": {
+    "type": "move",
+    "dx": 16,
+    "dy": 21
+   }
+  },
+  {
+   "n": 190,
+   "via": "ws",
+   "at": 1796755419.42,
+   "payload": {
+    "type": "move",
+    "dx": 15,
+    "dy": 21
+   }
+  },
+  {
+   "n": 191,
+   "via": "ws",
+   "at": 1796755419.438,
+   "payload": {
+    "type": "move",
+    "dx": 15,
+    "dy": 20
+   }
+  },
+  {
+   "n": 192,
+   "via": "ws",
+   "at": 1796755419.454,
+   "payload": {
+    "type": "move",
+    "dx": 14,
+    "dy": 18
+   }
+  },
+  {
+   "n": 193,
+   "via": "ws",
+   "at": 1796755419.47,
+   "payload": {
+    "type": "move",
+    "dx": 14,
+    "dy": 19
+   }
+  },
+  {
+   "n": 194,
+   "via": "ws",
+   "at": 1796755419.486,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 17
+   }
+  },
+  {
+   "n": 195,
+   "via": "ws",
+   "at": 1796755419.504,
+   "payload": {
+    "type": "move",
+    "dx": 12,
+    "dy": 16
+   }
+  },
+  {
+   "n": 196,
+   "via": "ws",
+   "at": 1796755419.52,
+   "payload": {
+    "type": "move",
+    "dx": 11,
+    "dy": 15
+   }
+  },
+  {
+   "n": 197,
+   "via": "ws",
+   "at": 1796755419.554,
+   "payload": {
+    "type": "move",
+    "dx": 9,
+    "dy": 12
+   }
+  },
+  {
+   "n": 198,
+   "via": "ws",
+   "at": 1796755420.754,
+   "payload": {
+    "type": "click"
+   }
+  }
+ ],
+ "_what": "iPhone 17e (iOS 27.2), Simulator, paired with the fake agent Studio PC: one-finger pan of (150, 200) points over 600 ms, then a tap. Recorded by Tools/fake-agent/trackpad.py (nothing moved a pointer).",
+ "totals": {
+  "moveDx": 537,
+  "moveDy": 716,
+  "types": [
+   "click",
+   "move"
+  ]
+ }
+}

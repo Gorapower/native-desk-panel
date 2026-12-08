@@ -8,6 +8,6 @@ import SwiftUI
 
 extension WidgetRegistryGroup {
     static let trackpadWidgets = WidgetRegistryGroup(slice: .s7, entries: [
-        // WidgetRegistration("type") { context in MyWidgetView(context: context) },
+        WidgetRegistration("trackpad") { context in TrackpadWidget(context: context) },
     ])
 }

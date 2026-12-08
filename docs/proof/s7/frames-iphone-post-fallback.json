@@ -1,0 +1,227 @@
+{
+ "allowed": true,
+ "openSockets": 0,
+ "socketsOpened": 1,
+ "socketEnds": [],
+ "frames": [
+  {
+   "n": 1,
+   "via": "post",
+   "at": 1796755456.989,
+   "payload": {
+    "type": "move",
+    "dx": 30,
+    "dy": 23
+   }
+  },
+  {
+   "n": 2,
+   "via": "post",
+   "at": 1796755457.007,
+   "payload": {
+    "type": "move",
+    "dx": 11,
+    "dy": 9
+   }
+  },
+  {
+   "n": 3,
+   "via": "post",
+   "at": 1796755457.021,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 8
+   }
+  },
+  {
+   "n": 4,
+   "via": "post",
+   "at": 1796755457.039,
+   "payload": {
+    "type": "move",
+    "dx": 12,
+    "dy": 10
+   }
+  },
+  {
+   "n": 5,
+   "via": "post",
+   "at": 1796755457.055,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 10
+   }
+  },
+  {
+   "n": 6,
+   "via": "post",
+   "at": 1796755457.073,
+   "payload": {
+    "type": "move",
+    "dx": 14,
+    "dy": 10
+   }
+  },
+  {
+   "n": 7,
+   "via": "post",
+   "at": 1796755457.089,
+   "payload": {
+    "type": "move",
+    "dx": 14,
+    "dy": 9
+   }
+  },
+  {
+   "n": 8,
+   "via": "post",
+   "at": 1796755457.105,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 11
+   }
+  },
+  {
+   "n": 9,
+   "via": "post",
+   "at": 1796755457.121,
+   "payload": {
+    "type": "move",
+    "dx": 14,
+    "dy": 11
+   }
+  },
+  {
+   "n": 10,
+   "via": "post",
+   "at": 1796755457.139,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 9
+   }
+  },
+  {
+   "n": 11,
+   "via": "post",
+   "at": 1796755457.155,
+   "payload": {
+    "type": "move",
+    "dx": 14,
+    "dy": 11
+   }
+  },
+  {
+   "n": 12,
+   "via": "post",
+   "at": 1796755457.171,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 10
+   }
+  },
+  {
+   "n": 13,
+   "via": "post",
+   "at": 1796755457.187,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 10
+   }
+  },
+  {
+   "n": 14,
+   "via": "post",
+   "at": 1796755457.205,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 10
+   }
+  },
+  {
+   "n": 15,
+   "via": "post",
+   "at": 1796755457.223,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 9
+   }
+  },
+  {
+   "n": 16,
+   "via": "post",
+   "at": 1796755457.239,
+   "payload": {
+    "type": "move",
+    "dx": 12,
+    "dy": 10
+   }
+  },
+  {
+   "n": 17,
+   "via": "post",
+   "at": 1796755457.255,
+   "payload": {
+    "type": "move",
+    "dx": 13,
+    "dy": 8
+   }
+  },
+  {
+   "n": 18,
+   "via": "post",
+   "at": 1796755457.279,
+   "payload": {
+    "type": "move",
+    "dx": 11,
+    "dy": 9
+   }
+  },
+  {
+   "n": 19,
+   "via": "post",
+   "at": 1796755457.287,
+   "payload": {
+    "type": "move",
+    "dx": 11,
+    "dy": 7
+   }
+  },
+  {
+   "n": 20,
+   "via": "post",
+   "at": 1796755457.306,
+   "payload": {
+    "type": "move",
+    "dx": 9,
+    "dy": 9
+   }
+  },
+  {
+   "n": 21,
+   "via": "post",
+   "at": 1796755457.323,
+   "payload": {
+    "type": "move",
+    "dx": 8,
+    "dy": 6
+   }
+  },
+  {
+   "n": 22,
+   "via": "post",
+   "at": 1796755458.039,
+   "payload": {
+    "type": "click"
+   }
+  }
+ ],
+ "_what": "iPhone 17e (iOS 27.2), Simulator: after /trackpad/socket/off (sockets closed, upgrades answered 503), a one-finger pan of (80, 60) points and a tap. Every message arrived as POST /api/trackpad with a JSON body; the pad showed \"Sending by request\"."
+}

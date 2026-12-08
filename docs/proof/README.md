@@ -1,3 +1,5 @@
+S7 trackpad: see [s7/README.md](s7/README.md) (stock agent 0.10.19 refused the WebSocket upgrade and the POST with 403 while the trackpad's control was off; frames from a drag and a tap on both simulators recorded by the fake agent over the WebSocket, the POST fallback and the 403 state; a real pointer is pending real-host validation).
+
 S18 localization: see [s18/README.md](s18/README.md) (24 languages from one string catalog, key and placeholder test, pseudo-language and Arabic RTL screenshots on both simulators, a computer's own `display.language`).
 S11 web data and Custom HTML: see [s11/README.md](s11/README.md) (recorded service answers, stock agent 0.10.19 feeds, stocks and forum answers, bridge allow-list and host tests, all 13 widgets on both simulators).
 

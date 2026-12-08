@@ -120,8 +120,11 @@ Adapted files:
   too are taken from `android/app/src/main/assets/www/i18n.js` and `locale-*.js` (STRINGS, PANEL and CATALOG); the
   language list and the `display.language` rules (`Kit/Localization/Localization.swift`) ← `www/i18n.js` (LANGUAGES)
   and `agent/PhoneBox.Agent/Config.cs` (`DisplayConfig.Languages`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Trackpad/TrackpadEngine.swift` ← `android/app/src/main/assets/www/widgets/controls.js`
+  (`W.trackpad`: pointer gain curve, tap, hold and double-tap drag, two-finger scroll with axis lock and coasting, scroll
+  bar, multi-finger swipe, spread and pinch, haptic kinds)
 
-The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/`, `edits/`, `phone/` and `web/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
+The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/`, `edits/`, `phone/`, `web/` and `trackpad/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 
 ```
 MIT License
