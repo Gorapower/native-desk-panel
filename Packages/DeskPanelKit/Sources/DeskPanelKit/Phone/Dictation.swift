@@ -180,6 +180,8 @@ public final class DictationModel {
     @ObservationIgnored private let recognizer: (any SpeechRecognizing)?
     @ObservationIgnored private var session = 0
     @ObservationIgnored private var visible = true
+    /// Counts option changes: an answer to a request sent under older options does not overwrite the new note.
+    @ObservationIgnored private var revision = 0
     /// Requests go out one after another, so a Backspace tapped right after Send reaches the agent after the text.
     @ObservationIgnored private var queue: Task<Bool, Never>?
     /// The send of the last recognized text (tests wait for it).
@@ -205,6 +207,7 @@ public final class DictationModel {
     public func update(options: DictationOptions) {
         guard options != self.options else { return }
         closeMicrophone()
+        revision += 1
         self.options = options
         held = []
         note = Self.startNote(options, hasRecognizer: recognizer != nil)
@@ -284,8 +287,9 @@ public final class DictationModel {
     public func send(_ text: String) async -> Bool {
         guard options.control else { note = .controlOff; return false }
         guard let path = DictationRequest.text(widget: widget, text) else { note = .tooLong; return false }
+        let sentUnder = revision
         let ok = await post(path)
-        if ok { note = .sent }
+        if ok, sentUnder == revision { note = .sent }
         return ok
     }
 
@@ -308,7 +312,8 @@ public final class DictationModel {
         guard options.control else { note = .controlOff; return }
         let path = DictationRequest.key(widget: widget, key, modifiers: held)
         held = []
-        if await post(path) { note = nil }
+        let sentUnder = revision
+        if await post(path), sentUnder == revision { note = nil }
     }
 
     private func post(_ path: String) async -> Bool {
@@ -324,15 +329,18 @@ public final class DictationModel {
 
     private func request(_ path: String) async -> Bool {
         guard let host else { return false }
+        let sentUnder = revision
+        let failure: Note
         do {
             let (status, body) = try await host.sendCommandAnswer(path, timeout: DictationRequest.timeout)
             if status == 200 { return true }
-            note = .refused(ServiceAnswer.reason(body) ?? "The computer refused it (HTTP \(status))")
+            failure = .refused(ServiceAnswer.reason(body) ?? "The computer refused it (HTTP \(status))")
         } catch HostCommandError.noAddress {
-            note = .refused("No address for this computer")
+            failure = .refused("No address for this computer")
         } catch {
-            note = .refused("No answer from the computer. The text may still have been typed.")
+            failure = .refused("No answer from the computer. The text may still have been typed.")
         }
+        if sentUnder == revision { note = failure }
         return false
     }
 }

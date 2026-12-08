@@ -4,7 +4,7 @@ Dictation, the battery report and battery care, the battery reminder, haptics an
 
 ## Unit tests (`Packages/DeskPanelKit/Tests/DeskPanelKitTests/PhoneTests.swift`)
 
-`swift test` on macOS: 571 tests, 4 skipped (the stock-agent tests), 0 failures; the same suite passes on the iPhone 17
+`swift test` on macOS: 572 tests, 4 skipped (the stock-agent tests), 0 failures; the same suite passes on the iPhone 17
 simulator (`sim-test`), and the app-hosted tests pass (`app-test`, the widget registry contract).
 
 - **Wake-on-LAN**: the 102-byte packet; the three MAC forms and the refused ones; reported lists cleaned, deduplicated,

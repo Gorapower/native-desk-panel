@@ -675,6 +675,18 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(model.note, .controlOff)
     }
 
+    func testAnAnswerUnderOldOptionsKeepsTheNewNote() async {
+        let sender = RecordingSender()
+        sender.delay = 50_000_000
+        let model = DictationModel(options: DictationOptions(control: true, keys: true), widget: "p/w", host: sender,
+                                   recognizer: nil)
+        async let typed: Bool = model.sendField("draft")
+        await waitUntil("sending") { model.sending }
+        model.update(options: DictationOptions(control: false, keys: true)) // typing switched off meanwhile
+        _ = await typed
+        XCTAssertEqual(model.note, .controlOff)
+    }
+
     func testKeysGoOutInOrderWithModifiersReleased() async {
         let sender = RecordingSender()
         sender.delay = 50_000_000
