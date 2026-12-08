@@ -27,7 +27,7 @@ The app speaks the stock agent's Wi-Fi protocol:
 
 | Agent version | How it was checked |
 | --- | --- |
-| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent (`state/`, `sse/`: live stream with events, config change, restart and `?ev=0` replay); live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused, `/api/stream` over the pinned session, config matching `cfgVersion`, a notification delivered live) |
+| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent (`stock-0.10.19/state/`, `sse/`: live stream with events, config change, restart and `?ev=0` replay); live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused, `/api/stream` over the pinned session, config matching `cfgVersion`, a notification delivered live) |
 | 0.10.13 | Research reference for the protocol; not run |
 
 To pair, turn on **Wi-Fi & Tailscale** in the agent's settings and choose **Pair a phone over Wi-Fi**, then scan

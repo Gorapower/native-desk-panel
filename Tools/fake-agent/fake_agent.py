@@ -8,7 +8,8 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
   GET  /api/state        Authorization: Bearer <token>, no Origin -> live state built from the fixture (403 otherwise);
                          ?ev=<seq> adds the events after <seq> (at most a minute old)
   GET  /api/stream       server-sent events: `state` every whole second, `event` at once, `work` when it changes
-  GET  /api/config, /api/push, /api/work, /api/approvals, /api/quotas   recorded stock answers (Fixtures/state)
+  GET  /api/<name>       any other read: the recorded stock answer Fixtures/stock-0.10.19/state/<name>.json
+                         (config, push, work, approvals, quotas…; add a fixture file to serve a new route)
 
 TLS uses a self-signed certificate kept in --state-dir, so its SHA-256 pin stays the same across restarts.
 On start it prints a pairing link (the stock https form and this app's nativedeskpanel:// form) and writes it to
@@ -93,11 +94,14 @@ class Agent:
         with open(os.path.join(FIXTURES, "stock-0.10.19", "state-200.json")) as f:
             self.template = json.load(f)
         self.resources = {}
-        for name in ("config", "push", "work", "approvals", "quotas"):
-            with open(os.path.join(FIXTURES, "state", f"stock-0.10.19-{name}.json")) as f:
-                self.resources[name] = json.load(f)
+        state_dir = os.path.join(FIXTURES, "stock-0.10.19", "state")
+        for file in sorted(os.listdir(state_dir)):
+            name, ext = os.path.splitext(file)
+            if ext == ".json" and not name.startswith("state"):
+                with open(os.path.join(state_dir, file)) as f:
+                    self.resources[name] = json.load(f)
         self.cfg_version = str(int(time.time() * 1000))
-        self.push_version = self.resources["push"]["version"]
+        self.push_version = self.resources.get("push", {}).get("version", 1)
         self.events = []          # [{seq, kind, data, at}], the last 50
         self.ev_seq = 0
         self.streams_on = True

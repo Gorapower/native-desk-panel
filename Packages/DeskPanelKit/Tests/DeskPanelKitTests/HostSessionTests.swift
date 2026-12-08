@@ -24,9 +24,9 @@ final class HostSessionTests: XCTestCase {
         let session = HostSession(hostID: HostID(Fixture.stockFingerprint))
         // The values the phone held before the stream: the version the first state reports.
         session.apply(.push, body: Data(#"{"version":1796712138766,"items":{}}"#.utf8), marker: session.loadMarker())
-        session.apply(.config, body: try Fixture.data("state/stock-0.10.19-config.json"), marker: session.loadMarker())
+        session.apply(.config, body: try Fixture.data("stock-0.10.19/state/config.json"), marker: session.loadMarker())
 
-        let updates = try replay("sse/stock-0.10.19-live.sse", into: session)
+        let updates = try replay("stock-0.10.19/sse/live.sse", into: session)
 
         XCTAssertEqual(session.state?.host, "fixture-linux-pc")
         XCTAssertEqual(session.state?.os, "linux")
@@ -48,12 +48,12 @@ final class HostSessionTests: XCTestCase {
         let unloaded = session.applyPolled(AgentState(ts: 1, cfgVersion: "639323089383833064", evSeq: 0),
                                            ticket: session.pollTicket, at: t0)
         XCTAssertTrue(unloaded.loads.contains(.config), "a config that never loaded is asked for again")
-        session.apply(.config, body: try Fixture.data("state/stock-0.10.19-config.json"), marker: session.loadMarker())
+        session.apply(.config, body: try Fixture.data("stock-0.10.19/state/config.json"), marker: session.loadMarker())
         session.apply(.push, body: Data(#"{"version":1796712199260,"items":{}}"#.utf8), marker: session.loadMarker())
-        let frames = try frames("sse/stock-0.10.19-config-change.sse")
+        let frames = try frames("stock-0.10.19/sse/config-change.sse")
         let versions = frames.map { $0.event == "state" ? try? AgentStateDecoder.decode(Data($0.data.utf8)).cfgVersion : nil }
         XCTAssertEqual(Set(versions.compactMap { $0 }), ["639323089383833064", "639323089830605886"])
-        let updates = try replay("sse/stock-0.10.19-config-change.sse", into: session)
+        let updates = try replay("stock-0.10.19/sse/config-change.sse", into: session)
         let firstNew = try XCTUnwrap(versions.firstIndex(of: "639323089830605886"))
         XCTAssertEqual(updates.firstIndex { $0.loads.contains(.config) }, firstNew,
                        "the first state with the new version asks for the config, the old ones do not")
@@ -110,17 +110,17 @@ final class HostSessionTests: XCTestCase {
 
     func testStockRestartTranscriptReplaysTheQueuedEvent() throws {
         let session = HostSession(hostID: HostID(Fixture.stockFingerprint))
-        try replay("sse/stock-0.10.19-live.sse", into: session)
+        try replay("stock-0.10.19/sse/live.sse", into: session)
         XCTAssertEqual(session.sequencer.evSeq, 5)
         // The agent restarts; a notification is queued before this device reconnects. The new stream reports
         // evSeq 1 but never sends that event (it only sends events emitted after it connected).
-        let updates = try replay("sse/stock-0.10.19-after-restart.sse", into: session)
+        let updates = try replay("stock-0.10.19/sse/after-restart.sse", into: session)
         XCTAssertTrue(updates.allSatisfy { $0.forcedLoads.isEmpty })
         XCTAssertTrue(session.sequencer.isReplayArmed)
         XCTAssertEqual(session.recentEvents.count, 4, "nothing new yet")
         let ticket = session.pollTicket
         XCTAssertEqual(ticket.ev, 0)
-        _ = session.applyPolled(try AgentStateDecoder.decode(Fixture.data("state/stock-0.10.19-state-after-restart-ev0.json")),
+        _ = session.applyPolled(try AgentStateDecoder.decode(Fixture.data("stock-0.10.19/state/state-after-restart-ev0.json")),
                                 ticket: ticket, at: t0.addingTimeInterval(60))
         XCTAssertFalse(session.sequencer.isReplayArmed)
         XCTAssertEqual(session.recentEvents.last?.data?["title"], .string("Agent restarted"))
@@ -129,14 +129,14 @@ final class HostSessionTests: XCTestCase {
 
     func testStockRestartSeenByAPollFirst() throws {
         let session = HostSession(hostID: HostID(Fixture.stockFingerprint))
-        try replay("sse/stock-0.10.19-live.sse", into: session)
+        try replay("stock-0.10.19/sse/live.sse", into: session)
         // The stream is down; the poll asks for events after 5 and the restarted agent has none above 5.
         let ticket = session.pollTicket
         XCTAssertEqual(ticket, EventSequencer.PollTicket(ev: 5, isReplay: false, generation: 0))
-        _ = session.applyPolled(try AgentStateDecoder.decode(Fixture.data("state/stock-0.10.19-state-after-restart-ev5.json")),
+        _ = session.applyPolled(try AgentStateDecoder.decode(Fixture.data("stock-0.10.19/state/state-after-restart-ev5.json")),
                                 ticket: ticket, at: t0.addingTimeInterval(60))
         XCTAssertTrue(session.sequencer.isReplayArmed, "evSeq went from 5 to 1")
-        _ = session.applyPolled(try AgentStateDecoder.decode(Fixture.data("state/stock-0.10.19-state-after-restart-ev0.json")),
+        _ = session.applyPolled(try AgentStateDecoder.decode(Fixture.data("stock-0.10.19/state/state-after-restart-ev0.json")),
                                 ticket: session.pollTicket, at: t0.addingTimeInterval(61))
         XCTAssertEqual(session.recentEvents.last?.data?["title"], .string("Agent restarted"))
     }

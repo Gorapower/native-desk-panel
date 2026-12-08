@@ -15,7 +15,7 @@ final class SSEParserTests: XCTestCase {
     }
 
     func testStockTranscriptParsesTheSameInAnyChunking() throws {
-        let data = try Fixture.data("sse/stock-0.10.19-live.sse")
+        let data = try Fixture.data("stock-0.10.19/sse/live.sse")
         let whole = frames(data, chunk: data.count)
         XCTAssertEqual(whole.map(\.event), ["state", "work", "state", "state", "state", "event", "event", "state", "event",
                                             "event", "state", "state", "state", "state", "state"])
@@ -63,7 +63,7 @@ final class SSEParserTests: XCTestCase {
 
 final class LiveProtocolDecodingTests: XCTestCase {
     func testStockStateCarriesVersionsAndEvents() throws {
-        let state = try AgentStateDecoder.decode(Fixture.data("state/stock-0.10.19-state-ev3.json"))
+        let state = try AgentStateDecoder.decode(Fixture.data("stock-0.10.19/state/state-ev3.json"))
         XCTAssertEqual(state.cfgVersion, "639323089383833064", "a string of digits beyond 2^53, kept exact")
         XCTAssertEqual(state.pushVersion, 1_796_712_167_225)
         XCTAssertEqual(state.evSeq, 5)
@@ -80,18 +80,18 @@ final class LiveProtocolDecodingTests: XCTestCase {
     }
 
     func testStockResources() throws {
-        let config = try AgentStateDecoder.decode(AgentConfig.self, from: Fixture.data("state/stock-0.10.19-config.json"))
+        let config = try AgentStateDecoder.decode(AgentConfig.self, from: Fixture.data("stock-0.10.19/state/config.json"))
         XCTAssertEqual(config.version, "639323089383833064")
         XCTAssertEqual(config.config["pages"]?.arrayValue?.count, 9)
-        let push = try AgentStateDecoder.decode(PushValues.self, from: Fixture.data("state/stock-0.10.19-push.json"))
+        let push = try AgentStateDecoder.decode(PushValues.self, from: Fixture.data("stock-0.10.19/state/push.json"))
         XCTAssertEqual(push.version, 1_796_712_199_260)
         XCTAssertEqual(push.items["build"]?["data"], .string("green"))
-        let approvals = try AgentStateDecoder.decode(ApprovalList.self, from: Fixture.data("state/stock-0.10.19-approvals.json"))
+        let approvals = try AgentStateDecoder.decode(ApprovalList.self, from: Fixture.data("stock-0.10.19/state/approvals.json"))
         XCTAssertEqual(approvals.items, [])
         XCTAssertEqual(approvals.now, 1_796_712_152_260)
-        let work = try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("state/stock-0.10.19-work.json"))
+        let work = try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("stock-0.10.19/state/work.json"))
         XCTAssertEqual(work["sessions"], .array([]))
-        let quotas = try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("state/stock-0.10.19-quotas.json"))
+        let quotas = try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("stock-0.10.19/state/quotas.json"))
         XCTAssertEqual(quotas["providers"], .array([]))
     }
 }
