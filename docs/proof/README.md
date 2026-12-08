@@ -4,7 +4,7 @@ Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker 
 
 | Check | Agent | Result |
 | --- | --- | --- |
-| `swift test` (DeskPanelKit, macOS): SSE parser, event sequencer (`evSeq` reset, failed and stale replays, overflow), `HostSession` replaying recorded stock streams, live `HostConnection` stream/poll loops, `cfgVersion` reload, two hosts side by side, device ids | Recorded stock 0.10.19 fixtures (`Fixtures/sse`, `Fixtures/state`) + scripted SSE transport | 81 run, 80 passed, 1 skipped (stock test without a link); three runs in a row |
+| `swift test` (DeskPanelKit, macOS): SSE parser, event sequencer (`evSeq` reset, failed and stale replays, overflow), `HostSession` replaying recorded stock streams, live `HostConnection` stream/poll loops, `cfgVersion` reload, two hosts side by side, device ids | Recorded stock 0.10.19 fixtures (`Fixtures/sse`, `Fixtures/state`) + scripted SSE transport | 83 run, 82 passed, 1 skipped (stock test without a link) |
 | `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 80 passed, 1 skipped |
 | `xcodebuild test -scheme NativeDeskPanel`, iPhone 17 / iOS 27.2 | none (Keychain) | 2 passed |
 | `StockAgentIntegrationTests` with `NDP_STOCK_PAIR_LINK` and `NDP_STOCK_EVENT_TITLE` (macOS → Linux over LAN) | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated config, ports 18765/18766 | Passed: pairing, polling, then `/api/stream` open over the pinned session, config version equal to `cfgVersion`, push version equal to `pushVersion`, approvals and quotas loaded, a notification sent on the agent delivered live (`STOCK-AGENT-STREAM status=open … events=["notify"]`) |

@@ -115,8 +115,8 @@ public final class HostSession {
                     history.append(MetricPoint(date: date, snapshot: pc))
                 }
             }
-            if let version = newState.cfgVersion, let loaded = config?.version, version != loaded {
-                update.loads.insert(.config)
+            if let version = newState.cfgVersion, version != config?.version {
+                update.loads.insert(.config) // changed on the computer, or never loaded
             }
             if let version = newState.pushVersion, version != push?.version {
                 update.loads.insert(.push)

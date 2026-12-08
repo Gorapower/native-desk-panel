@@ -45,6 +45,9 @@ final class HostSessionTests: XCTestCase {
 
     func testCfgVersionChangeAsksForTheConfigOnce() throws {
         let session = HostSession(hostID: HostID(Fixture.stockFingerprint))
+        let unloaded = session.applyPolled(AgentState(ts: 1, cfgVersion: "639323089383833064", evSeq: 0),
+                                           ticket: session.pollTicket, at: t0)
+        XCTAssertTrue(unloaded.loads.contains(.config), "a config that never loaded is asked for again")
         session.apply(.config, body: try Fixture.data("state/stock-0.10.19-config.json"), marker: session.loadMarker())
         session.apply(.push, body: Data(#"{"version":1796712199260,"items":{}}"#.utf8), marker: session.loadMarker())
         let frames = try frames("sse/stock-0.10.19-config-change.sse")

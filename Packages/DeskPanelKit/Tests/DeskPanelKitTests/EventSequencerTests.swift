@@ -108,12 +108,49 @@ final class EventSequencerTests: XCTestCase {
         let short = s.applyPolled(st(2_100, evSeq: 1, [ev(1)]), ticket: s.pollTicket())
         XCTAssertEqual(short.delivered, [])
         XCTAssertTrue(s.isReplayArmed)
-        XCTAssertEqual(s.droppedThrough, 7, "holding seq 1 pushed out seq 7")
+        XCTAssertEqual(s.droppedThrough, 6, "the replay's own event is held without pushing out another")
         // The agent keeps its last 50 events; an answer reaching past every dropped seq ends the replay.
         let full = s.applyPolled(st(2_200, evSeq: 106, (57...106).map { ev($0) }), ticket: s.pollTicket())
-        XCTAssertEqual(full.delivered.map(\.seq), [1] + Array(8...106), "in order, each once")
+        XCTAssertEqual(full.delivered.map(\.seq), [1] + Array(7...106), "in order, each once")
         XCTAssertFalse(s.isReplayArmed)
         XCTAssertEqual(s.droppedThrough, 0)
+    }
+
+    func testACoveringReplayDoesNotPushOutHeldEvents() {
+        var s = EventSequencer()
+        _ = s.applyStreamed(st(1_000, evSeq: 50))
+        _ = s.applyStreamed(st(2_000, evSeq: 1)) // restart
+        for seq in Int64(2)...106 { _ = s.applyStreamed(ev(seq)) }
+        XCTAssertEqual(s.droppedThrough, 6)
+        // The agent drops pushed-value events first, so it may still hold the older notifications 2…6.
+        let replay = s.applyPolled(st(2_100, evSeq: 106, (2...6).map { ev($0) } + (60...106).map { ev($0) }),
+                                   ticket: s.pollTicket())
+        XCTAssertEqual(replay.delivered.map(\.seq), Array(2...106), "nothing held is lost to the replay's own events")
+        XCTAssertFalse(s.isReplayArmed)
+    }
+
+    func testASameRunReconnectCatchesUpTheGap() {
+        var s = EventSequencer()
+        s.streamOpened()
+        _ = s.applyStreamed(st(1_000, evSeq: 5))
+        // The stream drops; events 6 and 7 happen; a new stream connects and only sends what comes after.
+        s.streamOpened()
+        let first = s.applyStreamed(st(2_000, evSeq: 7))
+        XCTAssertFalse(first.restarted)
+        XCTAssertTrue(s.needsPoll, "polled although the new stream is live")
+        let ticket = s.pollTicket()
+        XCTAssertEqual(ticket, EventSequencer.PollTicket(ev: 5, isReplay: false, generation: 0, isCatchUp: true))
+        XCTAssertEqual(s.applyStreamed(ev(8)).map(\.seq), [8])
+        // The catch-up answer may be overtaken by streamed states; its events still count.
+        _ = s.applyStreamed(st(3_000, evSeq: 8))
+        let answer = s.applyPolled(st(2_500, evSeq: 8, [ev(6), ev(7), ev(8)]), ticket: ticket)
+        XCTAssertEqual(answer.delivered.map(\.seq), [6, 7])
+        XCTAssertFalse(s.needsPoll)
+        XCTAssertEqual(s.pollTicket(), EventSequencer.PollTicket(ev: 8, isReplay: false, generation: 0))
+        // A reconnect with nothing missed needs no catch-up.
+        s.streamOpened()
+        _ = s.applyStreamed(st(4_000, evSeq: 8))
+        XCTAssertFalse(s.needsPoll)
     }
 
     func testLateStatesAreNotAppliedButAClockStepIs() {

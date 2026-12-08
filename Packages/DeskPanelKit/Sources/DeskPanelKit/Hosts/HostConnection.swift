@@ -11,7 +11,8 @@ import Observation
 ///   a stream that delivered, with backoff after failed attempts);
 /// - the **poll** asks `GET /api/state?ev=<seq>` every second whenever the stream is not live (no `state` frame for
 ///   `RetryPolicy.streamLiveWindow`), backing off on failure, and also while a `?ev=0` replay is armed after an agent
-///   restart, even if a new stream is live. Each tick also loads the session's resources that are due.
+///   restart or a catch-up is due after a reconnect, even if a new stream is live. Each tick also loads the
+///   session's resources that are due.
 ///
 /// Only GETs are sent, and a GET may be tried on the next address. This type never sends a POST.
 @MainActor
@@ -143,7 +144,7 @@ public final class HostConnection: Identifiable {
     private func runPolling() async {
         while !Task.isCancelled {
             let delay: TimeInterval
-            if !isStreaming(at: now()) || session.sequencer.isReplayArmed {
+            if !isStreaming(at: now()) || session.sequencer.needsPoll {
                 delay = await pollOnce()
             } else {
                 delay = policy.pollInterval // the live stream answers
@@ -230,8 +231,9 @@ public final class HostConnection: Identifiable {
     private func streamOnce() async -> Bool {
         let addresses = credentials.hosts
         guard !addresses.isEmpty else { return false }
+        let start = preferredAddressIndex // another request may move it while this one waits
         for offset in 0..<addresses.count {
-            let index = (preferredAddressIndex + offset) % addresses.count
+            let index = (start + offset) % addresses.count
             let address = addresses[index]
             guard !Task.isCancelled else { return false }
             guard let request = AgentRequest.stream(host: address, port: credentials.port, token: credentials.token,
@@ -354,8 +356,9 @@ public final class HostConnection: Identifiable {
         let addresses = credentials.hosts
         guard !addresses.isEmpty else { return .unreachable("No address stored for this computer.") }
         var lastFailure = "No answer."
+        let start = preferredAddressIndex // another request may move it while this one waits
         for offset in 0..<addresses.count {
-            let index = (preferredAddressIndex + offset) % addresses.count
+            let index = (start + offset) % addresses.count
             let address = addresses[index]
             if Task.isCancelled { return .unreachable("The request was cancelled.") }
             guard let request = AgentRequest.get(host: address, port: credentials.port, path: path,
