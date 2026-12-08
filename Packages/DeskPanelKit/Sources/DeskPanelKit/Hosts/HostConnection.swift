@@ -32,6 +32,8 @@ public final class HostConnection: Identifiable {
     public private(set) var credentials: HostCredentials
     /// This host's live data.
     public let session: HostSession
+    /// This host's phone-local state (widget timers, counters, inbox, …), never shared with another host.
+    public let localStore: HostLocalStore
     public private(set) var health: HostHealth
     /// A short description of the last failure, for the offline banner. Never contains the token.
     public private(set) var lastError: String?
@@ -47,6 +49,9 @@ public final class HostConnection: Identifiable {
     public private(set) var streamStatus: StreamStatus = .closed
     /// When the open stream last delivered a `state` frame.
     public private(set) var lastStreamStateAt: Date?
+    /// Whether the last completed poll since `start()` found no address replying at all (an HTTP error or refusal is a
+    /// reply). Cleared by any pinned reply, from a poll or the stream.
+    @ObservationIgnored public private(set) var isUnreachable = false
 
     @ObservationIgnored public let policy: RetryPolicy
     @ObservationIgnored public let thresholds: HealthThresholds
@@ -80,12 +85,14 @@ public final class HostConnection: Identifiable {
         policy: RetryPolicy = .standard,
         thresholds: HealthThresholds = .standard,
         history: MetricsHistory = MetricsHistory(),
+        localState: any HostLocalStateBackend = InMemoryHostLocalState(),
         now: @escaping @Sendable () -> Date = { Date() },
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = HostConnection.taskSleep
     ) {
         self.id = credentials.id
         self.credentials = credentials
         self.session = HostSession(hostID: credentials.id, history: history)
+        self.localStore = HostLocalStore(hostID: credentials.id, backend: localState)
         self.transport = makeTransport(credentials.fingerprint, AgentRequest.stateTimeout)
         self.cable = makeCableLink?(credentials.id, credentials.token)
         self.identity = identity
@@ -106,6 +113,30 @@ public final class HostConnection: Identifiable {
     public var history: MetricsHistory { session.history }
 
     public func phase(at date: Date) -> HostPhase { health.phase(at: date, thresholds: thresholds) }
+
+    /// Whether this host answers: a state arrived within `thresholds.staleAfter` and nothing failed since. What a
+    /// scene's failover asks of the computer it shows and of the others.
+    public func isAnswering(at date: Date) -> Bool {
+        guard !health.unauthorized, health.consecutiveFailures == 0, let last = health.lastSuccessAt else { return false }
+        return date.timeIntervalSince(last) <= thresholds.staleAfter
+    }
+
+    /// Whether the computer is not silent: the last completed attempt since `start()` got a reply from it (also a
+    /// refusal or an error status), or none has completed yet. Upstream counts any reply from the computer on screen as
+    /// an answer, so a 403 keeps the re-pair prompt on screen, and only a completed request without one starts the
+    /// failover window; a first attempt still trying its addresses does not.
+    public func isResponding(at date: Date) -> Bool {
+        isAnswering(at: date) || !isUnreachable
+    }
+
+    /// Replaces this host's typed and found addresses (same computer, same pin and key) and reconnects, starting
+    /// from the first address.
+    func updateAddresses(manual: [String], found: String?) {
+        credentials.manualHosts = manual
+        credentials.foundHost = found
+        preferredAddressIndex = 0
+        if isRunning { refreshNow() }
+    }
 
     /// Whether the stream is open and delivered a state within `streamLiveWindow`; polling pauses meanwhile.
     public func isStreaming(at date: Date) -> Bool {
@@ -130,6 +161,7 @@ public final class HostConnection: Identifiable {
     private func startLoops() {
         guard !isRunning else { return }
         isRunning = true
+        isUnreachable = false // failures from before a suspension do not count
         wantsFullLoad = true
         lastLoadStartedAt = [:]
         session.clearUnavailable()
@@ -229,7 +261,7 @@ public final class HostConnection: Identifiable {
         let route: HostRoute
         let host: String
         let port: Int
-        /// The index in `credentials.hosts` (nil for the cable).
+        /// The index in `credentials.addresses` (nil for the cable).
         let addressIndex: Int?
     }
 
@@ -238,7 +270,7 @@ public final class HostConnection: Identifiable {
         if let cablePort {
             list.append(Endpoint(route: .cable, host: "127.0.0.1", port: Int(cablePort), addressIndex: nil))
         }
-        let addresses = credentials.hosts
+        let addresses = credentials.addresses
         let start = addresses.isEmpty ? 0 : preferredAddressIndex % addresses.count
         for offset in 0..<addresses.count {
             let index = (start + offset) % addresses.count
@@ -277,6 +309,11 @@ public final class HostConnection: Identifiable {
         // A request cut short by stop()/refreshNow() says nothing about the host.
         if Task.isCancelled { return policy.pollInterval }
         let at = now()
+        if case .unreachable = result {
+            if !isStreaming(at: at) { isUnreachable = true } // a failed replay poll beside a live stream is not an outage
+        } else {
+            isUnreachable = false
+        }
         switch result {
         case let .answer(200, body, endpoint):
             guard let state = try? AgentStateDecoder.decode(body) else {
@@ -298,6 +335,7 @@ public final class HostConnection: Identifiable {
     }
 
     private func recordAnswer(_ endpoint: Endpoint, at time: Date, newSample: Bool) {
+        isUnreachable = false
         if let index = endpoint.addressIndex {
             preferredAddressIndex = index
             activeAddress = endpoint.host
@@ -360,6 +398,7 @@ public final class HostConnection: Identifiable {
                 continue // the next address; the poll reports the failure
             }
             guard !Task.isCancelled else { return false }
+            isUnreachable = false // a refusal is a reply too
             guard response.statusCode == 200 else {
                 streamStatus = .closed
                 streamRoute = nil

@@ -12,6 +12,8 @@ public final class HostRegistry {
     public private(set) var loadError: String?
     /// Whether connections should be polling (the app is in the foreground).
     public private(set) var isActive = false
+    /// The search of this device's network for computers that moved (one search at a time for the whole app).
+    public let addressSearch: AddressSearch
 
     @ObservationIgnored private let store: any CredentialStore
     @ObservationIgnored private let makeTransport: TransportFactory
@@ -21,6 +23,8 @@ public final class HostRegistry {
     @ObservationIgnored private let thresholds: HealthThresholds
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
+    @ObservationIgnored private let localState: any HostLocalStateBackend
+    @ObservationIgnored private var lastSearched: HostID?
 
     public init(
         store: any CredentialStore,
@@ -29,10 +33,14 @@ public final class HostRegistry {
         identity: ClientIdentity,
         policy: RetryPolicy = .standard,
         thresholds: HealthThresholds = .standard,
+        localState: any HostLocalStateBackend = InMemoryHostLocalState(),
+        addressSearch: AddressSearch? = nil,
         now: @escaping @Sendable () -> Date = { Date() },
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = HostConnection.taskSleep
     ) {
         self.store = store
+        self.localState = localState
+        self.addressSearch = addressSearch ?? AddressSearch(prober: NoPinProber(), links: { [] }, now: now)
         self.makeTransport = makeTransport
         self.makeCableLink = makeCableLink
         self.identity = identity
@@ -60,6 +68,9 @@ public final class HostRegistry {
         do {
             connections = try store.loadAll().map(makeConnection)
             loadError = nil
+            // Phone-local state of a computer that is no longer paired (forgotten while its state was being written).
+            let paired = Set(connections.map(\.id))
+            for host in localState.hosts() where !paired.contains(host) { localState.remove(host) }
         } catch {
             connections = []
             loadError = "The paired computers could not be read from the Keychain (\(error))."
@@ -68,9 +79,14 @@ public final class HostRegistry {
     }
 
     /// Stores a newly paired host. Pairing the same computer again (same certificate) replaces its record and its
-    /// connection; other hosts are untouched.
+    /// connection but keeps the addresses typed or found for it and its phone-local state; other hosts are untouched.
     @discardableResult
     public func add(_ credentials: HostCredentials) throws -> HostConnection {
+        var credentials = credentials
+        if let existing = connection(for: credentials.id)?.credentials {
+            if credentials.manualHosts.isEmpty { credentials.manualHosts = existing.manualHosts }
+            if credentials.foundHost == nil { credentials.foundHost = existing.foundHost }
+        }
         try store.save(credentials)
         let connection = makeConnection(credentials)
         if let index = connections.firstIndex(where: { $0.id == credentials.id }) {
@@ -83,13 +99,61 @@ public final class HostRegistry {
         return connection
     }
 
-    /// Forgets one host: deletes its Keychain item and ends its connection.
+    /// Forgets one host: deletes its Keychain item (key, pin, paired, typed and found addresses), its phone-local
+    /// state, and ends its connection. Local data only: the agent has no per-phone revoke.
     public func remove(_ id: HostID) throws {
         try store.delete(id)
+        localState.remove(id)
         if let index = connections.firstIndex(where: { $0.id == id }) {
             connections[index].invalidate()
+            connections[index].localStore.removeAll()
             connections.remove(at: index)
         }
+    }
+
+    // MARK: - Addresses beyond the pairing (PT-6)
+
+    /// Stores the addresses typed for one host (see `AddressRules.parseManualHosts`; empty text clears them) and
+    /// reconnects it from the first address. Returns the stored list, or nil when the text holds something that is
+    /// not an address. Throws when the Keychain refuses the record.
+    @discardableResult
+    public func setManualHosts(_ text: String, for id: HostID) throws -> [String]? {
+        guard let list = AddressRules.parseManualHosts(text) else { return nil }
+        guard let connection = connection(for: id) else { return nil }
+        var updated = connection.credentials
+        updated.manualHosts = list
+        try store.save(updated)
+        connection.updateAddresses(manual: list, found: updated.foundHost)
+        return list
+    }
+
+    /// Searches this device's network for one host's certificate and, when found, stores that address for it (only
+    /// if the same pairing is still there) and reconnects it. `automatic` searches follow the switch and the back-off.
+    @discardableResult
+    public func searchAddress(for id: HostID, automatic: Bool) async -> String? {
+        guard let original = connection(for: id) else { return nil }
+        lastSearched = id
+        guard let found = await addressSearch.search(for: original.credentials, automatic: automatic) else { return nil }
+        // Forgotten (or paired again, perhaps on another port) while the search ran: drop the result.
+        guard let connection = connection(for: id), connection === original else { return nil }
+        var updated = connection.credentials
+        updated.foundHost = found
+        do { try store.save(updated) } catch { return nil }
+        connection.updateAddresses(manual: updated.manualHosts, found: found)
+        return found
+    }
+
+    /// Starts an automatic search for one of the hosts a window shows (`ids`: the computer on screen, then the user's
+    /// pick) whose addresses all failed, if the switch is on and the back-off allows one. When several qualify, the one
+    /// not searched for last goes first, so one host cannot take every turn. Cheap to call every second.
+    public func searchAutomaticallyIfNeeded(among ids: [HostID]) {
+        guard isActive, addressSearch.mayStartAutomatically() else { return }
+        let eligible = ids.filter { id in
+            guard let connection = connection(for: id) else { return false }
+            return connection.isRunning && connection.isUnreachable
+        }
+        guard let id = eligible.first(where: { $0 != lastSearched }) ?? eligible.first else { return }
+        Task { await self.searchAddress(for: id, automatic: true) }
     }
 
     /// Starts or stops every host's polling (scene phase).
@@ -108,6 +172,7 @@ public final class HostRegistry {
             identity: identity,
             policy: policy,
             thresholds: thresholds,
+            localState: localState,
             now: now,
             sleep: sleep
         )

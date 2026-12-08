@@ -37,8 +37,15 @@ To pair, turn on **Wi-Fi & Tailscale** in the agent's settings and choose **Pair
 the QR code (on a device) or paste the link under it, check that the check code matches, and tap **Pair**. The
 computer's key, address list and certificate pin are stored in the iOS Keychain, one item per computer.
 
-Tailscale-specific transport, dashboards and widgets, Control Deck, automation and the multi-computer overview are
-not built yet.
+Several computers can be paired and remembered. Each window shows one at a time: pick it in the list or from the
+computer's title menu. When the shown computer answers nothing for 30 seconds, the window shows the first other
+paired computer that answers and goes back to your pick once it answers again (checked every 15 seconds); a request
+is never resent to another computer. Each computer's connection settings take extra addresses (tried first) and can
+search this device's Wi-Fi network for the computer's certificate, on request or (opt-in) automatically. Forgetting
+a computer deletes its key, its addresses and this device's widget data for it.
+
+Tailscale-specific transport, dashboards and widgets, Control Deck, automation and the side-by-side
+multi-computer overview are not built yet.
 
 ## Requirements
 

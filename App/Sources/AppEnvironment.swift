@@ -11,9 +11,19 @@ enum AppEnvironment {
             store: KeychainCredentialStore(),
             makeTransport: PinnedSession.factory,
             makeCableLink: usbRelay.linkFactory,
-            identity: identity
+            identity: identity,
+            localState: UserDefaultsHostLocalState(),
+            addressSearch: AddressSearch(
+                prober: NetworkPinProber(),
+                links: { LocalNetworkLinks.current() },
+                searchesAutomatically: UserDefaults.standard.bool(forKey: searchSwitchKey),
+                onSwitchChange: { UserDefaults.standard.set($0, forKey: searchSwitchKey) }
+            )
         )
     }
+
+    /// The app-wide switch for the automatic network search (off by default).
+    static let searchSwitchKey = "searchesAutomatically"
 
     /// The USB cable relay's listener on `127.0.0.1:8765`, which agents dial through usbmuxd. One port for the app,
     /// but each host's `HostConnection` owns its own link, pipes and state; the listener runs only while a host's

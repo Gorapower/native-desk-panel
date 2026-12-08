@@ -16,6 +16,10 @@ Adapted files:
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/USB/USBHandshake.swift` ← `ios/PhoneBox/PhoneBoxKit/Sources/PhoneBoxKit/USBHandshake.swift`
   (plus the nonce, HMAC and constant-time helpers of `ios/PhoneBox/PhoneBox/USB/USBLink.swift`)
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/USB/USBRelay.swift` ← `ios/PhoneBox/PhoneBox/USB/USBLink.swift`
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Hosts/Failover.swift` ← `ios/PhoneBox/PhoneBoxKit/Sources/PhoneBoxKit/Failover.swift`
+- `Packages/DeskPanelKit/Tests/DeskPanelKitTests/FailoverTests.swift` ← `ios/PhoneBox/PhoneBoxKit/Tests/PhoneBoxKitTests/FailoverTests.swift`
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Hosts/AddressRules.swift` ← `android/app/src/main/java/net/oxog/phonebox/deskpanel/AgentLink.kt`
+  (typed addresses, network search candidates and back-off)
 
 The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/` and `sse/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 

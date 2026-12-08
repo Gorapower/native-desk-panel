@@ -2,8 +2,10 @@ import Foundation
 
 /// Identifies one paired computer. It is the agent's certificate fingerprint (lower-case hex), which is what the
 /// pairing trusts; pairing the same agent again updates its record instead of adding a second one.
-public struct HostID: Hashable, Codable, Sendable, CustomStringConvertible {
+public struct HostID: Hashable, Codable, Sendable, CustomStringConvertible, Identifiable {
     public let rawValue: String
+
+    public var id: String { rawValue }
 
     public init(_ rawValue: String) { self.rawValue = rawValue.lowercased() }
 
@@ -23,14 +25,49 @@ public struct HostCredentials: Codable, Hashable, Sendable, Identifiable {
     /// SHA-256 of the agent's certificate; the only certificate this host's connections accept.
     public var fingerprint: String
     public var pairedAt: Date
+    /// Addresses typed on this device in the connection settings, tried first. Nothing has checked them, but that is
+    /// safe: the computer must still show the pinned certificate before the token is sent. Kept when the same computer
+    /// is paired again.
+    public var manualHosts: [String]
+    /// The last address where a search of this device's network found this computer's certificate. Kept when the same
+    /// computer is paired again.
+    public var foundHost: String?
 
-    public init(name: String, hosts: [String], port: Int, token: String, fingerprint: String, pairedAt: Date = Date()) {
+    public init(name: String, hosts: [String], port: Int, token: String, fingerprint: String, pairedAt: Date = Date(),
+                manualHosts: [String] = [], foundHost: String? = nil) {
         self.name = name
         self.hosts = hosts
         self.port = port
         self.token = token
         self.fingerprint = fingerprint.lowercased()
         self.pairedAt = pairedAt
+        self.manualHosts = manualHosts
+        self.foundHost = foundHost
+    }
+
+    /// Every address to try, in order: the typed ones, then the one found on this network, then the paired ones.
+    public var addresses: [String] {
+        var seen = Set<String>()
+        return (manualHosts + [foundHost].compactMap { $0 } + hosts).filter { seen.insert($0).inserted }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, hosts, port, token, fingerprint, pairedAt, manualHosts, foundHost
+    }
+
+    /// Records stored before typed and found addresses existed decode with none.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            name: try c.decode(String.self, forKey: .name),
+            hosts: try c.decode([String].self, forKey: .hosts),
+            port: try c.decode(Int.self, forKey: .port),
+            token: try c.decode(String.self, forKey: .token),
+            fingerprint: try c.decode(String.self, forKey: .fingerprint),
+            pairedAt: try c.decode(Date.self, forKey: .pairedAt),
+            manualHosts: try c.decodeIfPresent([String].self, forKey: .manualHosts) ?? [],
+            foundHost: try c.decodeIfPresent(String.self, forKey: .foundHost)
+        )
     }
 
     public var id: HostID { HostID(fingerprint) }

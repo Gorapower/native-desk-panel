@@ -1,4 +1,39 @@
-# Proof record — S15 USB cable relay (2026-12-07/08)
+# Proof record — S14 multi-computer parity (2026-12-08)
+
+Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. No agent protocol
+change in this slice (no new endpoint or field), so the stock-agent check was not re-run; the address search probes
+only a TLS handshake.
+
+| Check | Agent | Result |
+| --- | --- | --- |
+| `swift test` (DeskPanelKit, macOS): upstream `Failover` tests (ported), `HostPicker` (30 s failover, first other that answers, return to the pick every 15 s, back-off when nobody answers, resume, forget, two windows independent, a 403 is a reply, a first attempt still pending is not silence), the picker against live `HostConnection`s (no request sent by the picker, A's requests only to A), per-host widget state isolation (same page/widget key on two hosts, re-pair keeps, forget drops, orphans pruned on load, UserDefaults backend), typed addresses tried first and kept on re-pair, network search storing the certificate-verified address, automatic search switch and back-off, Android's address rules | Scripted transports and probers | 119 run, 118 passed, 1 skipped (stock test without a link); after rebasing on S15: 141 run, 140 passed, 1 skipped |
+| `xcodebuild test -scheme DeskPanelKit`, iPhone 17e / iOS 27.2 | Same | 118 passed, 1 skipped |
+| `xcodebuild test -scheme NativeDeskPanel`, iPhone 17e / iOS 27.2 | none | 4 passed (Keychain; INV-6: only `nativedeskpanel` registered, both link forms parse) |
+| Simulator runs below, through the T3 Device tools | Two fake agents on Linux over the LAN: Desk PC (:28786) and Studio PC / Studio Mac (:28796, same certificate) | Picker, failover 32–33 s after `kill -USR2` (drop all requests), return to the pick 7–12 s after recovery, the real `NetworkPinProber` search found Desk PC at 192.168.50.156 by its certificate, forget from the list |
+
+After rebasing on S15 (USB cable endpoints in `HostConnection`), the iPhone run was repeated: failover 34 s after the
+drop, back to the pick 17 s after recovery.
+
+## iPhone 17e — iOS 27.2 (`7F5A7F63-B20F-4AD6-85DA-8B6E7DEA30BC`)
+
+| Picker (title menu) | Two computers | Desk PC dropped: Studio PC shown |
+| --- | --- | --- |
+| ![](s14-iphone-1-picker-menu.png) | ![](s14-iphone-2-two-computers.png) | ![](s14-iphone-3-failover-banner.png) |
+
+| Back to the pick | Connection settings: typed addresses, search found the computer | Forget | After forget |
+| --- | --- | --- | --- |
+| ![](s14-iphone-4-returned-to-pick.png) | ![](s14-iphone-5-connection-settings-search.png) | ![](s14-iphone-6-forget-confirm.png) | ![](s14-iphone-7-after-forget.png) |
+
+## iPad mini (A17 Pro) — iOS 27.0 (`D6CA172C-20F8-42A3-8AE7-CC3150391194`), landscape with sidebar
+
+The shared iPad also held two pairings from other slices' proofs (Studio PC, Desk Lab); they were left in place. Desk
+Lab comes first in pairing order and answered, so the failover showed it.
+
+| Desk PC dropped: failover, notes in the sidebar | Back to the pick; picker with every computer | Both test computers forgotten |
+| --- | --- | --- |
+| ![](s14-ipad-1-failover-sidebar.png) | ![](s14-ipad-2-returned-picker.png) | ![](s14-ipad-3-after-forget.png) |
+
+# Earlier: proof record — S15 USB cable relay (2026-12-07/08)
 
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. No physical device:
 the agent's usbmuxd side is played by a dialer on the Mac, which the Simulator reaches on the Mac's own loopback.

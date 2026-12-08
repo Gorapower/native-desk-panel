@@ -1,18 +1,43 @@
 import DeskPanelKit
 import SwiftUI
 
+/// The paired computers (MC-1) and the window's own choice among them (MC-2): tap to show one, swipe or long-press to
+/// forget one or open its connection settings.
 struct HostListView: View {
     let registry: HostRegistry
+    let picker: HostPicker
     @Binding var selection: HostID?
     let pair: () -> Void
+    let settings: (HostID) -> Void
+    let forget: (HostID) -> Void
+    @State private var confirmForget: HostConnection?
 
     var body: some View {
         List(selection: $selection) {
             ForEach(registry.connections) { connection in
                 NavigationLink(value: connection.id) {
-                    HostRow(connection: connection)
+                    HostRow(connection: connection, note: note(for: connection))
                 }
                 .accessibilityIdentifier("host-row-\(connection.credentials.name)")
+                .swipeActions(edge: .trailing) {
+                    Button(role: .destructive) {
+                        confirmForget = connection
+                    } label: {
+                        Label("Forget", systemImage: "trash")
+                    }
+                }
+                .contextMenu {
+                    Button {
+                        settings(connection.id)
+                    } label: {
+                        Label("Connection Settings", systemImage: "network")
+                    }
+                    Button(role: .destructive) {
+                        confirmForget = connection
+                    } label: {
+                        Label("Forget This Computer", systemImage: "trash")
+                    }
+                }
             }
         }
         .overlay {
@@ -29,11 +54,27 @@ struct HostListView: View {
                 .accessibilityIdentifier("pair-button")
             }
         }
+        .confirmationDialog("Forget \(confirmForget?.credentials.name ?? "")?",
+                            isPresented: Binding(get: { confirmForget != nil }, set: { if !$0 { confirmForget = nil } }),
+                            titleVisibility: .visible, presenting: confirmForget) { connection in
+            Button("Forget", role: .destructive) { forget(connection.id) }
+        } message: { _ in
+            Text("Its key, addresses and this device's widget data for it are deleted. You can pair it again from the computer's settings.")
+        }
+    }
+
+    /// Why a row is not simply "shown": the window shows another computer in place of the user's pick.
+    private func note(for connection: HostConnection) -> String? {
+        guard picker.isFailedOver else { return nil }
+        if connection.id == picker.pick { return "Your pick · back when it answers" }
+        if connection.id == picker.shown { return "Shown while your pick is not answering" }
+        return nil
     }
 }
 
 struct HostRow: View {
     let connection: HostConnection
+    var note: String?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -56,6 +97,12 @@ struct HostRow: View {
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    if let note {
+                        Label(note, systemImage: "arrow.triangle.swap")
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                            .lineLimit(2)
+                    }
                 }
             }
             .padding(.vertical, 4)
