@@ -30,7 +30,9 @@ final class StackTests: XCTestCase {
         XCTAssertEqual(stack.cards[0].options["seconds"], .bool(true))
         XCTAssertEqual(stack.interval, 20)
         XCTAssertTrue(stack.showsDots)
-        XCTAssertEqual(stack.identity, "c1=clock,card-1=weather,card-5=stat,g=gauge|20.0")
+        XCTAssertEqual(stack.identity, SmartStack.Identity(cards: [["c1", "clock"], ["card-1", "weather"], ["card-5", "stat"], ["g", "gauge"]], interval: 20))
+        XCTAssertNotEqual(SmartStack(options: try json(#"{"widgets":[{"id":"a","type":"clock"},{"id":"b","type":"media"}]}"#)).identity,
+                          SmartStack(options: try json(#"{"widgets":[{"id":"a=clock,b","type":"media"}]}"#)).identity)
         XCTAssertNotEqual(SmartStack(options: try json(#"{"widgets":["clock"]}"#)).identity,
                           SmartStack(options: try json(#"{"widgets":["clock","media"]}"#)).identity)
     }

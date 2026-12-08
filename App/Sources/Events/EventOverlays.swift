@@ -5,7 +5,8 @@ import SwiftUI
 /// and the page pause badge. Drawn above the pages by `HostPanelView`.
 struct EventOverlays: View {
     let controller: PanelEventsController
-    let layout: PanelLayout
+    /// Nil while the host's pages load.
+    let layout: PanelLayout?
 
     var body: some View {
         ZStack {
@@ -56,6 +57,7 @@ struct EventOverlays: View {
 
     /// The page a request goes to, with its icon.
     private func label(_ request: PageSwitcher.Request) -> String {
+        guard let layout, !layout.pages.isEmpty else { return request.pageID }
         let id = request.kind == .home ? layout.pages[layout.homeIndex].id : request.pageID
         guard let page = layout.pages.first(where: { $0.id == id }) else { return id }
         return [page.icon, page.title].filter { !$0.isEmpty }.joined(separator: " ")

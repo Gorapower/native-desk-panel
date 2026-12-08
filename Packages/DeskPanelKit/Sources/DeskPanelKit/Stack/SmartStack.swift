@@ -41,8 +41,13 @@ public struct SmartStack: Equatable, Sendable {
     }
 
     /// Changes when the cards or their timing change (a new layout from the computer): the view starts over then.
-    public var identity: String {
-        cards.map { "\($0.id)=\($0.type)" }.joined(separator: ",") + "|\(interval)"
+    public var identity: Identity {
+        Identity(cards: cards.map { [$0.id, $0.type] }, interval: interval)
+    }
+
+    public struct Identity: Hashable, Sendable {
+        var cards: [[String]]
+        var interval: TimeInterval
     }
 
     /// Parses `options.widgets`: an array of `{id,type,options,enabled}` or type names, or a string (a JSON array,

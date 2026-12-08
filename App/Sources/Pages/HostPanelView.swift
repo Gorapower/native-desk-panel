@@ -41,6 +41,8 @@ struct HostPanelView: View {
                     PanelWaitingView(connection: connection)
                 }
             }
+            // Above the waiting view too: a notification that comes while the pages load still shows.
+            .overlay { EventOverlays(controller: events, layout: scene.layout) }
             .sheet(isPresented: closedByUser($overviewShown)) {
                 if let layout = scene.layout {
                     OverviewView(connection: connection, layout: layout, current: scene.pageIndex, screen: proxy.size,
@@ -62,6 +64,8 @@ struct HostPanelView: View {
                                      events.togglePagePause()
                                  })
                     .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in noteTouch() })
+                    // The sheet covers the panel: its events show here (toast, Stay on a countdown).
+                    .overlay { EventOverlays(controller: events, layout: layout) }
                 }
             }
         }
@@ -103,6 +107,7 @@ struct HostPanelView: View {
                     }
                 }
             }
+            .overlay { EventOverlays(controller: events, layout: scene.layout) }
         }
         .onAppear(perform: applyLayout)
         .onChange(of: connection.session.layout) { applyLayout() }
@@ -168,9 +173,6 @@ struct HostPanelView: View {
                     .transition(.opacity)
                     .allowsHitTesting(false)
             }
-        }
-        .overlay {
-            EventOverlays(controller: events, layout: layout)
         }
         .overlay(alignment: .topTrailing) {
             ConnectionPill(connection: connection).padding(8)
