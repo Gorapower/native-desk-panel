@@ -20,9 +20,12 @@ public struct AgentState: Decodable, Equatable, Sendable {
     public var events: [PanelEvent]
     /// The latest system sample; null for the first second after the agent starts.
     public var pc: PCSnapshot?
+    /// While rules are paused (the overview's button), until when: agent clock, Unix milliseconds.
+    public var rulesPaused: Int64?
 
     public init(ts: Int64? = nil, host: String? = nil, os: String? = nil, cfgVersion: String? = nil,
-                pushVersion: Int64? = nil, evSeq: Int64? = nil, events: [PanelEvent] = [], pc: PCSnapshot? = nil) {
+                pushVersion: Int64? = nil, evSeq: Int64? = nil, events: [PanelEvent] = [], pc: PCSnapshot? = nil,
+                rulesPaused: Int64? = nil) {
         self.ts = ts
         self.host = host
         self.os = os
@@ -31,9 +34,10 @@ public struct AgentState: Decodable, Equatable, Sendable {
         self.evSeq = evSeq
         self.events = events
         self.pc = pc
+        self.rulesPaused = rulesPaused
     }
 
-    enum CodingKeys: String, CodingKey { case ts, host, os, cfgVersion, pushVersion, evSeq, events, pc }
+    enum CodingKeys: String, CodingKey { case ts, host, os, cfgVersion, pushVersion, evSeq, events, pc, rulesPaused }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -46,6 +50,7 @@ public struct AgentState: Decodable, Equatable, Sendable {
         // One malformed event must not cost the whole state (and with it the heartbeat).
         events = (try c.decodeIfPresent([Lossy<PanelEvent>].self, forKey: .events) ?? []).compactMap(\.value)
         pc = try c.decodeIfPresent(PCSnapshot.self, forKey: .pc)
+        rulesPaused = try c.decodeLenientInt64(forKey: .rulesPaused)
     }
 }
 

@@ -1,4 +1,57 @@
-# Proof record — S14 multi-computer parity (2026-12-08)
+# Proof record — S2 layout engine and navigation (2026-12-08)
+
+Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode.
+
+| Check | Agent | Result |
+| --- | --- | --- |
+| `swift test` (DeskPanelKit, macOS): grid size (12 × 6, tablet rows 12 × 10 / 12 × 8 / iPad mini 12 × 9, upright columns), landscape placement and clipping, rows a phone does not have, `landscapeHidden`, portrait auto-pack (reading order, first free place, wide widgets keep their area, rows grow past 12), a page's own upright layout (rounding, clamping, unusable places, unknown types), enabled and per-phone pages, home page, page references, display options, `PanelScene` paging with wrap, kept page across layouts, idle return, widget catalog and keys, rules pause sent once | Recorded stock 0.10.19 fixtures (`Fixtures/stock-0.10.19/config/`) + synthetic edge cases (`Fixtures/synthetic/config/`) | 131 run, 130 passed, 1 skipped (stock test without a link) |
+| `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 130 passed, 1 skipped |
+| `xcodebuild test -scheme NativeDeskPanel`, iPhone 17 / iOS 27.2 | none | 6 passed: Keychain (2) and the widget registry contract (4: one group per slice, a slice registers only its own types, no duplicates, no iOS-exception type) |
+| Capture with `curl` | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated config with 31 template pages, a custom upright page with a `landscapeHidden` widget, a page using tablet rows, a disabled page, `idleSec` on two pages and one phone with its own pages and home page; ports 18865/18866 | Source of `Fixtures/stock-0.10.19/config/`: `GET /api/config` for an unknown device (all pages) and for the configured phone (3 pages, home `clock`), the same with tablet rows on, `POST /api/rules/pause?minutes=60` and `=0`, and `/api/state` while paused (`rulesPaused`) |
+| Simulator screenshots below | Fake agent on Linux over the LAN, pinned TLS, serving the recorded stock config (`--config`, `/config/use`) | Every template on iPhone and iPad in both orientations by sideways swipes, each sweep wrapping back to page 1; overview; tablet rows; docked page bar; idle return |
+
+## Every template, placeholder cards
+
+Each sheet is one sweep: 31 templates, the custom upright page (32), the tablet-rows page (33) and the wrap back to
+page 1. Upright pages pack automatically into 6 columns (12 on an iPad with tablet rows) except page 32, which uses
+its own layout (the Note there is `landscapeHidden`, so it shows only upright). Page 31 (`desktop`) holds the Apps
+(this device) widget (`phoneapps`), an iOS exception, shown as unavailable.
+
+| iPhone 17 landscape | iPhone 17 portrait |
+| --- | --- |
+| ![](s2-iphone-templates-landscape.png) | ![](s2-iphone-templates-portrait.png) |
+
+| iPad mini landscape | iPad mini portrait |
+| --- | --- |
+| ![](s2-ipad-templates-landscape.png) | ![](s2-ipad-templates-portrait.png) |
+
+## Single screens
+
+| iPhone: Home packed upright | iPhone: page with its own upright layout | iPhone: Dashboard, 12 × 6 |
+| --- | --- | --- |
+| ![](s2-iphone-home-portrait.png) | ![](s2-iphone-upright-portrait.png) | ![](s2-iphone-dashboard-landscape.png) |
+
+| iPhone: tablet-rows page on a phone (rows 7–10 left off, cut to 6 rows) | iPad: Dashboard, full width | iPad: with the sidebar |
+| --- | --- | --- |
+| ![](s2-iphone-tall-landscape-phone-rows.png) | ![](s2-ipad-dashboard-landscape.png) | ![](s2-ipad-landscape-sidebar.png) |
+
+Tablet rows on (iPad mini): Home and the tablet-rows page in landscape (more rows in the space the panel gets under
+the navigation bar), then upright, packed into 12 columns, where the 2-row strip at row 9 appears.
+
+![](s2-ipad-tablet-rows.png)
+
+| iPad: overview (tablet rows) | iPhone: page bar docked left; upright page, then 19 s later the idle return to this phone's home page (`clock`); landscape |
+| --- | --- |
+| ![](s2-ipad-overview-tablet-rows.png) | ![](s2-iphone-page-bar-left-idle-return.png) |
+
+| iPhone: overview with its buttons | iPhone: waiting for the first layout (navigation bar kept in landscape) |
+| --- | --- |
+| ![](s2-iphone-overview-landscape.png) | ![](s2-iphone-waiting-landscape.png) |
+
+Not exercised on the Simulator: the rules pause button against a live agent (unit-tested against the recorded stock
+answers) and the `auto` page bar mode.
+
+# Earlier: proof record — S14 multi-computer parity (2026-12-08)
 
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. No agent protocol
 change in this slice (no new endpoint or field), so the stock-agent check was not re-run; the address search probes
