@@ -169,6 +169,17 @@ final class EventsTests: XCTestCase {
         XCTAssertNil(released)
     }
 
+    func testStateRevisionCountsAppliedStatesOnly() {
+        let session = HostSession(hostID: HostID("h"))
+        _ = session.applyPolled(AgentState(ts: 2_000, evSeq: 0, rules: ["focus"]), ticket: session.pollTicket, at: t0)
+        XCTAssertEqual(session.stateRevision, 1)
+        _ = session.applyPolled(AgentState(ts: 1_000, evSeq: 0, rules: []), ticket: session.pollTicket, at: t0)
+        XCTAssertEqual(session.stateRevision, 1, "an older answer is not shown, so its rule list is not news")
+        XCTAssertEqual(session.state?.rules, ["focus"])
+        _ = session.applyPolled(AgentState(evSeq: 0, rules: []), ticket: session.pollTicket, at: t0)
+        XCTAssertEqual(session.stateRevision, 2, "a state without ts is applied")
+    }
+
     func testInboxKeepsTheLastThirty() {
         var inbox = NotificationInbox()
         for i in 1...35 { inbox.add(PanelNotification(title: "n\(i)"), at: t0.addingTimeInterval(Double(i))) }

@@ -51,8 +51,8 @@ final class PanelEventsController {
     @ObservationIgnored var closeOverlays: () -> Void = {}
     /// Starts the view's idle time again; set by the view.
     @ObservationIgnored var resetIdle: () -> Void = {}
-    /// When the host last answered with a state whose rule list was looked at.
-    @ObservationIgnored private var rulesCheckedAt: Date?
+    /// The session's state revision whose rule list was looked at last.
+    @ObservationIgnored private var rulesChecked: Int?
     /// Requests that arrive together are looked at together: the queue waits this long after the first one.
     @ObservationIgnored private var batchUntil: Date?
 
@@ -110,7 +110,7 @@ final class PanelEventsController {
         let wasEmpty = switcher.queue.isEmpty
         defer {
             // The first request in an empty queue opens the window; the ones that follow within it join it.
-            if wasEmpty, !switcher.queue.isEmpty, batchUntil == nil { batchUntil = now.addingTimeInterval(0.25) }
+            if wasEmpty, !switcher.queue.isEmpty { batchUntil = now.addingTimeInterval(0.25) }
         }
         switch command {
         case let .notify(notification):
@@ -202,8 +202,8 @@ final class PanelEventsController {
             return
         }
         // Only a new state says which rules are active: a list held from before a rule started proves nothing.
-        if let state = connection.state, let answered = connection.health.lastSuccessAt, answered != rulesCheckedAt {
-            rulesCheckedAt = answered
+        if let state = connection.state, connection.session.stateRevision != rulesChecked {
+            rulesChecked = connection.session.stateRevision
             switcher.activeRules(state.rules, at: now)
         }
         if let until = context.rulesPausedUntil, until > now { switcher.dropRuleRequests() }
@@ -217,6 +217,7 @@ final class PanelEventsController {
                 switcher.requestHome(at: now)
             }
         }
+        if switcher.queue.isEmpty { batchUntil = nil }
         if let until = batchUntil {
             guard now >= until else { return }
             batchUntil = nil

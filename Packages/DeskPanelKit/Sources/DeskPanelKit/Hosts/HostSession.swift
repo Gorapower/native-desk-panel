@@ -14,6 +14,8 @@ public final class HostSession {
 
     /// The newest state applied (a late or older answer never replaces a newer one).
     public private(set) var state: AgentState?
+    /// Counts the states applied (a late or older answer that is not shown does not count).
+    @ObservationIgnored public private(set) var stateRevision = 0
     public private(set) var config: AgentConfig?
     /// The pages `config` describes for this device, read once per config.
     public private(set) var layout: PanelLayout?
@@ -108,6 +110,7 @@ public final class HostSession {
         update.received = true
         if outcome.isFresh {
             state = newState
+            stateRevision += 1
             update.applied = true
             if let pc = newState.pc {
                 // Agents without `seq` get every answer counted as a new sample.
