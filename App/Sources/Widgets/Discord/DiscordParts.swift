@@ -345,14 +345,21 @@ struct DiscordChatView: View {
 
     var body: some View {
         if picking {
-            ServiceCard(title: "", symbol: "", feed: pickerFeed, padding: 0) { chat in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Label("Choose a channel", systemImage: "number").font(.caption.weight(.semibold))
-                        Spacer()
-                        channelButton
+            VStack(alignment: .leading, spacing: 6) {
+                // the header stays while the list loads or fails, so Done always leaves the picker
+                HStack {
+                    Label("Choose a channel", systemImage: "number").font(.caption.weight(.semibold))
+                    Spacer()
+                    channelButton
+                }
+                ServiceCard(title: "", symbol: "", feed: pickerFeed, padding: 0) { chat in
+                    if !chat.enabled {
+                        DeckMessage(text: "The Discord chat is off in the computer's settings.", symbol: "bubble.left.and.bubble.right")
+                    } else if !chat.ready {
+                        DeckMessage(text: chat.error ?? "The chat is not ready.", symbol: "bubble.left.and.bubble.right")
+                    } else {
+                        picker(chat)
                     }
-                    picker(chat)
                 }
             }
         } else {

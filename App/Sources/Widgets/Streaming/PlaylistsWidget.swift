@@ -9,6 +9,7 @@ struct PlaylistsWidget: View {
     let kinds: [String]
     @State private var deck: DeckWidgetModel
     @State private var service: ServiceWidgetModel
+    @State private var busy: Set<String> = []
 
     init(context: WidgetContext, kinds: [String]) {
         self.context = context
@@ -34,7 +35,7 @@ struct PlaylistsWidget: View {
                         }
                     }
                     .buttonStyle(ServiceButtonStyle())
-                    .disabled(!item.available || service.isBusy(item.id))
+                    .disabled(!item.available || busy.contains(item.id))
                     .accessibilityIdentifier("deck-action-\(item.id)")
                 }
             }
@@ -42,9 +43,19 @@ struct PlaylistsWidget: View {
     }
 
     private func play(_ item: DeckItem) async {
+        guard !busy.contains(item.id) else { return }
+        busy.insert(item.id)
+        defer { busy.remove(item.id) }
         let path = DeckRules.actionCommand(type: context.widget.type, item: item).path
-        await service.perform(item.id) { try await $0.deckAction(path, slow: true) }
-        if let status = service.status, service.statusIsError { deck.show(status, error: true) }
+        DeckHaptics.tap()
+        do {
+            try await service.client.deckAction(path, slow: true)
+        } catch let error as ServiceError {
+            deck.show(error.message, error: true)
+            DeckHaptics.failure()
+        } catch {
+            deck.show(ServiceError.unknownOutcome.message, error: true)
+        }
         deck.feed.refresh()
     }
 }

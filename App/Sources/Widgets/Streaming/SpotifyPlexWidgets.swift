@@ -172,7 +172,9 @@ struct SpotifyLibraryWidget: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             DeckTitle(title: ServiceTitle.of(context), symbol: "books.vertical")
-            if case let .playlist(id, name) = library.view {
+            if let refused = library.refused {
+                DeckMessage(text: refused, symbol: "lock")
+            } else if case let .playlist(id, name) = library.view {
                 HStack(spacing: 6) {
                     Button {
                         library.show(library.tab)
@@ -201,8 +203,10 @@ struct SpotifyLibraryWidget: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("spotify-library-tabs")
             }
-            listView
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            if library.refused == nil {
+                listView
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
             ServiceStatusLine(model: model)
         }
         .padding(10)
@@ -277,6 +281,8 @@ final class SpotifyLibraryModel {
     private(set) var tab: SpotifyLibraryView = .playlists
     private(set) var lists: [SpotifyLibraryView: SpotifyLibraryList] = [:]
     private(set) var loading = false
+    /// Set while the computer refuses this phone's library reads (403): no list or play control is shown.
+    private(set) var refused: String?
     @ObservationIgnored private let client: ServiceClient
     @ObservationIgnored private var schedule: Task<Void, Never>?
     @ObservationIgnored private var onScreen = false
@@ -360,10 +366,12 @@ final class SpotifyLibraryModel {
         switch result {
         case let .success(answer):
             networkError = false
+            refused = nil
             list.apply(answer, page: page)
         case let .failure(error) where error == .notAllowed:
             // the computer refused this phone: drop the rows so nothing offers to play
             networkError = true
+            refused = error.message
             list = SpotifyLibraryList(view: view)
             list.failed(error.message)
         case let .failure(error):
