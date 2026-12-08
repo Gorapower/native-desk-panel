@@ -43,6 +43,10 @@ struct NowPlayingWidget: View {
             }
         }
         .onChange(of: context.session.state?.playback.media) { _, reading in feed.take(reading) }
+        .onChange(of: feed.media?.trackKey) { _, key in
+            // the song changed under the finger (also when the bar is gone: a live stream, nothing playing)
+            if scrub != nil, key != scrubTrack { scrub = nil }
+        }
         .task(id: feed.media?.artId ?? 0) { await art.load(id: feed.media?.artId ?? 0, from: context.connection) }
         .mediaPolling(id: "media|" + context.key.description) { await feed.poll() }
         .onReceive(Self.ticker) { _ in
@@ -282,9 +286,6 @@ struct NowPlayingWidget: View {
                 .foregroundStyle(.secondary)
                 }
             }
-        }
-        .onChange(of: media?.trackKey) { _, key in
-            if scrub != nil, key != scrubTrack { scrub = nil } // the song changed under the finger
         }
     }
 

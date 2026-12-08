@@ -11,6 +11,7 @@ struct VolumeWidget: View {
     @State private var lastSent: (level: Int, at: TimeInterval)?
     /// Counts taps and holds; `gestureSent` is the last level sent, with the gesture that sent it.
     @State private var gesture = 0
+    @State private var holding = false
     @State private var gestureSent: (gesture: Int, level: Int)?
     @State private var pending: Task<Void, Never>?
     @Environment(\.panelLook) private var look
@@ -88,11 +89,12 @@ struct VolumeWidget: View {
                     .onChanged { value in
                         guard level?.canControl == true, case let .second(true, g?) = value else { return }
                         let v = levelAt(g.location, size: geo.size, vertical: vertical)
-                        if drag == nil { MediaHaptics.tap(); gesture += 1 } // a new hold
+                        if !holding { holding = true; MediaHaptics.tap(); gesture += 1 } // a new hold, its own number
                         drag = Double(v)
                         sendWhileMoving(v)
                     }
                     .onEnded { _ in
+                        holding = false
                         guard let v = drag else { return }
                         finish(Int(v))
                     }
