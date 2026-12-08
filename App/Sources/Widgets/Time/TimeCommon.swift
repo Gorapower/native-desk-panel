@@ -20,7 +20,8 @@ extension WidgetContext {
 
     /// A `color` option (`#rrggbb`).
     func optionColor(_ key: String, default fallback: String) -> Color {
-        Color(RGBColor(hex: text(key) ?? fallback) ?? RGBColor(hex: fallback)!)
+        let rgb = optionText(key).flatMap(RGBColor.init(hex:)) ?? RGBColor(hex: fallback)
+        return rgb.map(Color.init) ?? .accentColor
     }
 
     /// The widget's phone-local value in its host's store (observed: the view redraws when it changes).
@@ -106,12 +107,16 @@ struct TimeProgressRing<Content: View>: View {
 final class TimeAlertsController {
     let connection: HostConnection
     private(set) var toast: Toast?
+    /// Alarms that went off together wait their turn, so each one is seen.
+    @ObservationIgnored private var waiting: [Toast] = []
 
     struct Toast: Equatable, Identifiable {
         let id = UUID()
         let title: String
         let text: String
         let until: Date
+
+        func restarted(at now: Date) -> Toast { Toast(title: title, text: text, until: now.addingTimeInterval(6)) }
     }
 
     @ObservationIgnored private let feedback = PanelFeedback()
@@ -126,10 +131,12 @@ final class TimeAlertsController {
     @discardableResult
     func tick(at now: Date = Date(), quiet: Bool = false) -> Bool {
         if let toast, toast.until <= now { self.toast = nil }
+        if toast == nil, !waiting.isEmpty { toast = waiting.removeFirst().restarted(at: now) }
         guard let layout = connection.session.layout else { return false }
         let alerts = TimeAlarms.tick(layout: layout, store: connection.localStore, at: now)
         guard let last = alerts.last else { return false }
-        toast = Toast(title: last.title, text: last.text, until: now.addingTimeInterval(6))
+        waiting += alerts.map { Toast(title: $0.title, text: $0.text, until: now.addingTimeInterval(6)) }
+        if toast == nil { toast = waiting.removeFirst() }
         let settings = FeedbackSettings(config: connection.session.config?.config)
         if settings.vibrate {
             if let pattern = VibrationPattern(last.vibration.map(String.init).joined(separator: ",")) { feedback.vibrate(pattern) }
@@ -142,7 +149,7 @@ final class TimeAlertsController {
         return true
     }
 
-    func dismiss() { toast = nil }
+    func dismiss() { toast = waiting.isEmpty ? nil : waiting.removeFirst().restarted(at: Date()) }
 
     private func play(_ data: Data) {
         do {

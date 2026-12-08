@@ -76,7 +76,7 @@ public enum WidgetEdits {
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return "An item needs some text." }
-        if trimmed.count > checklistMaxLength { return "An item holds at most \(checklistMaxLength) characters." }
+        if trimmed.utf16.count > checklistMaxLength { return "An item holds at most \(checklistMaxLength) characters." }
         return nil
     }
 
@@ -99,7 +99,7 @@ public enum WidgetEdits {
     @MainActor
     public static func saveNote(_ host: any ServiceHost, page: String, widget: String, text: String,
                                 version: String) async throws -> WidgetEditResult {
-        guard text.count <= noteMaxLength else { return .refused("A note holds at most \(noteMaxLength) characters.") }
+        guard text.utf16.count <= noteMaxLength else { return .refused("A note holds at most \(noteMaxLength) characters.") }
         return try await send(host, notePath(page: page, widget: widget, text: text, version: version))
     }
 

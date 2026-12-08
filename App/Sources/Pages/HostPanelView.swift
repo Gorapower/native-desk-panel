@@ -265,7 +265,8 @@ struct HostPanelView: View {
                     last = now
                     tick(now)
                     // a timer or Pomodoro that ended lifts the night screen for a minute (S4)
-                    if timeAlerts.tick(at: now, quiet: display.nightOn) { display.alert(at: now) }
+                    // only while the app is in front: an alarm taken during the move to the background would go unseen
+                    if UIApplication.shared.applicationState == .active, timeAlerts.tick(at: now, quiet: display.nightOn) { display.alert(at: now) }
                     display.tick(at: now)
                     backdrop.tick(pageID: scene.pageID, look: display.look, settings: display.settings,
                                   nightOn: display.nightOn, at: now)

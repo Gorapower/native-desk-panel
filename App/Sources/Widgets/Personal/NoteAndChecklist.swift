@@ -19,7 +19,7 @@ struct NoteWidget: View {
     var body: some View {
         let shown = WidgetEditOverride.effective(override, loaded: NoteOptions.text(context.options),
                                                  configVersion: context.configVersion)
-        let color = context.optionColor("color", default: NoteOptions.color(context.options))
+        let color = context.optionColor("color", default: "#fbbf24")
         Button {
             guard WidgetEdits.canEdit(widgetID: context.widget.id), !context.configVersion.isEmpty else { return }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -71,14 +71,14 @@ private struct NoteEditor: View {
                     .padding(8)
                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
                     .disabled(saving)
-                    .onChange(of: text) { if text.count > WidgetEdits.noteMaxLength { text = String(text.prefix(WidgetEdits.noteMaxLength)) } }
+                    .onChange(of: text) { while text.utf16.count > WidgetEdits.noteMaxLength { text.removeLast() } }
                     .accessibilityIdentifier("note-editor-text")
                 HStack {
                     if let message {
                         Text(message).font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("note-editor-message")
                     }
                     Spacer()
-                    Text("\(text.count)/\(WidgetEdits.noteMaxLength)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text("\(text.utf16.count)/\(WidgetEdits.noteMaxLength)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
             .padding()
@@ -253,8 +253,8 @@ private struct ChecklistEditor: View {
                                 TextField("Item", text: $renameText)
                                     .onSubmit { commitRename(i, item) }
                                     .accessibilityIdentifier("checklist-rename-field")
-                                Button("Save") { commitRename(i, item) }.disabled(busy)
-                                Button("Cancel", role: .cancel) { renaming = nil }
+                                Button("Save") { commitRename(i, item) }.buttonStyle(.borderless).disabled(busy)
+                                Button("Cancel", role: .cancel) { renaming = nil }.buttonStyle(.borderless)
                             }
                         } else {
                             HStack {
@@ -262,6 +262,7 @@ private struct ChecklistEditor: View {
                                     renaming = i
                                     renameText = item
                                 }
+                                .buttonStyle(.borderless)
                                 .foregroundStyle(.primary)
                                 Spacer()
                                 Button(role: .destructive) {
@@ -343,7 +344,9 @@ private struct ChecklistEditor: View {
                 message = reason
             }
         } catch WidgetEditError.unknownOutcome {
-            // the change may have been stored: show the computer's list. Its version makes a repeat safe.
+            // the change may have been stored: show the computer's list. Its version makes a repeat safe, and the
+            // draft is cleared so a second Add of the same text is the user's own choice.
+            if case .add = op { newItem = "" }
             await reload()
             message = "No answer from the computer. Showing its list as it is now."
         } catch {
