@@ -5,7 +5,7 @@ the agent's usbmuxd side is played by a dialer on the Mac, which the Simulator r
 
 | Check | Agent | Result |
 | --- | --- | --- |
-| `swift test` (DeskPanelKit, macOS): handshake lines and HMAC (vector computed the way `IosUsbBridge.Auth` does), host matching by key, the relay end to end on loopback (a pipe joins the host whose key answered and carries a request, wrong answer and silent dialer closed, idle pipes that end take the cable down, stop closes pipes and listener), `HostConnection` route choice (cable first, Wi-Fi fallback in the same request, stream moves onto the cable and back, Retry keeps the pipes, per-host links in the registry) | Scripted transports and loopback test dialers on free ports (never 8765) | 106 run, 105 passed, 1 skipped (stock test without a link) |
+| `swift test` (DeskPanelKit, macOS): handshake lines and HMAC (vector computed the way `IosUsbBridge.Auth` does), host matching by key, the relay end to end on loopback (a pipe joins the host whose key answered and carries a request, wrong answer and silent dialer closed, idle pipes that end take the cable down, stop closes pipes and listener), `HostConnection` route choice (cable first, Wi-Fi fallback in the same request, stream moves onto the cable and back, Retry keeps the pipes, per-host links in the registry) | Scripted transports and loopback test dialers on free ports (never 8765) | 107 run, 106 passed, 1 skipped (stock test without a link) |
 | `xcodebuild test -scheme DeskPanelKit`, iPhone 18 Pro / iOS 27.2 | Same (the relay tests run inside the Simulator) | 105 passed, 1 skipped |
 | `xcodebuild test -scheme NativeDeskPanel`, iPhone 18 Pro / iOS 27.2 | none (Keychain) | 2 passed |
 | `StockAgentIntegrationTests` with `NDP_STOCK_PAIR_LINK` (macOS → Linux over LAN), now with a cable leg: an in-test dialer joins relay pipes to the agent's Wi-Fi listener like `IosUsbBridge` | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated config, ports 18765/18766 | Passed: `STOCK-AGENT-USB route=cable stream=open relays=1 bytes=9844 samples=3`, then with the dialer stopped `STOCK-AGENT-USB-FALLBACK route=wifi stream=open phase=online` |
@@ -27,6 +27,8 @@ per request. The dialer now runs in an attached ssh session (`AGENTS.md` › Pro
 **Pending (physical device):** a real cable with usbmuxd on macOS, Linux and Windows hosts. Not claimed here.
 
 ## iPhone 18 Pro — iOS 27.2 (`6A5E442A-1F89-4E1D-AB75-0302A4259041`)
+
+The S15 task named this simulator for the iPhone proof (instead of the iPhone 17 listed in `AGENTS.md`).
 
 | Wi-Fi only | Dialer started: over the USB cable | Dialer stopped: back on Wi-Fi |
 | --- | --- | --- |

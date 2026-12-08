@@ -18,12 +18,16 @@ public struct RetryPolicy: Equatable, Sendable {
     /// After a failed stream attempt; doubles per failure in a row up to `streamMaxBackoff`.
     public var streamInitialBackoff: TimeInterval
     public var streamMaxBackoff: TimeInterval
+    /// While the USB cable is up but the stream runs over Wi-Fi (its cable attempt failed), how long before the
+    /// stream tries the cable again.
+    public var cableRetryInterval: TimeInterval
     /// How often each resource is loaded while the host answers (besides version changes and events).
     public var refreshIntervals: [HostResource: TimeInterval]
 
     public init(pollInterval: TimeInterval = 1, initialBackoff: TimeInterval = 2, maxBackoff: TimeInterval = 10,
                 streamEnabled: Bool = true, streamLiveWindow: TimeInterval = 3, streamReopenDelay: TimeInterval = 0.3,
                 streamInitialBackoff: TimeInterval = 2, streamMaxBackoff: TimeInterval = 30,
+                cableRetryInterval: TimeInterval = 10,
                 refreshIntervals: [HostResource: TimeInterval] = RetryPolicy.standardRefreshIntervals) {
         self.pollInterval = pollInterval
         self.initialBackoff = initialBackoff
@@ -33,6 +37,7 @@ public struct RetryPolicy: Equatable, Sendable {
         self.streamReopenDelay = streamReopenDelay
         self.streamInitialBackoff = streamInitialBackoff
         self.streamMaxBackoff = streamMaxBackoff
+        self.cableRetryInterval = cableRetryInterval
         self.refreshIntervals = refreshIntervals
     }
 

@@ -156,6 +156,45 @@ final class CableRouteTests: XCTestCase {
         connection.stop()
     }
 
+    func testAStreamThatFellBackToWiFiTriesTheCableAgain() async {
+        let agent = ScriptedAgent()
+        let wifi = ScriptedStream(), wifiFallback = ScriptedStream(), viaCable = ScriptedStream()
+        agent.queue(wifi)
+        agent.queue(wifiFallback)
+        agent.queue(viaCable)
+        final class Attempts: @unchecked Sendable { var cable = 0 }
+        let attempts = Attempts()
+        var policy = fast
+        policy.cableRetryInterval = 0.3
+        let transport = FakeTransport(pin: Fixture.stockFingerprint, handler: { try agent.handle($0) }, streamHandler: { request in
+            // The first stream over the cable fails (a bad pipe); the relay itself stays up.
+            if request.url?.host == "127.0.0.1" {
+                attempts.cable += 1
+                if attempts.cable == 1 { throw TransportError.cannotConnect }
+            }
+            return try agent.openStream(request)
+        })
+        let cables = FakeCableFactory()
+        let connection = HostConnection(credentials: credentials(token: "FIXTURE-TOKEN-cable"),
+                                        makeTransport: { _, _ in transport }, makeCableLink: cables.factory,
+                                        identity: .test, policy: policy)
+        connection.start()
+        pumps.append(agent.pump(wifi))
+        await waitUntil("streaming over Wi-Fi") { connection.isStreaming(at: Date()) }
+
+        cables.links[0].plug(50_006)
+        pumps.append(agent.pump(wifiFallback))
+        await waitUntil("the cable attempt failed and Wi-Fi took the stream") {
+            attempts.cable == 1 && transport.streamRequests.last?.url?.host == "192.168.1.20" && connection.isStreaming(at: Date())
+        }
+        pumps.append(agent.pump(viaCable))
+        await waitUntil("the stream tried the cable again and stays on it") {
+            connection.activeRoute == .cable && connection.isStreaming(at: Date()) && transport.streamRequests.last?.url?.host == "127.0.0.1"
+        }
+        XCTAssertEqual(attempts.cable, 2)
+        connection.stop()
+    }
+
     func testRetryKeepsTheCableAndStopClosesIt() async {
         var polling = fast
         polling.streamEnabled = false

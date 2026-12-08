@@ -56,6 +56,8 @@ public final class HostConnection: Identifiable {
     @ObservationIgnored private var cableStarted = false
     /// The route of the open (or opening) stream.
     @ObservationIgnored private var streamRoute: HostRoute?
+    /// When the stream last tried the cable.
+    @ObservationIgnored private var lastCableStreamAttemptAt: Date?
     @ObservationIgnored private let identity: ClientIdentity
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
@@ -203,6 +205,13 @@ public final class HostConnection: Identifiable {
         if (port != nil && !onCable) || (port == nil && onCable) { restartStream() }
     }
 
+    /// The cable is up but the stream fell back to Wi-Fi (its cable attempt failed): try the cable again now and then.
+    private func retryCableStreamIfDue(at date: Date) {
+        guard policy.streamEnabled, cablePort != nil, streamStatus == .open, case .network = streamRoute else { return }
+        if let last = lastCableStreamAttemptAt, date.timeIntervalSince(last) < policy.cableRetryInterval { return }
+        restartStream()
+    }
+
     private func restartStream() {
         streamTask?.cancel()
         streamStatus = .closed
@@ -246,6 +255,7 @@ public final class HostConnection: Identifiable {
                 delay = policy.pollInterval // the live stream answers
             }
             guard !Task.isCancelled else { return }
+            retryCableStreamIfDue(at: now())
             loadDueResources(at: now())
             nextAttemptAt = now().addingTimeInterval(delay)
             do { try await sleep(delay) } catch { return }
@@ -336,6 +346,7 @@ public final class HostConnection: Identifiable {
                                                     identity: identity) else { continue }
             streamStatus = .connecting
             streamRoute = endpoint.route
+            if endpoint.route == .cable { lastCableStreamAttemptAt = now() }
             let response: HTTPURLResponse
             let body: AsyncThrowingStream<Data, Error>
             do {
@@ -369,6 +380,8 @@ public final class HostConnection: Identifiable {
             lastStreamStateAt = nil
             return delivered
         }
+        // A cancelled attempt must not reset the state of the stream that replaced it.
+        guard !Task.isCancelled else { return false }
         streamStatus = .closed
         streamRoute = nil
         return false

@@ -46,7 +46,7 @@ public final class USBRelay: @unchecked Sendable {
 
     /// Makes one host's link. Pass this to `HostRegistry`.
     public var linkFactory: CableLinkFactory {
-        { [self] id, token in USBHostLink(relay: self, hostID: id, token: token) }
+        { [self] _, token in USBHostLink(relay: self, token: token) }
     }
 
     /// The port the listener is bound to, once it is ready (nil while stopped).
@@ -195,7 +195,6 @@ public final class USBRelay: @unchecked Sendable {
 /// One paired host's end of the cable: its authenticated pipes, the requests running on them, and the loopback port
 /// its `HostConnection` sends to. Created by `USBRelay.linkFactory`; all work runs on the relay's queue.
 final class USBHostLink: CableLink, @unchecked Sendable {
-    let hostID: HostID
     let token: String
     private let relay: USBRelay
     private var queue: DispatchQueue { relay.queue }
@@ -207,13 +206,14 @@ final class USBHostLink: CableLink, @unchecked Sendable {
     private var idle: [Pipe] = []
     private var sessions: [ObjectIdentifier: Session] = [:]
     private var published: UInt16?
+    /// Bumped by `stop()`, so a request still waiting for a pipe from before never takes one after a restart.
+    private var epoch = 0
 
     /// How long a request waits for a pipe when every pipe is busy (the agent dials a new one within seconds).
     static let pipeWait: TimeInterval = 3
 
-    init(relay: USBRelay, hostID: HostID, token: String) {
+    init(relay: USBRelay, token: String) {
         self.relay = relay
-        self.hostID = hostID
         self.token = token
     }
 
@@ -232,6 +232,7 @@ final class USBHostLink: CableLink, @unchecked Sendable {
         queue.async { [self] in
             guard running else { return }
             running = false
+            epoch += 1
             onChange = nil
             relay.detach(self)
             proxyRetry?.cancel()
@@ -327,7 +328,7 @@ final class USBHostLink: CableLink, @unchecked Sendable {
                 return
             }
             connection.start(queue: self.queue)
-            self.waitForPipe(connection, deadline: Date().addingTimeInterval(Self.pipeWait))
+            self.waitForPipe(connection, epoch: self.epoch, deadline: Date().addingTimeInterval(Self.pipeWait))
         }
         listener.stateUpdateHandler = { [weak self, weak listener] state in
             guard let self, let listener, self.proxy === listener else { return }
@@ -359,8 +360,8 @@ final class USBHostLink: CableLink, @unchecked Sendable {
         queue.asyncAfter(deadline: .now() + 1, execute: retry)
     }
 
-    private func waitForPipe(_ local: NWConnection, deadline: Date) {
-        guard running else {
+    private func waitForPipe(_ local: NWConnection, epoch: Int, deadline: Date) {
+        guard running, epoch == self.epoch else {
             local.cancel()
             return
         }
@@ -373,7 +374,7 @@ final class USBHostLink: CableLink, @unchecked Sendable {
             return
         }
         queue.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-            self?.waitForPipe(local, deadline: deadline)
+            self?.waitForPipe(local, epoch: epoch, deadline: deadline)
         }
     }
 
@@ -434,7 +435,8 @@ final class USBHostLink: CableLink, @unchecked Sendable {
 
     private final class Pipe {
         let connection: NWConnection
-        var session: Session?
+        /// Weak: the session owns its pipe, and the link's `sessions` keeps the session while it runs.
+        weak var session: Session?
         var ended = false
 
         init(connection: NWConnection) { self.connection = connection }
