@@ -1,5 +1,8 @@
 # Proof record — S10 Discord, OBS, Spotify and Plex (2026-12-08)
 
+Reviewed with gpt-6.2-sol (4 rounds; approved). Review added the chat channel picker, stricter OBS and share gating, a 20 s
+budget for Spotify and Plex, and safer library paging; each fix was rechecked in the Simulator (rows marked "after review").
+
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. Simulators driven only
 through the T3 Device tools.
 
@@ -8,9 +11,9 @@ is **pending real-host validation** (see the end of this page).
 
 | Check | Agent | Result |
 | --- | --- | --- |
-| `swift test` (DeskPanelKit, macOS): decoding of `/api/obs`, `/api/controls/obs`, `/api/discord`, `/chat`, `/sounds`, `/share`, `/api/controls/spotify/state`, `/library`, `/api/controls/plex/state`; every command path (ids percent-encoded); 400 `{error}`, 200 `{ok:false}`, 403, 404, 501 and a lost answer (sent once, never again); per-host, per-path feeds with backoff; OBS timers; Discord servers and favourites filter, watch list, soundboard order, ping parsing and clearing, mentions, quick view; favourite write (path, 200/409/400/403, the returned version used until the config reloads); Spotify library paging (cap, duplicates, reconnect, notes, retry times); playlist widgets through S6's action groups | Stock 0.10.19 answers (`Fixtures/stock-0.10.19/integrations/`) and fixtures written from the agent's C# records (`Fixtures/synthetic/{obs,discord,spotify,plex}/`) | 318 run, 316 passed, 2 skipped (the stock tests without a link) |
-| `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 315 passed, 2 skipped |
-| `xcodebuild test -scheme NativeDeskPanel`, iPhone 17 / iOS 27.2 | none | 9 passed, among them the registry contract (S10 registers only its own 18 types) |
+| `swift test` (DeskPanelKit, macOS): decoding of `/api/obs`, `/api/controls/obs`, `/api/discord`, `/chat`, `/sounds`, `/share`, `/api/controls/spotify/state`, `/library`, `/api/controls/plex/state`; every command path (ids percent-encoded); 400 `{error}`, 200 `{ok:false}`, 403, 404, 501 and a lost answer (sent once, never again); per-host, per-path feeds with backoff; OBS timers; Discord servers and favourites filter, watch list, soundboard order, ping parsing and clearing, mentions, quick view; favourite write (path, 200/409/400/403, the returned version used until the config reloads); Spotify library paging (cap, duplicates, reconnect, notes, retry times); playlist widgets through S6's action groups | Stock 0.10.19 answers (`Fixtures/stock-0.10.19/integrations/`) and fixtures written from the agent's C# records (`Fixtures/synthetic/{obs,discord,spotify,plex}/`) | 318 run, 316 passed, 2 skipped (the stock tests without a link); after rebasing on S3: 348 run, 346 passed, 2 skipped |
+| `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 315 passed, 2 skipped; after rebasing on S3: 346 passed, 2 skipped |
+| `xcodebuild test -scheme NativeDeskPanel`, iPhone 17 / iOS 27.2 | none | 9 passed, among them the registry contract (S10 registers only its own 18 types); after rebasing on S3: 11 passed |
 | Capture with `curl` | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated `HOME`/config, OBS, Discord, Spotify and Plex not configured, a page with `obs`, `discord`, `media-queue`, `spotify-library`, `plex-queue`, `obs-scenes` | Off states of every read; refusals: `POST /api/obs/record` 400 "controlling OBS is turned off…", `/api/controls/obs/record` 200 `ok:false`, `/api/discord/mute` 400, Spotify `favorite` and Plex `play-queued` `ok:false`, `discord-favorite` 409 on a stale version and 400 without one. Over the Wi-Fi port with the paired key: the same reads; `/api/controls/plex/check`, `/plex/playlists`, `/api/obs-test` 403 with no body (shown as "Not allowed on the computer."); any `Origin` 403 |
 | App on iPhone 17 and iPad mini, portrait and landscape | Fake agent on Linux over the LAN, `--os windows --config synthetic/config/streaming.json` (six pages, all 18 S10 types) | Screenshots below; each action in the next table was read back from the fake agent's action log |
 
