@@ -26,12 +26,21 @@ than English. 585 keys reuse the PhoneBox panel's own translations where the Eng
 | Arabic (RTL): approval card | [iphone-ar-approval](iphone-ar-approval.png) | [ipad-ar-approval](ipad-ar-approval.png) (`src/*` kept in order) |
 | German from the computer's config (system English) | [dashboard](iphone-de-host-dashboard.png), [approval](iphone-de-host-approval.png) | [approval with sidebar](ipad-de-host-approval.png) |
 | Arabic from the computer's config (system English) | [dashboard, RTL](iphone-ar-host-dashboard.png) | |
+| The computer's language changed German → Arabic while its panel is open | [still on page 2, redrawn in Arabic](iphone-ar-live-switch.png) (final build) | |
 
 What the pseudo-language shows: every text from the catalog is accented (`L()` texts also bracketed and ~40 % longer,
 SwiftUI's literals doubled by iOS); plain English on screen is user content from the computer (widget titles such as
 UPTIME, process and device names, the prompt text) or a brand. Truncation at double length appears in narrow places
 (the iPad sidebar title, widget headers), as expected; the real languages fit the same places in the Arabic and German
 runs.
+
+Review (3 rounds, gpt-6.2-sol) changed: a language change redraws the panel in place (texts observe
+`Localization.changes`) instead of rebuilding it, so the page, pause and queue stay; the connection error is kept
+untranslated and shown in the window's language; the fallback page keeps "Home" for routing and shows it translated;
+dates, weekday names, stock names and header case follow the shown language's locale; Discord channel kinds and the
+pet's mood are named in the language. Declined: translating only the built-in fallback page when a computer sends an
+identical one, and English casing for computer-typed titles under Turkish (the PhoneBox panel uppercases them with
+the panel language too, `main.js` `en()`).
 
 Found on the way and fixed: iOS's own pseudo-language flags eat the `%` of a placeholder (`1$@ on 2$@`), so the
 `L()` texts use the app's own pseudo-language; an Arabic sentence reversed a left-to-right value (`*/src`), so values
