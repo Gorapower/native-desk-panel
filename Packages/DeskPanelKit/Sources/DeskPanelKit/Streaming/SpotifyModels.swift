@@ -50,7 +50,7 @@ public struct SpotifyState: Decodable, Equatable, Sendable {
         error = c.lenient(.error)
         current = c.lenient(.current)
         playing = c.lenient(.playing)
-        queue = (c.lenient(.queue, [SpotifyItem].self) ?? []).filter { !$0.id.isEmpty }
+        queue = (c.lenient(.queue, [SpotifyItem?].self) ?? []).compactMap { $0 }.filter { !$0.id.isEmpty }
         libraryReconnect = c.lenient(.libraryReconnect) ?? false
     }
 }
@@ -106,7 +106,7 @@ public struct SpotifyLibraryPage: Decodable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         connected = c.lenient(.connected) ?? false
-        items = (c.lenient(.items, [SpotifyItem].self) ?? []).filter { !$0.id.isEmpty }
+        items = (c.lenient(.items, [SpotifyItem?].self) ?? []).compactMap { $0 }.filter { !$0.id.isEmpty }
         more = c.lenient(.more) ?? false
         reconnect = c.lenient(.reconnect) ?? false
         error = c.lenient(.error)
@@ -220,7 +220,7 @@ public struct PlexState: Decodable, Equatable, Sendable {
         error = c.lenient(.error)
         playing = c.lenient(.playing) ?? false
         current = c.lenient(.current)
-        queue = (c.lenient(.queue, [PlexItem].self) ?? []).filter { !$0.id.isEmpty }
+        queue = (c.lenient(.queue, [PlexItem?].self) ?? []).compactMap { $0 }.filter { !$0.id.isEmpty }
     }
 }
 

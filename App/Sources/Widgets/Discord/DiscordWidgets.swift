@@ -182,7 +182,7 @@ struct DiscordWidget: View {
         case .chat:
             DiscordChatView(connection: context.connection, model: model, status: status)
         case .share:
-            DiscordShareView(connection: context.connection, model: model)
+            DiscordShareView(connection: context.connection, model: model, canStart: status.share)
         }
     }
 }

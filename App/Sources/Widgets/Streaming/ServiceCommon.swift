@@ -52,8 +52,8 @@ final class ServiceWidgetModel {
     }
 
     /// A `/api/controls/…` command (`{ok, error}`).
-    func deck(_ path: String, key: String, done: String? = nil) async {
-        await perform(key, done: done) { try await $0.deckAction(path) }
+    func deck(_ path: String, key: String, done: String? = nil, slow: Bool = false) async {
+        await perform(key, done: done) { try await $0.deckAction(path, slow: slow) }
     }
 
     /// A `/api/obs` or `/api/discord` command (400 `{error}` when refused).
@@ -126,7 +126,7 @@ struct ServiceCard<Value: Decodable & Sendable, Content: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             if !title.isEmpty { DeckTitle(title: title, symbol: symbol) }
             Group {
-                if let value = feed.value {
+                if let value = feed.value, feed.lastError != .notAllowed {
                     content(value)
                 } else if let error = feed.lastError {
                     DeckMessage(text: error.message, symbol: error == .notAllowed ? "lock" : "wifi.exclamationmark")

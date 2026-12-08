@@ -148,9 +148,8 @@ struct ObsDeckWidget: View {
         _statusFeed = State(initialValue: ServiceFeed<ObsStatus>.for(context.connection, path: ObsRules.statusPath))
     }
 
-    /// nil until known: the controls stay enabled and the agent decides.
-    private var control: Bool? { statusFeed.value?.control }
-    private var locked: Bool { control == false }
+    /// The controls are enabled only once `GET /api/obs` reported `control`.
+    private var locked: Bool { statusFeed.value?.control != true }
 
     var body: some View {
         ServiceCard(title: ServiceTitle.of(context), symbol: kind.symbol, feed: feed, model: model, also: [statusFeed]) { deck in
@@ -159,7 +158,7 @@ struct ObsDeckWidget: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     content(deck)
-                    if locked {
+                    if statusFeed.value?.control == false {
                         Text(ObsRules.controlOff).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }

@@ -4,8 +4,11 @@ import Foundation
 /// whose refusal keeps the agent's reason: `/api/discord/{action}` and `/api/obs/{action}` answer 400 `{error}`.
 @MainActor
 public protocol ServiceHost: DeckHost {
-    /// Sends one POST, once, and returns the status and body whatever the status (never retried).
-    func sendCommandAnswer(_ path: String) async throws -> (status: Int, body: Data)
+    /// Sends one POST, once, and returns the status and body whatever the status (never retried). `timeout`: how
+    /// long to wait for the answer (Spotify and Plex may take longer than a state read).
+    func sendCommandAnswer(_ path: String, timeout: TimeInterval) async throws -> (status: Int, body: Data)
+    /// One GET with `timeout`; may be tried on the host's next address.
+    func serviceRead(_ path: String, timeout: TimeInterval) async throws -> (status: Int, body: Data)
 }
 
 /// Why an integration read or command did not complete.
@@ -89,6 +92,8 @@ public final class ServiceClient {
     public let deck: DeckClient
     public nonisolated let hostID: HostID
     private let host: any ServiceHost
+    /// The web panel's budget for integration calls: a Spotify play checks playback up to ten times before it answers.
+    public static let timeout: TimeInterval = 20
 
     public init(host: any ServiceHost) {
         self.host = host
@@ -110,13 +115,20 @@ public final class ServiceClient {
     }
 
     /// A `/api/controls/…` command: 200 `{ok, error}`; throws `.refused` with the agent's reason when `ok` is false.
+    /// `slow` (Spotify, Plex): waits up to `timeout` for the answer instead of the deck client's state timeout.
     @discardableResult
-    public func deckAction(_ path: String) async throws -> DeckResult {
+    public func deckAction(_ path: String, slow: Bool = false) async throws -> DeckResult {
         let result: DeckResult
-        do {
-            result = try await deck.post(path)
-        } catch let error as DeckError {
-            throw ServiceError.from(error)
+        if slow {
+            let body = try await action(path)
+            guard let decoded = try? JSONDecoder().decode(DeckResult.self, from: body) else { throw ServiceError.badAnswer }
+            result = decoded
+        } else {
+            do {
+                result = try await deck.post(path)
+            } catch let error as DeckError {
+                throw ServiceError.from(error)
+            }
         }
         guard result.ok else { throw ServiceError.refused(result.error ?? "The computer did not do this.") }
         return result
@@ -128,7 +140,7 @@ public final class ServiceClient {
         let status: Int
         let body: Data
         do {
-            (status, body) = try await host.sendCommandAnswer(path)
+            (status, body) = try await host.sendCommandAnswer(path, timeout: Self.timeout)
         } catch let error as HostCommandError {
             switch error {
             case .noAddress: throw ServiceError.notSent
@@ -150,7 +162,7 @@ public final class ServiceClient {
 
     private func rawRead(_ path: String) async throws -> (status: Int, body: Data) {
         do {
-            return try await host.deckRead(path)
+            return try await host.serviceRead(path, timeout: Self.timeout)
         } catch let error as DeckError {
             throw ServiceError.from(error)
         } catch is CancellationError {

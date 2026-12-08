@@ -79,7 +79,8 @@ public enum DiscordFavorites {
     public static func send(_ host: any ServiceHost, page: String, widget: String, kind: DiscordFavoriteKind, id: String,
                             on: Bool, version: String) async throws -> DiscordFavoriteResult {
         do {
-            let (status, body) = try await host.sendCommandAnswer(path(page: page, widget: widget, kind: kind, id: id, on: on, version: version))
+            let (status, body) = try await host.sendCommandAnswer(path(page: page, widget: widget, kind: kind, id: id, on: on, version: version),
+                                                                  timeout: AgentRequest.stateTimeout)
             return result(status: status, body: body)
         } catch let error as HostCommandError {
             throw error == .noAddress ? ServiceError.notSent : ServiceError.unknownOutcome

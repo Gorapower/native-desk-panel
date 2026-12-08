@@ -324,6 +324,11 @@ struct DiscordChatView: View {
     let model: ServiceWidgetModel
     let status: DiscordStatus
     @State private var feed: ServiceFeed<DiscordChat>
+    /// Choosing the channel: the servers, then the text channels of the one tapped.
+    @State private var picking = false
+    @State private var pickerServer: DiscordServer?
+    @State private var pickerChannels: [DiscordTextChannel]?
+    @State private var pickerError: String?
 
     init(connection: HostConnection, model: ServiceWidgetModel, status: DiscordStatus) {
         self.connection = connection
@@ -345,7 +350,14 @@ struct DiscordChatView: View {
                             .font(.caption.weight(.semibold)).lineLimit(1)
                         if let guild = chat.channel?.guild { Text(guild).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
                         Spacer()
-                        if status.chatControl {
+                        Button(picking ? "Done" : "Channel") {
+                            picking.toggle()
+                            pickerServer = nil
+                            pickerChannels = nil
+                        }
+                        .font(.caption)
+                        .accessibilityIdentifier("discord-chat-channel")
+                        if status.chatControl, !picking {
                             Button("Open in Discord") {
                                 Task { await model.action(DiscordCommand.chatOpen.path, key: "open") }
                             }
@@ -353,6 +365,9 @@ struct DiscordChatView: View {
                             .disabled(model.isBusy("open"))
                         }
                     }
+                    if picking {
+                        picker(chat)
+                    } else {
                     ScrollViewReader { proxy in
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: 6) {
@@ -366,8 +381,79 @@ struct DiscordChatView: View {
                         .onAppear { proxy.scrollTo(chat.messages.last?.id, anchor: .bottom) }
                         .onChange(of: chat.messages.last?.id) { _, id in proxy.scrollTo(id, anchor: .bottom) }
                     }
+                    }
                 }
             }
+        }
+    }
+
+    /// Servers, then that server's text channels (`?picker=true&guild=`); a choice is sent once with
+    /// `POST /api/discord/chat/choose`.
+    @ViewBuilder private func picker(_ chat: DiscordChat) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 4) {
+                if let server = pickerServer {
+                    Button { pickerServer = nil; pickerChannels = nil } label: {
+                        Label(server.name, systemImage: "chevron.left").font(.caption.weight(.semibold))
+                    }
+                    if let channels = pickerChannels {
+                        if channels.isEmpty { Text("No text channels.").font(.caption).foregroundStyle(.secondary) }
+                        ForEach(channels) { channel in
+                            pickerRow("#" + channel.name, unread: channel.unread) { choose(channel.id) }
+                        }
+                    } else if let pickerError {
+                        Text(pickerError).font(.caption).foregroundStyle(.red)
+                    } else {
+                        ProgressView()
+                    }
+                } else {
+                    if status.snapshot.inCall {
+                        pickerRow("Follow the voice channel", unread: false) { choose("voice") }
+                    }
+                    ForEach(chat.servers) { server in
+                        pickerRow(server.name, unread: server.unread) { open(server) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func pickerRow(_ title: String, unread: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title).font(.callout).lineLimit(1)
+                if unread { Circle().fill(Color.accentColor).frame(width: 6, height: 6) }
+                Spacer()
+            }
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isBusy("choose"))
+    }
+
+    private func open(_ server: DiscordServer) {
+        pickerServer = server
+        pickerChannels = nil
+        pickerError = nil
+        Task {
+            do {
+                let answer = try await model.client.read(DiscordRules.chatPath(picker: true, guild: server.id), as: DiscordChat.self)
+                guard pickerServer?.id == server.id else { return }
+                pickerChannels = answer.channels ?? []
+            } catch let error as ServiceError {
+                pickerError = error.message
+            } catch {}
+        }
+    }
+
+    private func choose(_ channel: String) {
+        Task {
+            await model.action(DiscordCommand.chatChoose(channel: channel).path, key: "choose")
+            picking = false
+            pickerServer = nil
+            pickerChannels = nil
+            feed.refresh(after: 0)
         }
     }
 }
@@ -414,11 +500,14 @@ struct DiscordMessageRow: View {
 struct DiscordShareView: View {
     let connection: HostConnection
     let model: ServiceWidgetModel
+    /// `/api/discord`'s `share`: starting a share is allowed (the bar's Control only allows Stop).
+    let canStart: Bool
     @State private var feed: ServiceFeed<DiscordShare>
 
-    init(connection: HostConnection, model: ServiceWidgetModel) {
+    init(connection: HostConnection, model: ServiceWidgetModel, canStart: Bool) {
         self.connection = connection
         self.model = model
+        self.canStart = canStart
         _feed = State(initialValue: DiscordFeeds.share(connection, apps: true))
     }
 
@@ -456,8 +545,12 @@ struct DiscordShareView: View {
                     }
                     .buttonStyle(ServiceButtonStyle())
                     .frame(height: 40)
-                    .disabled(model.isBusy("share"))
-                    if let apps = share.apps, !apps.isEmpty {
+                    .disabled(!canStart || model.isBusy("share"))
+                    if !canStart {
+                        Text("Turn on Control for the Discord widget on the computer to start a share.")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    if canStart, let apps = share.apps, !apps.isEmpty {
                         Text("Share an app").font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
                         DeckButtonGrid(items: apps, minWidth: 110, height: 40) { app in
                             Button(app.name) {

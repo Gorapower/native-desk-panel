@@ -73,6 +73,7 @@ class Integrations:
         self.discord_share = {"active": False, "name": None}
         self.discord_apps = load("discord/discord-share-apps.json")["apps"] if agent.args.os == "windows" else []
         self.discord_last = None
+        self.chat_channel = None  # chosen with /api/discord/chat/choose; None follows the voice channel
         self.watched = []
         # Spotify and Plex
         self.spotify_on = True
@@ -108,7 +109,16 @@ class Integrations:
             if path == "/api/discord/chat":
                 if not self.discord["chat"]:
                     return 200, {"enabled": False}
-                return 200, copy.deepcopy(self.discord_chat)
+                body = copy.deepcopy(self.discord_chat)
+                if self.chat_channel:
+                    body.update(channel=self.chat_channel, voice=False, callName=None)
+                if q.get("picker") == "true":
+                    body["messages"] = []
+                    body["picker"] = True
+                    if q.get("guild"):
+                        body["channels"] = [{"id": "13%s%02d" % (q["guild"][-15:], i), "name": n, "unread": i == 1}
+                                            for i, n in enumerate(["general", "raids", "memes"])]
+                return 200, body
             if path == "/api/discord/sounds":
                 if not self.discord["snapshot"]["channelId"]:
                     return 200, {"ready": False, "code": "noCall", "control": self.discord["control"]}
@@ -343,7 +353,18 @@ class Integrations:
                 return 400, {"error": "Discord opened its own picker", "code": "notDirect"}
             return 400, {"error": "unknown", "code": "unknown"}
         if action == "chat/choose":
-            return self.ok() if st["chat"] else (400, {"error": "the chat is turned off"})
+            if not st["chat"]:
+                return 400, {"error": "the chat is turned off"}
+            channel = q.get("channel") or ""
+            if channel == "voice":
+                self.chat_channel = None
+                return self.ok()
+            guild = next((sv for sv in self.discord_chat["servers"] if channel.startswith("13" + sv["id"][-15:])), None)
+            if not guild or not channel[-2:].isdigit() or int(channel[-2:]) > 2:
+                return 400, {"error": "unknown channel"}
+            name = ["general", "raids", "memes"][int(channel[-2:])]
+            self.chat_channel = {"id": channel, "name": name, "guild": guild["name"], "voice": False}
+            return self.ok()
         if action == "chat/open":
             if not st["chatControl"]:
                 return 400, {"error": "controlling Discord is turned off in the widget's settings"}

@@ -68,12 +68,6 @@ public final class ServiceFeed<Value: Decodable & Sendable> {
         restart(after: delay)
     }
 
-    /// Replaces the shown value (a phone-side edit the agent confirmed, before the next read).
-    public func set(_ value: Value) {
-        self.value = value
-        receivedAt = clock()
-    }
-
     private func restart(after first: TimeInterval) {
         task?.cancel()
         generation += 1

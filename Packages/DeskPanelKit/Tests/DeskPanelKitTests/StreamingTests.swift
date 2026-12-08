@@ -25,8 +25,11 @@ final class FakeServiceHost: ServiceHost {
         return body
     }
 
-    func sendCommandAnswer(_ path: String) async throws -> (status: Int, body: Data) {
+    private(set) var timeouts: [TimeInterval] = []
+
+    func sendCommandAnswer(_ path: String, timeout: TimeInterval) async throws -> (status: Int, body: Data) {
         posts.append(path)
+        timeouts.append(timeout)
         let (status, body) = try answer(path)
         return (status, body)
     }
@@ -35,6 +38,10 @@ final class FakeServiceHost: ServiceHost {
         reads.append(path)
         let (status, body) = try readAnswer(path)
         return (status, body)
+    }
+
+    func serviceRead(_ path: String, timeout: TimeInterval) async throws -> (status: Int, body: Data) {
+        try await deckRead(path)
     }
 }
 
@@ -96,6 +103,24 @@ final class ServiceClientTests: XCTestCase {
         } catch let error as ServiceError {
             XCTAssertEqual(error, .notAllowed)
         }
+    }
+
+    @MainActor
+    func testSpotifyAndPlexCommandsWaitTheLongerBudgetAndAreStillSentOnce() async throws {
+        let host = FakeServiceHost()
+        let client = ServiceClient(host: host)
+        host.answer = { _ in (200, try Fixture.data("synthetic/spotify/spotify-action-ok.json")) }
+        try await client.deckAction(SpotifyCommand.saveCurrent.path, slow: true)
+        XCTAssertEqual(host.timeouts, [ServiceClient.timeout])
+        XCTAssertEqual(ServiceClient.timeout, 20)
+        host.answer = { _ in throw HostCommandError.noAnswer }
+        do {
+            try await client.deckAction(PlexCommand.playQueued(id: "1").path, slow: true)
+            XCTFail("no answer")
+        } catch let error as ServiceError {
+            XCTAssertEqual(error, .unknownOutcome)
+        }
+        XCTAssertEqual(host.posts.count, 2)
     }
 
     @MainActor
@@ -201,6 +226,9 @@ final class SpotifyTests: XCTestCase {
         XCTAssertNil(state.queue[2].coverURL)
         XCTAssertNil(SpotifyRules.coverURL("https://i.scdn.co/image/abc?x=1"))
         XCTAssertNil(SpotifyRules.coverURL("https://i.scdn.co/image/"))
+        let withNull = try JSONDecoder().decode(SpotifyState.self, from: Data(
+            #"{"connected":true,"queue":[null,{"id":"spotify:track:a","name":"A","artist":"","image":null}]}"#.utf8))
+        XCTAssertEqual(withNull.queue.map(\.id), ["spotify:track:a"], "a null entry costs only itself")
 
         let error = try JSONDecoder().decode(SpotifyState.self, from: Fixture.data("synthetic/spotify/spotify-state-error.json"))
         XCTAssertFalse(error.connected)

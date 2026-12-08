@@ -37,7 +37,7 @@ struct QueueWidget: View {
                              playing: state.playing == true,
                              queue: state.queue.map { Row(id: $0.id, name: $0.name, artist: $0.artist, cover: $0.coverURL) },
                              note: nil) { row in
-                            await model.deck(SpotifyCommand.playQueued(id: row.id).path, key: "play")
+                            await model.deck(SpotifyCommand.playQueued(id: row.id).path, key: "play", slow: true)
                         }
                     }
                 }
@@ -51,7 +51,7 @@ struct QueueWidget: View {
                              playing: state.playing,
                              queue: state.queue.map { Row(id: $0.id, name: $0.name, artist: $0.artist, cover: nil) },
                              note: state.error) { row in
-                            await model.deck(PlexCommand.playQueued(id: row.id).path, key: "play")
+                            await model.deck(PlexCommand.playQueued(id: row.id).path, key: "play", slow: true)
                         }
                     }
                 }
@@ -138,7 +138,7 @@ struct SpotifySaveWidget: View {
                     }
                     Spacer(minLength: 0)
                     Button {
-                        Task { await model.deck(SpotifyCommand.saveCurrent.path, key: "save", done: "Saved to your Spotify library.") }
+                        Task { await model.deck(SpotifyCommand.saveCurrent.path, key: "save", done: "Saved to your Spotify library.", slow: true) }
                     } label: {
                         Label("Save to library", systemImage: "heart.fill")
                     }
@@ -183,7 +183,7 @@ struct SpotifyLibraryWidget: View {
                     .frame(maxWidth: 110, maxHeight: 34)
                     .accessibilityIdentifier("spotify-library-back")
                     Button {
-                        Task { await model.deck(SpotifyCommand.playPlaylist(id: id).path, key: "play") }
+                        Task { await model.deck(SpotifyCommand.playPlaylist(id: id).path, key: "play", slow: true) }
                     } label: {
                         Label("Play playlist", systemImage: "play.fill")
                     }
@@ -218,7 +218,11 @@ struct SpotifyLibraryWidget: View {
         } else if list.items.isEmpty, library.loading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if list.items.isEmpty {
-            DeckMessage(text: list.note ?? (library.view == .playlists ? "No playlists." : "No songs."), symbol: "music.note.list")
+            VStack(spacing: 6) {
+                DeckMessage(text: list.note ?? (library.view == .playlists ? "No playlists." : "No songs."), symbol: "music.note.list")
+                // the agent drops unplayable items after paging, so an empty page can have more after it
+                if list.nextPage != nil { loadMore }
+            }
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
@@ -233,21 +237,23 @@ struct SpotifyLibraryWidget: View {
                         .buttonStyle(.plain)
                         .disabled(model.isBusy("play"))
                     }
-                    if list.nextPage != nil {
-                        Button {
-                            Task { await library.loadMore() }
-                        } label: {
-                            if library.loading { ProgressView() } else { Text("Load more") }
-                        }
-                        .buttonStyle(ServiceButtonStyle())
-                        .frame(height: 36)
-                        .disabled(library.loading)
-                        .accessibilityIdentifier("spotify-load-more")
-                    }
+                    if list.nextPage != nil { loadMore }
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    private var loadMore: some View {
+        Button {
+            Task { await library.loadMore() }
+        } label: {
+            if library.loading { ProgressView() } else { Text("Load more") }
+        }
+        .buttonStyle(ServiceButtonStyle())
+        .frame(height: 36)
+        .disabled(library.loading)
+        .accessibilityIdentifier("spotify-load-more")
     }
 
     private func tap(_ item: SpotifyItem) {
@@ -255,9 +261,9 @@ struct SpotifyLibraryWidget: View {
         case .playlists:
             library.show(.playlist(id: item.id, name: item.name))
         case .liked:
-            Task { await model.deck(SpotifyCommand.playTrack(id: item.id, playlist: nil).path, key: "play") }
+            Task { await model.deck(SpotifyCommand.playTrack(id: item.id, playlist: nil).path, key: "play", slow: true) }
         case let .playlist(id, _):
-            Task { await model.deck(SpotifyCommand.playTrack(id: item.id, playlist: id).path, key: "play") }
+            Task { await model.deck(SpotifyCommand.playTrack(id: item.id, playlist: id).path, key: "play", slow: true) }
         }
     }
 }
@@ -275,6 +281,8 @@ final class SpotifyLibraryModel {
     @ObservationIgnored private var schedule: Task<Void, Never>?
     @ObservationIgnored private var onScreen = false
     @ObservationIgnored private var networkError = false
+    /// Bumped when the shown list changes or reads restart: an answer to an older read is dropped.
+    @ObservationIgnored private var generation = 0
 
     init(client: ServiceClient) { self.client = client }
 
@@ -294,13 +302,15 @@ final class SpotifyLibraryModel {
     }
 
     func loadMore() async {
-        guard let page = current.nextPage else { return }
-        await read(view, page: page)
+        guard !loading, let page = current.nextPage else { return }
+        await read(view, page: page, generation: generation)
     }
 
     private func stop() {
         schedule?.cancel()
         schedule = nil
+        generation += 1
+        loading = false
     }
 
     /// Reads the shown list now (all pages already loaded), then again after the agent's suggested wait.
@@ -308,12 +318,13 @@ final class SpotifyLibraryModel {
         stop()
         guard onScreen else { return }
         let view = view
+        let generation = generation
         schedule = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.view == view else { return }
                 let pages = max(1, self.lists[view]?.pages ?? 1)
                 for page in 0..<pages {
-                    await self.read(view, page: page)
+                    await self.read(view, page: page, generation: generation)
                     guard !Task.isCancelled, self.lists[view]?.problem == nil else { break }
                 }
                 let wait = SpotifyRules.retryDelay(self.lists[view] ?? SpotifyLibraryList(view: view), networkError: self.networkError)
@@ -322,20 +333,27 @@ final class SpotifyLibraryModel {
         }
     }
 
-    private func read(_ view: SpotifyLibraryView, page: Int) async {
+    private func read(_ view: SpotifyLibraryView, page: Int, generation: Int) async {
         loading = true
-        defer { loading = false }
-        var list = lists[view] ?? SpotifyLibraryList(view: view)
+        let result: Result<SpotifyLibraryPage, ServiceError>
         do {
-            let answer = try await client.read(view.path(page: page), as: SpotifyLibraryPage.self)
-            networkError = false
-            list = lists[view] ?? list
-            list.apply(answer, page: page)
+            result = .success(try await client.read(view.path(page: page), as: SpotifyLibraryPage.self))
         } catch let error as ServiceError {
+            result = .failure(error)
+        } catch {
+            result = .failure(.unknownOutcome)
+        }
+        // a read for a list no longer shown, or from before a restart, changes nothing
+        guard generation == self.generation, view == self.view else { return }
+        loading = false
+        var list = lists[view] ?? SpotifyLibraryList(view: view)
+        switch result {
+        case let .success(answer):
+            networkError = false
+            list.apply(answer, page: page)
+        case let .failure(error):
             networkError = true
             list.failed(error.message)
-        } catch {
-            return
         }
         lists[view] = list
     }
