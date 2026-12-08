@@ -12,13 +12,13 @@ struct QuickTimerWidget: View {
     private var storeKey: String { TimeStoreKey.timer(context.key) }
 
     var body: some View {
-        let state = context.stored(QuickTimer.self, storeKey) ?? QuickTimer()
-        let color = context.color("color", default: "#38bdf8")
+        let state = context.localValue(QuickTimer.self, storeKey) ?? QuickTimer()
+        let color = context.optionColor("color", default: "#38bdf8")
         TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
             VStack(spacing: 6) {
-                WidgetTitle(text: context.text("label") ?? "Timer")
+                TimeCardTitle(text: context.optionText("label") ?? "Timer")
                 let left = state.remaining(at: timeline.date)
-                ProgressRing(progress: state.isSet ? left / state.total : 0, color: color) {
+                TimeProgressRing(progress: state.isSet ? left / state.total : 0, color: color) {
                     Text(state.isSet ? formatTimer(left) : "—")
                         .font(.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit())
                         .lineLimit(1).minimumScaleFactor(0.3)
@@ -26,8 +26,8 @@ struct QuickTimerWidget: View {
                 .frame(maxHeight: .infinity)
                 if state.isSet {
                     HStack(spacing: 14) {
-                        RoundButton(symbol: "xmark", label: "Clear", tint: color) { update { $0.clear() } }
-                        RoundButton(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? "Pause" : "Start",
+                        TimeRoundButton(symbol: "xmark", label: "Clear", tint: color) { update { $0.clear() } }
+                        TimeRoundButton(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? "Pause" : "Start",
                                     prominent: true, tint: color) { update { $0.toggle(at: Date()) } }
                     }
                 } else {
@@ -38,12 +38,12 @@ struct QuickTimerWidget: View {
                                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                 update { $0.start(minutes: minutes, at: Date()) }
                             } label: {
-                                Text(Counter.format(minutes) + "m").font(.caption.weight(.semibold))
+                                Text(DailyCounter.format(minutes) + "m").font(.caption.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 26)
                                     .background(color.opacity(0.18), in: Capsule())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityIdentifier("timer-preset-\(Counter.format(minutes))")
+                            .accessibilityIdentifier("timer-preset-\(DailyCounter.format(minutes))")
                         }
                     }
                 }
@@ -54,9 +54,9 @@ struct QuickTimerWidget: View {
     }
 
     private func update(_ change: (inout QuickTimer) -> Void) {
-        var state = context.stored(QuickTimer.self, storeKey) ?? QuickTimer()
+        var state = context.localValue(QuickTimer.self, storeKey) ?? QuickTimer()
         change(&state)
-        context.store(state.isSet ? state : nil, storeKey)
+        context.setLocalValue(state.isSet ? state : nil, storeKey)
     }
 }
 
@@ -71,12 +71,12 @@ struct PomodoroWidget: View {
     var body: some View {
         let plan = PomodoroPlan(options: context.options)
         TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
-            let state = Pomodoro.load(context.stored(Pomodoro.self, storeKey), plan: plan, now: timeline.date)
+            let state = Pomodoro.load(context.localValue(Pomodoro.self, storeKey), plan: plan, now: timeline.date)
             let step = plan.steps[state.step]
             let color: Color = step.kind == .focus ? .red : step.kind == .long ? .blue : .green
             let left = state.remaining(at: timeline.date)
             VStack(spacing: 6) {
-                ProgressRing(progress: 1 - left / step.length, color: color) {
+                TimeProgressRing(progress: 1 - left / step.length, color: color) {
                     Text(formatTimer(left))
                         .font(.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit())
                         .lineLimit(1).minimumScaleFactor(0.3)
@@ -86,10 +86,10 @@ struct PomodoroWidget: View {
                 Text(subtitle(plan: plan, state: state)).font(.caption).foregroundStyle(.secondary)
                     .lineLimit(1).minimumScaleFactor(0.6)
                 HStack(spacing: 14) {
-                    RoundButton(symbol: "arrow.counterclockwise", label: "Restart", tint: color) { update(plan) { s, _ in s.restart(plan: plan) } }
-                    RoundButton(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? "Pause" : "Start",
+                    TimeRoundButton(symbol: "arrow.counterclockwise", label: "Restart", tint: color) { update(plan) { s, _ in s.restart(plan: plan) } }
+                    TimeRoundButton(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? "Pause" : "Start",
                                 prominent: true, tint: color) { update(plan) { s, now in s.toggle(plan: plan, at: now) } }
-                    RoundButton(symbol: "forward.end.fill", label: "Skip", tint: color) { update(plan) { s, now in s.skip(plan: plan, at: now) } }
+                    TimeRoundButton(symbol: "forward.end.fill", label: "Skip", tint: color) { update(plan) { s, now in s.skip(plan: plan, at: now) } }
                 }
             }
             .padding(10)
@@ -106,11 +106,11 @@ struct PomodoroWidget: View {
 
     private func update(_ plan: PomodoroPlan, _ change: (inout Pomodoro, Date) -> Void) {
         let now = Date()
-        var state = Pomodoro.load(context.stored(Pomodoro.self, storeKey), plan: plan, now: now)
+        var state = Pomodoro.load(context.localValue(Pomodoro.self, storeKey), plan: plan, now: now)
         // a step that has just ended is moved on by the alarm first (so ▶ does not restart a finished step)
         if let ends = state.endsAt, ends <= now { return }
         change(&state, now)
-        context.store(state, storeKey)
+        context.setLocalValue(state, storeKey)
     }
 }
 
@@ -122,12 +122,12 @@ struct FocusHistoryWidget: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 5)) { timeline in
-            let history = context.stored(FocusHistory.self, TimeStoreKey.focusHistory) ?? FocusHistory()
+            let history = context.localValue(FocusHistory.self, TimeStoreKey.focusHistory) ?? FocusHistory()
             let live = context.session.layout.map { TimeAlarms.liveFocusMinutes(layout: $0, store: context.localStore, at: timeline.date) } ?? 0
             let values = history.values(now: timeline.date, live: live)
             let days = FocusHistory.week(endingOn: timeline.date)
             VStack(alignment: .leading, spacing: 4) {
-                WidgetTitle(text: "Focus history", trailing: "\(values.reduce(0, +)) min")
+                TimeCardTitle(text: "Focus history", trailing: "\(values.reduce(0, +)) min")
                 GeometryReader { proxy in
                     let maximum = Double(max(values.max() ?? 1, 1))
                     let points = values.enumerated().map { i, v in
@@ -139,8 +139,8 @@ struct FocusHistoryWidget: View {
                             .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
                         Circle().fill(Color.accentColor).frame(width: 8, height: 8).position(points[6])
                         if let selected {
-                            Rectangle().fill(Color.secondary.opacity(0.4)).frame(width: 1).position(x: points[selected].x, y: proxy.size.height / 2)
-                                .frame(height: proxy.size.height)
+                            Rectangle().fill(Color.secondary.opacity(0.4)).frame(width: 1, height: proxy.size.height)
+                                .position(x: points[selected].x, y: proxy.size.height / 2)
                             Text("\(days[selected].formatted(.dateTime.weekday(.abbreviated))) · \(values[selected]) min")
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 6).padding(.vertical, 2)
@@ -179,19 +179,19 @@ struct StopwatchWidget: View {
     private var storeKey: String { TimeStoreKey.stopwatch(context.key) }
 
     var body: some View {
-        let state = context.stored(Stopwatch.self, storeKey) ?? Stopwatch()
+        let state = context.localValue(Stopwatch.self, storeKey) ?? Stopwatch()
         // hundredths while running; e-ink redraws every few seconds, with tenths
         TimelineView(.periodic(from: .now, by: state.isRunning && !look.eInk ? 0.05 : look.refreshInterval)) { timeline in
             VStack(spacing: 6) {
-                WidgetTitle(text: "Stopwatch")
+                TimeCardTitle(text: "Stopwatch")
                 Text(Stopwatch.format(state.elapsed(at: timeline.date), tenths: look.eInk))
                     .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.3)
                     .frame(maxHeight: .infinity)
                 HStack(spacing: 14) {
-                    RoundButton(symbol: state.isRunning ? "flag.fill" : "arrow.counterclockwise",
+                    TimeRoundButton(symbol: state.isRunning ? "flag.fill" : "arrow.counterclockwise",
                                 label: state.isRunning ? "Lap" : "Restart") { update { $0.lapOrReset(at: Date()) } }
-                    RoundButton(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? "Pause" : "Start",
+                    TimeRoundButton(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? "Pause" : "Start",
                                 prominent: true) { update { $0.toggle(at: Date()) } }
                 }
                 if !state.laps.isEmpty, context.place.h >= 3 {
@@ -213,9 +213,9 @@ struct StopwatchWidget: View {
     }
 
     private func update(_ change: (inout Stopwatch) -> Void) {
-        var state = context.stored(Stopwatch.self, storeKey) ?? Stopwatch()
+        var state = context.localValue(Stopwatch.self, storeKey) ?? Stopwatch()
         change(&state)
-        context.store(state == Stopwatch() ? nil : state, storeKey)
+        context.setLocalValue(state == Stopwatch() ? nil : state, storeKey)
     }
 }
 
@@ -231,9 +231,9 @@ struct WaterIntakeWidget: View {
     var body: some View {
         let settings = WaterIntake.Settings(options: context.options)
         TimelineView(.everyMinute) { timeline in
-            let state = WaterIntake.fresh(context.stored(WaterIntake.self, storeKey), settings: settings, now: timeline.date)
+            let state = WaterIntake.fresh(context.localValue(WaterIntake.self, storeKey), settings: settings, now: timeline.date)
             VStack(alignment: .leading, spacing: 6) {
-                WidgetTitle(text: "Water intake")
+                TimeCardTitle(text: "Water intake")
                 Text("\(ml(state.total)) / \(ml(settings.goal))").font(.title3.weight(.semibold).monospacedDigit())
                     .lineLimit(1).minimumScaleFactor(0.5)
                 ProgressView(value: Double(min(settings.goal, state.total)), total: Double(settings.goal)).tint(.cyan)
@@ -272,8 +272,8 @@ struct WaterIntakeWidget: View {
 
     private func add(_ amount: Int, _ settings: WaterIntake.Settings) {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        var state = WaterIntake.fresh(context.stored(WaterIntake.self, storeKey), settings: settings, now: Date())
+        var state = WaterIntake.fresh(context.localValue(WaterIntake.self, storeKey), settings: settings, now: Date())
         state.add(amount, settings: settings, now: Date())
-        context.store(state, storeKey)
+        context.setLocalValue(state, storeKey)
     }
 }

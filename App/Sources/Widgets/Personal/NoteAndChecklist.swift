@@ -19,7 +19,7 @@ struct NoteWidget: View {
     var body: some View {
         let shown = WidgetEditOverride.effective(override, loaded: NoteOptions.text(context.options),
                                                  configVersion: context.configVersion)
-        let color = context.color("color", default: NoteOptions.color(context.options))
+        let color = context.optionColor("color", default: NoteOptions.color(context.options))
         Button {
             guard WidgetEdits.canEdit(widgetID: context.widget.id), !context.configVersion.isEmpty else { return }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -167,12 +167,12 @@ struct ChecklistWidget: View {
         let daily = context.options["daily"]?.boolValue != false
         TimelineView(.everyMinute) { timeline in
             let today = LocalDay.key(timeline.date)
-            let ticks = (context.stored(ChecklistTicks.self, storeKey) ?? ChecklistTicks(day: today, items: items))
+            let ticks = (context.localValue(ChecklistTicks.self, storeKey) ?? ChecklistTicks(day: today, items: items))
                 .current(items: items, today: today, daily: daily)
             let count = items.indices.filter { ticks.done.contains($0) }.count
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    WidgetTitle(text: context.text("title") ?? "Today", trailing: "\(count) / \(items.count)")
+                    TimeCardTitle(text: context.optionText("title") ?? "Today", trailing: "\(count) / \(items.count)")
                     if WidgetEdits.canEdit(widgetID: context.widget.id) {
                         Button {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -190,9 +190,9 @@ struct ChecklistWidget: View {
                             let done = ticks.done.contains(i)
                             Button {
                                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                var next = context.stored(ChecklistTicks.self, storeKey) ?? ChecklistTicks(day: today, items: items)
+                                var next = context.localValue(ChecklistTicks.self, storeKey) ?? ChecklistTicks(day: today, items: items)
                                 next.toggle(i, items: items, today: LocalDay.key(Date()), daily: daily)
-                                context.store(next, storeKey)
+                                context.setLocalValue(next, storeKey)
                             } label: {
                                 HStack(spacing: 8) {
                                     Image(systemName: done ? "checkmark.circle.fill" : "circle")
@@ -221,9 +221,9 @@ struct ChecklistWidget: View {
         .sheet(isPresented: $editing) {
             ChecklistEditor(context: context, items: items, version: shown.version) { op, before, after, base, version in
                 override = WidgetEditOverride(base: base, version: version, value: after)
-                var ticks = context.stored(ChecklistTicks.self, storeKey) ?? ChecklistTicks(day: LocalDay.key(Date()), items: before)
+                var ticks = context.localValue(ChecklistTicks.self, storeKey) ?? ChecklistTicks(day: LocalDay.key(Date()), items: before)
                 ticks.applyOwnEdit(op, before: before, after: after)
-                context.store(ticks, storeKey)
+                context.setLocalValue(ticks, storeKey)
             }
         }
     }
@@ -291,7 +291,7 @@ private struct ChecklistEditor: View {
                     }
                 }
             }
-            .navigationTitle(context.text("title") ?? "Today")
+            .navigationTitle(context.optionText("title") ?? "Today")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

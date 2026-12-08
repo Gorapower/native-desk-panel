@@ -147,7 +147,7 @@ public func formatTimer(_ t: TimeInterval) -> String {
 
 // MARK: - Counter
 
-public struct Counter: Codable, Equatable, Sendable {
+public struct DailyCounter: Codable, Equatable, Sendable {
     public var n: Double
     public var day: String
 
@@ -165,8 +165,8 @@ public struct Counter: Codable, Equatable, Sendable {
     public static func daily(_ options: JSONValue) -> Bool { options["daily"]?.boolValue != false }
 
     /// The value to show today: a daily counter starts again at zero on a new day.
-    public func current(today: String, daily: Bool) -> Counter {
-        daily && day != today ? Counter(day: today) : self
+    public func current(today: String, daily: Bool) -> DailyCounter {
+        daily && day != today ? DailyCounter(day: today) : self
     }
 
     public mutating func add(_ delta: Double, today: String, daily: Bool) {

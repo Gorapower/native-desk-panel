@@ -103,9 +103,11 @@ final class WidgetEditsTests: XCTestCase {
         let (version, options) = try XCTUnwrap(read)
         XCTAssertFalse(version.isEmpty)
         XCTAssertEqual(ChecklistItems.read(options?["items"]), ["Water the plants", "Stretch", "Inbox zero", "Read 20 pages"])
-        XCTAssertEqual(NoteOptions.text(try XCTUnwrap(WidgetEdits.readWidget(host, page: "s4", widget: "memo")?.options)),
-                       "Call the plumber")
-        XCTAssertNil(await WidgetEdits.readWidget(host, page: "s4", widget: "gone")?.options)
+        let memo = await WidgetEdits.readWidget(host, page: "s4", widget: "memo")
+        XCTAssertEqual(NoteOptions.text(try XCTUnwrap(memo?.options)), "Call the plumber")
+        let gone = await WidgetEdits.readWidget(host, page: "s4", widget: "gone")
+        XCTAssertNotNil(gone, "the config was read")
+        XCTAssertNil(gone?.options, "but has no such widget")
     }
 
     func testOverrideShowsTheSavedValueUntilTheConfigChanges() {

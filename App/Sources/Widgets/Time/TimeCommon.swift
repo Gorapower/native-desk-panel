@@ -8,33 +8,33 @@ import UIKit
 
 extension WidgetContext {
     /// How this host writes clock times (`display.hour12`, `showSeconds`, `weekStart`).
-    @MainActor var clock: ClockSettings { ClockSettings(config: session.config?.config) }
+    @MainActor var clockSettings: ClockSettings { ClockSettings(config: session.config?.config) }
 
     /// 12-hour times for this host, given the phone's own setting for "auto".
-    @MainActor var twelveHour: Bool { clock.hourCycle.uses12Hours() }
+    @MainActor var twelveHour: Bool { clockSettings.hourCycle.uses12Hours() }
 
     /// The text of a string option, nil when missing or empty.
-    func text(_ key: String) -> String? {
+    func optionText(_ key: String) -> String? {
         options[key]?.stringValue.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
     }
 
     /// A `color` option (`#rrggbb`).
-    func color(_ key: String, default fallback: String) -> Color {
+    func optionColor(_ key: String, default fallback: String) -> Color {
         Color(RGBColor(hex: text(key) ?? fallback) ?? RGBColor(hex: fallback)!)
     }
 
     /// The widget's phone-local value in its host's store (observed: the view redraws when it changes).
-    @MainActor func stored<Value: Decodable>(_ type: Value.Type, _ storeKey: String) -> Value? {
+    @MainActor func localValue<Value: Decodable>(_ type: Value.Type, _ storeKey: String) -> Value? {
         localStore.value(type, for: storeKey)
     }
 
-    @MainActor func store<Value: Encodable>(_ value: Value?, _ storeKey: String) {
+    @MainActor func setLocalValue<Value: Encodable>(_ value: Value?, _ storeKey: String) {
         localStore.set(value, for: storeKey)
     }
 }
 
 /// The small upper-case heading most cards start with.
-struct WidgetTitle: View {
+struct TimeCardTitle: View {
     let text: String
     var trailing: String?
 
@@ -50,7 +50,7 @@ struct WidgetTitle: View {
 }
 
 /// A round button of the timer widgets (▶, ↺, ⏭…).
-struct RoundButton: View {
+struct TimeRoundButton: View {
     let symbol: String
     let label: String
     var prominent = false
@@ -76,7 +76,7 @@ struct RoundButton: View {
 }
 
 /// A ring that fills with progress (0…1) around a value.
-struct ProgressRing<Content: View>: View {
+struct TimeProgressRing<Content: View>: View {
     let progress: Double
     var color: Color
     var lineWidth: CGFloat = 7

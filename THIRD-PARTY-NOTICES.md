@@ -79,8 +79,20 @@ Adapted files:
   (LyricsResult)
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Media/Spectrum.swift` (band merging, fall and peak caps; the palettes are
   this project's own) ← `android/app/src/main/assets/www/widgets/spectrum.js`
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Widgets/Time/Clocks.swift` ← `main.js` (`hour12`, `fmtClock`),
+  `widgets/basic.js` (`W.clock`, `W.worldclock`, `W.calendar`, `weekNumber`, `isoWeek`, `W.countdown`) and
+  `widgets/time.js` (`W.analog`, `weekStartDay`, `W.progress`, `timeInWords`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Widgets/Time/Timers.swift` and `TimeAlarms.swift` ← `widgets/basic.js`
+  (`parsePomodoro`, `W.pomodoro`, `W.focushistory`, focus history) and `widgets/time.js` (`W.timer`, `W.stopwatch`,
+  `W.counter`, `W['water-intake']`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Widgets/Time/PrayerTimes.swift` ← `widgets/prayer-times.js`
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Widgets/Personal/Personal.swift` ← `widgets/time.js` (`W.breathe`,
+  `W.quote`, `QUOTES`), `widgets/pet-mood.js` and `widgets/pet.js` (the faces)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Widgets/Edits/WidgetEdits.swift` ← `agent/PhoneBox.Agent/NoteEdit.cs`,
+  `ChecklistEdit.cs`, `Program.cs` (the two routes), `widgets/basic.js` (`W.note`) and `widgets/time.js` (`clItems`,
+  `remapTicks`, `W.checklist`)
 
-The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/` and `media/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
+The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/` and `edits/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 
 ```
 MIT License

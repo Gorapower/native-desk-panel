@@ -1,37 +1,37 @@
 import DeskPanelKit
 import SwiftUI
 
-/// Counter (`counter`): − and + by the widget's step, Reset; starts from zero each day unless `daily` is off.
+/// DailyCounter (`counter`): − and + by the widget's step, Reset; starts from zero each day unless `daily` is off.
 struct CounterWidget: View {
     let context: WidgetContext
 
     private var storeKey: String { TimeStoreKey.counter(context.key) }
 
     var body: some View {
-        let step = Counter.step(context.options)
-        let daily = Counter.daily(context.options)
-        let color = context.color("color", default: "#a78bfa")
+        let step = DailyCounter.step(context.options)
+        let daily = DailyCounter.daily(context.options)
+        let color = context.optionColor("color", default: "#a78bfa")
         TimelineView(.everyMinute) { timeline in
             let today = LocalDay.key(timeline.date)
-            let value = (context.stored(Counter.self, storeKey) ?? Counter(day: today)).current(today: today, daily: daily)
+            let value = (context.localValue(DailyCounter.self, storeKey) ?? DailyCounter(day: today)).current(today: today, daily: daily)
             VStack(spacing: 6) {
                 HStack {
-                    WidgetTitle(text: context.text("label") ?? "Counter")
+                    TimeCardTitle(text: context.optionText("label") ?? "Counter")
                     Button("Reset") { change(to: 0, today: today, daily: daily) }
                         .font(.caption2.weight(.semibold)).buttonStyle(.plain).foregroundStyle(color)
                         .accessibilityIdentifier("counter-reset")
                 }
-                Text(Counter.format(value.n))
+                Text(DailyCounter.format(value.n))
                     .font(.system(size: 48, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(color)
                     .lineLimit(1).minimumScaleFactor(0.3)
                     .frame(maxHeight: .infinity)
                     .accessibilityIdentifier("counter-value")
                 HStack(spacing: 14) {
-                    RoundButton(symbol: "minus", label: "Minus \(Counter.format(step))", tint: color) {
+                    TimeRoundButton(symbol: "minus", label: "Minus \(DailyCounter.format(step))", tint: color) {
                         add(-step, daily: daily)
                     }
-                    RoundButton(symbol: "plus", label: "Plus \(Counter.format(step))", prominent: true, tint: color) {
+                    TimeRoundButton(symbol: "plus", label: "Plus \(DailyCounter.format(step))", prominent: true, tint: color) {
                         add(step, daily: daily)
                     }
                 }
@@ -43,14 +43,14 @@ struct CounterWidget: View {
 
     private func add(_ delta: Double, daily: Bool) {
         let today = LocalDay.key(Date())
-        var value = context.stored(Counter.self, storeKey) ?? Counter(day: today)
+        var value = context.localValue(DailyCounter.self, storeKey) ?? DailyCounter(day: today)
         value.add(delta, today: today, daily: daily)
-        context.store(value, storeKey)
+        context.setLocalValue(value, storeKey)
     }
 
     private func change(to n: Double, today: String, daily: Bool) {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        context.store(Counter(n: n, day: today), storeKey)
+        context.setLocalValue(DailyCounter(n: n, day: today), storeKey)
     }
 }
 
@@ -163,14 +163,14 @@ struct PetWidget: View {
 
     var body: some View {
         let still = look.eInk || reduceMotion
-        let body = context.color("color", default: "#4ade80")
-        let ink = context.color("eyeColor", default: "#111111")
-        let lips = context.color("mouthColor", default: "#111111")
+        let skin = context.optionColor("color", default: "#4ade80")
+        let ink = context.optionColor("eyeColor", default: "#111111")
+        let lips = context.optionColor("mouthColor", default: "#111111")
         TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { timeline in
             let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
             let squish = squishAt.map { max(0, 1 - timeline.date.timeIntervalSince($0) * 3) } ?? 0
             Canvas { g, size in
-                PetDrawing(mood: shown.mood, t: t, squish: squish, body: body, ink: ink, lips: lips)
+                PetDrawing(mood: shown.mood, t: t, squish: squish, body: skin, ink: ink, lips: lips)
                     .draw(in: &g, size: size)
             }
         }

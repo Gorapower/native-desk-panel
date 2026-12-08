@@ -181,7 +181,8 @@ final class TimerRulesTests: XCTestCase {
         sw.toggle(at: t0)
         sw.lapOrReset(at: t0.addingTimeInterval(62.37))
         sw.toggle(at: t0.addingTimeInterval(70))
-        XCTAssertEqual(sw.laps, [62.37], accuracy: 0.001)
+        XCTAssertEqual(sw.laps.count, 1)
+        XCTAssertEqual(sw.laps[0], 62.37, accuracy: 0.001)
         XCTAssertEqual(sw.elapsed(at: t0.addingTimeInterval(1000)), 70, accuracy: 0.001)
         XCTAssertEqual(Stopwatch.format(62.37), "1:02.37")
         XCTAssertEqual(Stopwatch.format(3723.4, tenths: true), "1:02:03.4")
@@ -190,14 +191,14 @@ final class TimerRulesTests: XCTestCase {
     }
 
     func testCounterStartsFromZeroEachDay() {
-        var c = Counter(n: 3, day: "2026-12-07")
+        var c = DailyCounter(n: 3, day: "2026-12-07")
         XCTAssertEqual(c.current(today: "2026-12-08", daily: true).n, 0)
         XCTAssertEqual(c.current(today: "2026-12-08", daily: false).n, 3)
         c.add(2, today: "2026-12-08", daily: true)
         XCTAssertEqual(c.n, 2)
-        XCTAssertEqual(Counter.step(json(#"{"step":"5"}"#)), 5)
-        XCTAssertEqual(Counter.step(json(#"{"step":0}"#)), 1)
-        XCTAssertEqual(Counter.format(2), "2")
+        XCTAssertEqual(DailyCounter.step(json(#"{"step":"5"}"#)), 5)
+        XCTAssertEqual(DailyCounter.step(json(#"{"step":0}"#)), 1)
+        XCTAssertEqual(DailyCounter.format(2), "2")
     }
 
     func testWaterIntakeRemindersAndNewDay() {
@@ -288,7 +289,7 @@ final class TimerPersistenceTests: XCTestCase {
     }
 
     @MainActor
-    func testTimersSurviveARelaunchAndRingOnce() throws {
+    func testTimersSurviveARelaunchAndRingOnce() async throws {
         let suite = "ndp-s4-test-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -330,7 +331,7 @@ final class TimerPersistenceTests: XCTestCase {
     }
 
     @MainActor
-    func testTwoComputersNeverShareATimer() {
+    func testTwoComputersNeverShareATimer() async {
         let backend = InMemoryHostLocalState()
         let storeA = HostLocalStore(hostID: hostA, backend: backend)
         let storeB = HostLocalStore(hostID: hostB, backend: backend)
@@ -346,16 +347,16 @@ final class TimerPersistenceTests: XCTestCase {
         XCTAssertNil(storeB.value(QuickTimer.self, for: TimeStoreKey.timer(keyB)), "…but each host has its own store")
         XCTAssertEqual(TimeAlarms.tick(layout: page, store: storeA, at: t0.addingTimeInterval(61)).count, 1)
         XCTAssertTrue(TimeAlarms.tick(layout: page, store: storeB, at: t0.addingTimeInterval(61)).isEmpty)
-        var counter = Counter(day: "2026-12-08")
+        var counter = DailyCounter(day: "2026-12-08")
         counter.add(4, today: "2026-12-08", daily: true)
         storeB.set(counter, for: TimeStoreKey.counter(keyB))
-        XCTAssertNil(storeA.value(Counter.self, for: TimeStoreKey.counter(keyA)))
+        XCTAssertNil(storeA.value(DailyCounter.self, for: TimeStoreKey.counter(keyA)))
         storeA.removeAll()
-        XCTAssertEqual(storeB.value(Counter.self, for: TimeStoreKey.counter(keyB))?.n, 4, "forgetting one host keeps the other's")
+        XCTAssertEqual(storeB.value(DailyCounter.self, for: TimeStoreKey.counter(keyB))?.n, 4, "forgetting one host keeps the other's")
     }
 
     @MainActor
-    func testStackCardsAndWaterRemindersRunOffScreen() {
+    func testStackCardsAndWaterRemindersRunOffScreen() async {
         let store = HostLocalStore(hostID: hostA, backend: InMemoryHostLocalState())
         let page = layout(#"{"id":"s","type":"stack","options":{"widgets":[{"id":"c1","type":"timer"},{"id":"c2","type":"clock"}]}},"#
             + #"{"id":"w","type":"water-intake","options":{"reminderMinutes":1}}"#)

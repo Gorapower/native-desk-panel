@@ -10,8 +10,8 @@ struct ClockWidget: View {
     var body: some View {
         let showsStatus = context.options["status"]?.boolValue != false
         let showsDate = context.options["date"]?.boolValue != false
-        let centered = context.text("align") == "center"
-        let settings = context.clock
+        let centered = context.optionText("align") == "center"
+        let settings = context.clockSettings
         let twelve = settings.hourCycle.uses12Hours()
         TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
             let face = ClockFace(timeline.date, twelveHour: twelve)
@@ -81,11 +81,9 @@ struct AnalogClockWidget: View {
     var body: some View {
         let showsSeconds = context.options["seconds"]?.boolValue != false
         let numbers = context.options["numbers"]?.boolValue == true
-        let zone = context.text("zone").flatMap(TimeZone.init(identifier:))
+        let zone = context.optionText("zone").flatMap(TimeZone.init(identifier:))
         TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
-            var calendar = Calendar(identifier: .gregorian)
-            let _ = zone.map { calendar.timeZone = $0 }
-            let c = calendar.dateComponents([.hour, .minute, .second], from: timeline.date)
+            let c = Self.calendar(zone).dateComponents([.hour, .minute, .second], from: timeline.date)
             let (h, m, s) = (Double(c.hour ?? 0), Double(c.minute ?? 0), Double(c.second ?? 0))
             VStack(spacing: 4) {
                 Canvas { g, size in
@@ -123,7 +121,7 @@ struct AnalogClockWidget: View {
                     g.fill(Path(ellipseIn: CGRect(x: center.x - r * 0.05, y: center.y - r * 0.05, width: r * 0.1, height: r * 0.1)),
                            with: .color(look.accentColor))
                 }
-                if let label = context.text("label") {
+                if let label = context.optionText("label") {
                     Text(label).font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
@@ -132,6 +130,15 @@ struct AnalogClockWidget: View {
         .accessibilityElement()
         .accessibilityLabel("Analog clock")
         .accessibilityIdentifier("time-analog")
+    }
+}
+
+extension AnalogClockWidget {
+    /// The phone's calendar, or one in the widget's zone.
+    static func calendar(_ zone: TimeZone?) -> Calendar {
+        var calendar = Calendar.current
+        if let zone { calendar.timeZone = zone }
+        return calendar
     }
 }
 
@@ -203,7 +210,7 @@ struct CalendarWidget: View {
     @State private var touchedAt = Date()
 
     var body: some View {
-        let firstDay = context.clock.weekStart.firstDay()
+        let firstDay = context.clockSettings.weekStart.firstDay()
         TimelineView(.periodic(from: .now, by: 30)) { timeline in
             let grid = MonthGrid(today: timeline.date, offset: offset, firstDay: firstDay)
             let symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
@@ -270,11 +277,11 @@ struct TimeProgressWidget: View {
     let context: WidgetContext
 
     var body: some View {
-        let firstDay = context.clock.weekStart.firstDay()
+        let firstDay = context.clockSettings.weekStart.firstDay()
         TimelineView(.everyMinute) { timeline in
             let p = TimeProgress(now: timeline.date, firstDay: firstDay)
             VStack(alignment: .leading, spacing: 6) {
-                WidgetTitle(text: "Time")
+                TimeCardTitle(text: "Time")
                 ForEach([("Day", p.day, 0), ("Week", p.week, 0), ("Month", p.month, 0), ("Year", p.year, 1)], id: \.0) { row in
                     VStack(spacing: 2) {
                         HStack {
@@ -304,7 +311,7 @@ struct CountdownWidget: View {
         let twelve = context.twelveHour
         TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
             VStack(spacing: 2) {
-                Text(context.text("label") ?? "Countdown").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text(context.optionText("label") ?? "Countdown").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 if let target {
                     let value = Countdown.text(to: target, now: timeline.date)
                     Text(value.text)
@@ -339,7 +346,7 @@ struct PrayerTimesWidget: View {
         let twelve = context.twelveHour
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             VStack(alignment: .leading, spacing: 4) {
-                WidgetTitle(text: "Prayer times", trailing: location.label)
+                TimeCardTitle(text: "Prayer times", trailing: location.label)
                 if let lat = location.latitude, let lon = location.longitude,
                    let next = PrayerTimes.next(after: timeline.date, latitude: lat, longitude: lon, options: options) {
                     HStack {

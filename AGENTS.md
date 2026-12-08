@@ -38,8 +38,13 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   `/api/approvals` list into an `ApprovalQueue` and sends each answer once to that host for the card it was shown
   for; the card is `App/Sources/Overlays/ApprovalOverlay.swift`, drawn above the pages by `HostPanelView` through
   `AIPanelController` (which also sets `promptShown` and shows the session finish toast). The `github` widget stays a
-  placeholder for the integrations work. Still out of scope until their slice lands: other
-  real widget views (S4, S7, S9, S11, S16), localization (S18), signing/TestFlight.
+  placeholder for the integrations work. Time and personal widgets (S4) are in: clocks, calendar,
+  timers, Pomodoro, notes, checklists and the rest of their 20 types (`App/Sources/Widgets/Time/`, `…/Personal/`, logic in
+  `Kit/Widgets/`). Their timers live in the host's `HostLocalStore` (they survive a relaunch); each host's panel has a
+  `TimeAlertsController` that moves them on and rings their alarms on any page. Note and Checklist write to the computer
+  through `WidgetEdits` (`Kit/Widgets/Edits/`): one POST over the loaded config version, never retried, and a 409 reloads.
+  Still out of scope until their slice lands: other
+  real widget views (S7, S9, S11, S16), localization (S18), signing/TestFlight.
   Discord, OBS, Spotify and Plex (S10) are in: `Kit/Discord/`, `Kit/OBS/`, `Kit/Streaming/` (`ServiceClient` wraps a
   host's `DeckClient` and keeps the agent's reason for a 400; `ServiceFeed` is one host's shared read of one route);
   live services are pending real-host validation.
@@ -225,6 +230,14 @@ curl 'localhost:18767/approval?tool=Claude%20finished&detail=Done.%20Anything%20
 curl 'localhost:18767/approval/withdraw?session=fixture-session-1'   # answered at the computer: approval-done
 curl localhost:18767/approvals/answers                               # what the phone sent and whether it was taken
 curl 'localhost:18767/work/set?id=claude:fixture-session-1&status=idle'   # busy -> idle: the finish toast
+```
+
+Time and personal widgets (S4): `--config synthetic/config/time-personal.json` puts all 20 S4 widgets on three pages
+(`clocks`, `timers`, `personal`). Note and Checklist edits are answered with the stock rules (`widget_edits.py`):
+
+```sh
+curl localhost:18767/config/bump   # a new settings version: the phone's next note or checklist write gets a 409
+curl localhost:18767/actions       # the writes the phone sent and their answers
 ```
 
 Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. For the system widgets use
