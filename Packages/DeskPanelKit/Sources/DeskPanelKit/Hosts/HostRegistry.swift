@@ -115,6 +115,8 @@ public final class HostRegistry {
         try store.delete(id)
         localState.remove(id)
         bridgePreferences?.setReceiveEnabled(false, for: id) // pairing it again must not resume clipboard writes
+        WebFeeds.forget(id) // its phone-fetched data (forecast, rates, pictures) goes with it
+        HTMLBridge.forget(id)
         if let index = connections.firstIndex(where: { $0.id == id }) {
             connections[index].invalidate()
             connections[index].localStore.removeAll()

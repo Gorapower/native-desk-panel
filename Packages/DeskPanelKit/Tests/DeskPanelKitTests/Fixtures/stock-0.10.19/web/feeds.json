@@ -1,0 +1,73 @@
+{
+ "items": [
+  {
+   "id": "0dd80a02f75c2dc1",
+   "title": "Kite Gas/Fuel Ship",
+   "source": "Hacker News",
+   "published": 1796747639000,
+   "category": "Tech",
+   "openable": true
+  },
+  {
+   "id": "f7d78cfef3667cb3",
+   "title": "The Singularity",
+   "source": "Hacker News",
+   "published": 1796746609000,
+   "category": "Tech",
+   "openable": true
+  },
+  {
+   "id": "0426adcd28be4f5e",
+   "title": "LibreOffice Breaks Download and Donation Records as Users Flee US-Based Tech",
+   "source": "Hacker News",
+   "published": 1796746291000,
+   "category": "Tech",
+   "openable": true
+  },
+  {
+   "id": "50b7f56b03656e37",
+   "title": "Plasma physics progress towards fusion energy",
+   "source": "Hacker News",
+   "published": 1796745897000,
+   "category": "Tech",
+   "openable": true
+  },
+  {
+   "id": "ab0022e508289412",
+   "title": "Anthropic makes first payment in record £1.1B settlement",
+   "source": "Hacker News",
+   "published": 1796744063000,
+   "category": "Tech",
+   "openable": true
+  },
+  {
+   "id": "868031a2492d11c9",
+   "title": "Australia Post hacked, data of 5M customers accessed",
+   "source": "Hacker News",
+   "published": 1796742931000,
+   "category": "Tech",
+   "openable": true
+  },
+  {
+   "id": "ff1f509046dcdb9a",
+   "title": "Updates to R2 Pricing in 2027",
+   "source": "Hacker News",
+   "published": 1796742718000,
+   "category": "Tech",
+   "openable": true
+  },
+  {
+   "id": "b4f13d89a7139cb5",
+   "title": "Donald Knuth, Near the End",
+   "source": "Hacker News",
+   "published": 1796741333000,
+   "category": "Tech",
+   "openable": true
+  }
+ ],
+ "updated": 1796750210166,
+ "errors": [
+  "Broken: HTTP 404"
+ ],
+ "canOpen": true
+}

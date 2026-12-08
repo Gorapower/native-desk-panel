@@ -1,0 +1,403 @@
+{
+ "version": "web-1",
+ "config": {
+  "weather": {
+   "city": "Tallinn",
+   "lat": 59.437,
+   "lon": 24.745,
+   "unit": "celsius",
+   "model": ""
+  },
+  "codexBar": {
+   "providers": [
+    "claude",
+    "codex",
+    "antigravity",
+    "grok",
+    "vibe"
+   ],
+   "rotate": true,
+   "pageSize": 2,
+   "rotateInterval": 8,
+   "codexLiveQuota": false
+  },
+  "night": {
+   "enabled": true,
+   "start": "00:30",
+   "end": "07:30",
+   "brightness": 0.02,
+   "torch": "off",
+   "torchMin": 5
+  },
+  "display": {
+   "appearance": null,
+   "wallpaper": {
+    "dim": 45,
+    "blur": 0
+   },
+   "language": "auto",
+   "showSeconds": true,
+   "weekStart": "monday",
+   "hour12": false,
+   "idleReturnSec": 90,
+   "vibrate": true,
+   "finishToast": true,
+   "finishToastSec": 3,
+   "finishSound": false,
+   "approvalSound": false,
+   "notifySound": false,
+   "finishTone": "rising",
+   "approvalTone": "beeps",
+   "notifyTone": "beeps",
+   "finishSoundVolume": 70,
+   "volumeKeys": true,
+   "standby": "off",
+   "standbyGraceSec": 30,
+   "orientation": "auto",
+   "tabletRows": false,
+   "theme": "default",
+   "eInk": false,
+   "noShadows": false,
+   "widgetFill": 100,
+   "accent": "#2dd4bf",
+   "artTint": true,
+   "autoBrightness": false,
+   "nightWhenDark": false,
+   "nightWhenUnreachable": false,
+   "unreachableNightDelayMin": 5,
+   "proximityWake": true,
+   "pixelShift": false,
+   "controlsTop": false,
+   "controlsSide": "none",
+   "pageBar": "dots",
+   "pageBarSide": "bottom",
+   "idleDimMin": 0,
+   "pin": false,
+   "homeScreen": false,
+   "keepAwake": true,
+   "openOnConnect": true,
+   "followComputerLock": false,
+   "wakeOnUnlock": false,
+   "lockPhoneWithShortcut": false,
+   "homePage": null,
+   "switchCountdownSec": 3,
+   "touchGraceSec": 20,
+   "minDwellSec": 15,
+   "holdMaxMin": 30,
+   "rotationEnabled": false,
+   "rotationSec": 15,
+   "rotationPages": null
+  },
+  "homePage": "weather",
+  "wallpaperRev": null,
+  "soundRevs": {
+   "finish": null,
+   "approval": null,
+   "notify": null
+  },
+  "pages": [
+   {
+    "id": "weather",
+    "title": "Weather",
+    "icon": "⛅",
+    "enabled": true,
+    "widgets": [
+     {
+      "id": "weather",
+      "type": "weather",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2,
+      "options": {
+       "humidity": true
+      }
+     },
+     {
+      "id": "sun",
+      "type": "sun",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 3,
+      "options": {}
+     },
+     {
+      "id": "hours",
+      "type": "forecast",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2,
+      "options": {
+       "mode": "hourly"
+      }
+     },
+     {
+      "id": "days",
+      "type": "forecast",
+      "x": 6,
+      "y": 3,
+      "w": 6,
+      "h": 3,
+      "options": {
+       "mode": "daily"
+      }
+     },
+     {
+      "id": "air",
+      "type": "air",
+      "x": 0,
+      "y": 4,
+      "w": 3,
+      "h": 2,
+      "options": {}
+     },
+     {
+      "id": "moon",
+      "type": "moon",
+      "x": 3,
+      "y": 4,
+      "w": 3,
+      "h": 2,
+      "options": {}
+     }
+    ]
+   },
+   {
+    "id": "markets",
+    "title": "Markets",
+    "icon": "💱",
+    "enabled": true,
+    "widgets": [
+     {
+      "id": "hn",
+      "type": "hackernews",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 6,
+      "options": {}
+     },
+     {
+      "id": "fx",
+      "type": "exchange",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 3,
+      "options": {
+       "base": "EUR",
+       "symbols": [
+        "USD",
+        "GBP",
+        "TRY"
+       ]
+      }
+     },
+     {
+      "id": "coins",
+      "type": "crypto",
+      "x": 6,
+      "y": 3,
+      "w": 6,
+      "h": 3,
+      "options": {
+       "coins": [
+        "bitcoin",
+        "ethereum",
+        "solana"
+       ],
+       "currency": "usd"
+      }
+     }
+    ]
+   },
+   {
+    "id": "news",
+    "title": "News & stocks",
+    "icon": "🗞️",
+    "enabled": true,
+    "widgets": [
+     {
+      "id": "feeds",
+      "type": "feeds",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 6,
+      "options": {
+       "title": "News",
+       "open": true,
+       "lines": "2"
+      }
+     },
+     {
+      "id": "stocks",
+      "type": "stocks",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 3,
+      "options": {
+       "mode": "list",
+       "colours": "red-up"
+      }
+     },
+     {
+      "id": "guba",
+      "type": "guba",
+      "x": 6,
+      "y": 3,
+      "w": 6,
+      "h": 3,
+      "options": {
+       "code": "002317",
+       "count": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "charts",
+    "title": "Charts",
+    "icon": "📈",
+    "enabled": true,
+    "widgets": [
+     {
+      "id": "chart",
+      "type": "stocks",
+      "x": 0,
+      "y": 0,
+      "w": 8,
+      "h": 6,
+      "options": {
+       "mode": "chart",
+       "chartGrid": "2*2",
+       "colours": "green-up"
+      }
+     },
+     {
+      "id": "picture",
+      "type": "image",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "options": {
+       "url": "https://picsum.photos/seed/nativedeskpanel/600/900",
+       "minutes": 0,
+       "fit": "cover",
+       "caption": "Image widget"
+      }
+     }
+    ]
+   },
+   {
+    "id": "html",
+    "title": "Custom HTML",
+    "icon": "🧩",
+    "enabled": true,
+    "widgets": [
+     {
+      "id": "dash",
+      "type": "html",
+      "x": 0,
+      "y": 0,
+      "w": 8,
+      "h": 6,
+      "options": {
+       "html": "<style>\n  body { display: grid; grid-template-rows: auto 1fr auto; gap: 2vh; padding: 3vh 3vw; box-sizing: border-box; }\n  h1 { margin: 0; font: 600 5vh system-ui; letter-spacing: .08em; color: #8a94a3; text-transform: uppercase; }\n  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; }\n  .t { background: rgba(255,255,255,.06); border-radius: 12px; padding: 2vh 2vw; }\n  .v { font: 700 11vh system-ui; color: #2dd4bf; font-variant-numeric: tabular-nums; }\n  .l { font: 500 4vh system-ui; color: #8a94a3; }\n  .row { display: flex; gap: 2vw; align-items: center; flex-wrap: wrap; }\n  button { font: 600 4.5vh system-ui; padding: 1.5vh 3vw; border: 0; border-radius: 10px; background: #2563eb; color: #fff; }\n  button.bad { background: #7f1d1d; }\n  input { flex: 1; min-width: 20vw; }\n  #log { font: 4vh ui-monospace, monospace; color: #94a3b8; }\n</style>\n<h1 id=\"host\">Custom HTML · live</h1>\n<div class=\"tiles\">\n  <div class=\"t\"><div class=\"v\" id=\"cpu\">–</div><div class=\"l\">CPU</div></div>\n  <div class=\"t\"><div class=\"v\" id=\"ram\">–</div><div class=\"l\">RAM</div></div>\n  <div class=\"t\"><div class=\"v\" id=\"wx\">–</div><div class=\"l\" id=\"wxl\">Weather</div></div>\n</div>\n<div>\n  <div class=\"row\">\n    <button id=\"mute\" onclick=\"phonebox.run('mute'); say('run(mute)')\">Mute</button>\n    <button class=\"bad\" onclick=\"phonebox.run('shutdown'); say('run(shutdown): not on the list')\">Shutdown</button>\n    <button onclick=\"phonebox.goto('weather')\">Weather page</button>\n    <input type=\"range\" min=\"0\" max=\"10\" step=\"1\" value=\"5\" oninput=\"phonebox.run('level', this.value); say('level ' + this.value)\">\n  </div>\n  <div id=\"log\">waiting for data…</div>\n</div>\n<script>\n  var ticks = 0;\n  function say(t) { document.getElementById('log').textContent = t; }\n  phonebox.on('state', function (s) {\n    ticks++;\n    if (s.host) document.getElementById('host').textContent = s.host + ' · live';\n    document.getElementById('cpu').textContent = s.pc && s.pc.cpu != null ? Math.round(s.pc.cpu) + '%' : '–';\n    document.getElementById('ram').textContent = s.pc && s.pc.ramUsedGb != null ? s.pc.ramUsedGb.toFixed(1) + ' GB' : '–';\n    if (ticks < 3) say('state updates: ' + ticks);\n  });\n  phonebox.on('weather', function (w) {\n    if (!w || !w.current) return;\n    document.getElementById('wx').textContent = Math.round(w.current.temperature_2m) + '°';\n    document.getElementById('wxl').textContent = 'Weather · ' + (w.timezone || '');\n  });\n</script>"
+      }
+     },
+     {
+      "id": "cpu",
+      "type": "html",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 3,
+      "options": {
+       "html": "<style>\n  body { display: grid; place-items: center; }\n  .v { font-size: 34vh; font-weight: 700; color: #2dd4bf; text-align: center; }\n  .l { font-size: 9vh; color: #8a94a3; letter-spacing: .1em; text-align: center; }\n</style>\n<div><div class=\"v\" id=\"v\">–</div><div class=\"l\">CPU</div></div>\n<script>\n  phonebox.on('state', (s) => { v.textContent = s.pc && s.pc.cpu != null ? Math.round(s.pc.cpu) + '%' : '–'; });\n</script>",
+       "transparent": true
+      }
+     },
+     {
+      "id": "page",
+      "type": "html",
+      "x": 8,
+      "y": 3,
+      "w": 4,
+      "h": 3,
+      "options": {
+       "url": "https://example.com/"
+      }
+     }
+    ]
+   }
+  ],
+  "cameras": [],
+  "shortcuts": [
+   {
+    "id": "mute",
+    "label": "Mute",
+    "icon": "🔇",
+    "color": "#2f80ed",
+    "iconSize": null,
+    "toggle": false,
+    "hold": false,
+    "cycle": false,
+    "iconRev": null,
+    "iconUpload": false
+   },
+   {
+    "id": "level",
+    "label": "Level",
+    "icon": "🎚️",
+    "color": "#a855f7",
+    "iconSize": null,
+    "toggle": false,
+    "hold": false,
+    "cycle": false,
+    "iconRev": null,
+    "iconUpload": false
+   }
+  ],
+  "charge": {
+   "enabled": false,
+   "min": 50,
+   "max": 80,
+   "reminders": false,
+   "reminderAutoDismiss": false
+  },
+  "opencode": {
+   "alwaysCountdownSec": 10
+  },
+  "workBuddy": {
+   "phoneApprovals": false,
+   "sessions": false,
+   "onlyWhenAway": false,
+   "showProgress": false,
+   "shareSessionTitles": false,
+   "alwaysCountdownSec": 10,
+   "progressDetail": "off"
+  },
+  "bridge": {
+   "clipboard": false,
+   "notifications": false,
+   "copyCodes": false,
+   "supported": false
+  },
+  "homeAssistant": null,
+  "mqttActions": null
+ },
+ "fakeAgent": {
+  "values": {
+   "level": {
+    "min": 0,
+    "max": 10,
+    "step": 1
+   }
+  }
+ }
+}

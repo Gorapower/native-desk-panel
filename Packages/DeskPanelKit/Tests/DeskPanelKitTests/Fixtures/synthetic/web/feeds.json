@@ -1,0 +1,49 @@
+{
+ "items": [
+  {
+   "id": "a1f0",
+   "title": "Swift 7 brings typed throws to every standard library API",
+   "source": "Swift Blog",
+   "published": 1796710652260,
+   "category": "Dev",
+   "openable": true
+  },
+  {
+   "id": "b2e1",
+   "title": "Open-source weather models now beat ensemble forecasts at 48 hours",
+   "source": "Science Daily",
+   "published": 1796704952260,
+   "category": "Science",
+   "openable": true
+  },
+  {
+   "id": "c3d2",
+   "title": "City council approves new tram line through the old town",
+   "source": "Local News",
+   "published": 1796694152260,
+   "category": "Local",
+   "openable": true
+  },
+  {
+   "id": "d4c3",
+   "title": "Why your laptop fan spins up when the screen is off",
+   "source": "Swift Blog",
+   "published": 1796618552260,
+   "category": "Dev",
+   "openable": false
+  },
+  {
+   "id": "e5b4",
+   "title": "A field guide to winter birds in the Baltic",
+   "source": "Science Daily",
+   "published": 0,
+   "category": "Science",
+   "openable": true
+  }
+ ],
+ "updated": 1796712152260,
+ "errors": [
+  "Broken Feed: The feed answered HTTP 404."
+ ],
+ "canOpen": true
+}

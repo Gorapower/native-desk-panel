@@ -1,0 +1,30 @@
+{
+ "posts": [
+  {
+   "id": "1601234567",
+   "title": "今天放量上攻，明天还能追吗？",
+   "author": "价值投资者",
+   "time": "2026-12-08 22:35:10",
+   "reads": 1532,
+   "comments": 24
+  },
+  {
+   "id": "1601234501",
+   "title": "年报预告超预期，机构上调目标价",
+   "author": "老股民",
+   "time": "2026-12-08 21:02:44",
+   "reads": 892,
+   "comments": 11
+  },
+  {
+   "id": "1601234433",
+   "title": "Volume picked up after the close",
+   "author": "intl_reader",
+   "time": "2026-12-08 19:47:03",
+   "reads": 210,
+   "comments": 3
+  }
+ ],
+ "updated": 1796712152260,
+ "error": null
+}

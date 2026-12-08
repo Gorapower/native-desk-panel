@@ -105,8 +105,19 @@ Adapted files:
   `agent/PhoneBox.Agent/ChargeGuard.cs`; `BatteryReminder.swift` ← `www/battery-reminder.js`; `Dictation.swift` ←
   `www/widgets/dictate.js` and `agent/PhoneBox.Agent/Dictation.cs`; `PhoneHaptics.swift` ← `MainActivity.kt`
   (`haptic`, `buzz`)) and `Tools/fake-agent/phone_sim.py` ← `Dictation.cs`, `Program.cs`
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Web/WebFeed.swift` ← `widgets/helpers.js` (`cached`, `every`, `fresh`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Web/Weather.swift` ← `main.js` (`WX`, `wxIcon`, `wxText`, `wxDeg`,
+  `loadWeather`, `wxLines`) and `widgets/basic.js` (`W.weather`, `W.forecast`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Web/Sky.swift` ← `widgets/sky.js` (`moonPhase`, `moonLitPath`, `W.sun`,
+  `AQI_BANDS`, `W.air`, `W.moon`) and `main.js` (`fmtDur`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Web/Markets.swift` ← `widgets/web.js` (`W.hackernews`, `W.exchange`,
+  `W.crypto`, `W.image`) and `widgets/helpers.js` (`fmtNum`, `lines`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Web/AgentWebData.swift` ← `widgets/web.js` (`W.feeds`, `W.stocks`,
+  `W.guba`) and `agent/PhoneBox.Agent/Program.cs`, `FeedMonitor.cs`, `Stocks.cs`, `GubaFeed.cs` (their answers)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Web/CustomHTML.swift` ← `widgets/pc.js` (`HTML_PRELUDE` (the page's
+  `window.phonebox`), `HTML_KINDS`, `VALUE_GAP`, `httpUrl`, `webFrame`, `W.html`)
 
-The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/`, `edits/` and `phone/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
+The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/`, `edits/`, `phone/` and `web/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 
 ```
 MIT License
