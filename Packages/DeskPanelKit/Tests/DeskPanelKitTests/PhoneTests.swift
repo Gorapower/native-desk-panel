@@ -655,6 +655,26 @@ final class DictationTests: XCTestCase {
         XCTAssertFalse(none.hasMicrophone)
     }
 
+    func testNewOptionsKeepTheQueueAndCloseTheMicrophone() async {
+        let sender = RecordingSender(), recognizer = ScriptedRecognizer()
+        sender.delay = 50_000_000
+        let model = DictationModel(options: DictationOptions(control: true, keys: true), widget: "p/w", host: sender,
+                                   recognizer: recognizer)
+        model.toggleMicrophone()
+        async let text: Bool = model.sendField("draft")
+        await waitUntil("sending") { model.sending }
+        model.update(options: DictationOptions(control: true, enter: true, keys: true))
+        XCTAssertEqual(recognizer.cancels, 1)
+        XCTAssertFalse(model.listening)
+        let again = await model.sendField("draft") // still sending: not typed twice
+        XCTAssertFalse(again)
+        async let key: Void = model.press(.enter)
+        _ = await (text, key)
+        XCTAssertEqual(sender.paths, ["/api/dictate?widget=p%2Fw&text=draft", "/api/dictate?widget=p%2Fw&key=enter"])
+        model.update(options: DictationOptions(control: false, keys: true))
+        XCTAssertEqual(model.note, .controlOff)
+    }
+
     func testKeysGoOutInOrderWithModifiersReleased() async {
         let sender = RecordingSender()
         sender.delay = 50_000_000

@@ -199,13 +199,16 @@
             }
           },
           {
-            "id": "care-off",
-            "type": "chargecare",
-            "x": 6,
-            "y": 0,
-            "w": 3,
-            "h": 3,
-            "options": {}
+            "id": "type-short",
+            "type": "dictate",
+            "x": 0,
+            "y": 4,
+            "w": 8,
+            "h": 2,
+            "options": {
+              "control": true,
+              "keys": true
+            }
           }
         ]
       }

@@ -166,7 +166,7 @@ public final class DictationModel {
         }
     }
 
-    public let options: DictationOptions
+    public private(set) var options: DictationOptions
     public private(set) var listening = false
     /// What the recognizer heard last.
     public private(set) var heard = ""
@@ -191,13 +191,23 @@ public final class DictationModel {
         self.widget = widget
         self.host = host
         self.recognizer = recognizer
-        if !options.control {
-            note = .controlOff
-        } else if recognizer == nil && !options.keys {
-            note = .unavailable
-        } else {
-            note = options.keys ? nil : .tap
-        }
+        note = Self.startNote(options, hasRecognizer: recognizer != nil)
+    }
+
+    private static func startNote(_ options: DictationOptions, hasRecognizer: Bool) -> Note? {
+        if !options.control { return .controlOff }
+        if !hasRecognizer && !options.keys { return .unavailable }
+        return options.keys ? nil : .tap
+    }
+
+    /// The computer's editor changed the widget's options: the microphone closes, and texts and keys already on
+    /// their way keep their order (the same queue and send guard carry on).
+    public func update(options: DictationOptions) {
+        guard options != self.options else { return }
+        closeMicrophone()
+        self.options = options
+        held = []
+        note = Self.startNote(options, hasRecognizer: recognizer != nil)
     }
 
     public var hasMicrophone: Bool { recognizer != nil }

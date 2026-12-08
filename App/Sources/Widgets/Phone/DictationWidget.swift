@@ -16,12 +16,9 @@ struct DictationWidget: View {
 
     init(context: WidgetContext) {
         self.context = context
-        _model = State(initialValue: Self.makeModel(context))
-    }
-
-    private static func makeModel(_ context: WidgetContext) -> DictationModel {
-        DictationModel(options: DictationOptions(context.options), widget: context.key.agentReference,
-                       host: context.connection, recognizer: SystemSpeechRecognizer())
+        _model = State(initialValue: DictationModel(options: DictationOptions(context.options),
+                                                    widget: context.key.agentReference,
+                                                    host: context.connection, recognizer: SystemSpeechRecognizer()))
     }
 
     /// The microphone may stay open only while the widget is on screen, not under the night screen, app in front.
@@ -40,11 +37,7 @@ struct DictationWidget: View {
         .onScreenChange { onScreen = $0 }
         .onChange(of: visible, initial: true) { _, visible in model.setVisible(visible) }
         // the computer's editor changed the widget's options: start over with them
-        .onChange(of: DictationOptions(context.options)) {
-            model.close()
-            model = Self.makeModel(context)
-            model.setVisible(visible)
-        }
+        .onChange(of: DictationOptions(context.options)) { _, options in model.update(options: options) }
         .onDisappear { model.close() }
     }
 
@@ -70,7 +63,8 @@ struct DictationWidget: View {
             // one structure, so the field keeps its focus while the phone's keyboard shrinks the cell
             let height = geo.size.height
             let showKeys = height >= 116
-            let oneRow = !showKeys && height >= 80
+            // eleven keys on one line need room for each to stay tappable
+            let oneRow = !showKeys && height >= 80 && geo.size.width >= 380
             VStack(spacing: 6) {
                 fieldRow
                 if !model.heard.isEmpty && (!showKeys || height >= 180) {

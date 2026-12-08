@@ -4,7 +4,7 @@ Dictation, the battery report and battery care, the battery reminder, haptics an
 
 ## Unit tests (`Packages/DeskPanelKit/Tests/DeskPanelKitTests/PhoneTests.swift`)
 
-`swift test` on macOS: 570 tests, 4 skipped (the stock-agent tests), 0 failures; the same suite passes on the iPhone 17
+`swift test` on macOS: 571 tests, 4 skipped (the stock-agent tests), 0 failures; the same suite passes on the iPhone 17
 simulator (`sim-test`), and the app-hosted tests pass (`app-test`, the widget registry contract).
 
 - **Wake-on-LAN**: the 102-byte packet; the three MAC forms and the refused ones; reported lists cleaned, deduplicated,
@@ -28,7 +28,8 @@ simulator (`sim-test`), and the app-hosted tests pass (`app-test`, the widget re
   text refused whole); speech sent once to the widget's host with the language and on-device option; a late event
   of a finished session ignored; the agent's refusal shown, no answer not retried; typing off sends nothing; leaving
   the screen cancels the recognizer; recognizer failures and no speech; a key after a text goes out after it, with
-  the modifiers released.
+  the modifiers released; new options from the computer close the microphone but keep the send guard and the order of
+  requests already on their way.
 
 ## Stock agent 0.10.19 (Linux x64 release, isolated, `StockPhoneIntegrationTests`)
 
@@ -58,17 +59,17 @@ network stack, so this does not show iOS's entitlement check (INV-3).
 | ![](iphone-1-portrait.png) | ![](iphone-3-portrait-small-sizes.png) | ![](iphone-5-offline-wake-sent.png) |
 | Phone page | Small sizes | Offline, wake sent (keyboard up) |
 
-| iPhone landscape | |
+| iPhone landscape | Small sizes; a two-row Dictation widget gets the one-line key row |
 | --- | --- |
-| ![](iphone-2-landscape.png) | ![](iphone-4-landscape-small-sizes.png) |
+| ![](iphone-2-landscape.png) | ![](iphone-4-landscape-short-keypad.png) |
 
 | iPad mini (A17 Pro), iOS 27.0 | | |
 | --- | --- | --- |
 | ![](ipad-1-portrait.png) | ![](ipad-2-landscape.png) | ![](ipad-3-portrait-offline-wake.png) |
 | Portrait | Landscape with the sidebar | Offline: Wake button |
 
-The iPhone screenshots come from the build before review round 1 (same layout; the round added the one-line key row
-for short cells, the night-screen stop for the microphone and the options reload); the iPad ones from the build after it.
+`iphone-1` to `iphone-4` come from the build after review round 2; `iphone-5` (the wake) from the first build, the iPad
+ones from the build after round 1 (same layouts at those sizes).
 
 ## Pending (physical device)
 

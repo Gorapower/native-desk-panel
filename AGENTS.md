@@ -174,7 +174,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 569 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
+Expected: `kit-test` ends with `Executed 571 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -284,7 +284,7 @@ players and per-app volume on Windows, per-app volume on Linux, neither and no a
 that simulation and appear in `curl localhost:18767/actions`.
 
 Phone extras (S16): `--config synthetic/config/phone.json` puts the Phone battery, Battery care and three Dictation
-widgets (mic only, field and keys, typing off) on two pages. The Simulator has no battery; for screenshots and the
+widgets (mic only, field and keys, typing off, and a two-row one with the one-line key row) on two pages. The Simulator has no battery; for screenshots and the
 report check set one with `ssh gora-macmini 'xcrun simctl spawn <UDID> defaults write io.github.gorapower.nativedeskpanel
 NDPSimulatedBattery "84,charging"'` (Simulator builds only). The fake agent answers `/api/phone/battery`,
 `/api/dictate` (stock checks; nothing is typed) and `/api/wake/macs` with the fixture MAC `02:00:00:00:00:01`:
