@@ -9,8 +9,9 @@ struct VolumeWidget: View {
     @State private var feed: MediaFeed
     @State private var drag: Double?
     @State private var lastSent: (level: Int, at: TimeInterval)?
-    /// The last level the current gesture sent (nil at the start of each tap or hold).
-    @State private var gestureSent: Int?
+    /// Counts taps and holds; `gestureSent` is the last level sent, with the gesture that sent it.
+    @State private var gesture = 0
+    @State private var gestureSent: (gesture: Int, level: Int)?
     @State private var pending: Task<Void, Never>?
     @Environment(\.panelLook) private var look
 
@@ -79,7 +80,7 @@ struct VolumeWidget: View {
                     guard level?.canControl == true else { return }
                     let v = levelAt(tap.location, size: geo.size, vertical: vertical)
                     drag = Double(v)
-                    gestureSent = nil
+                    gesture += 1
                     finish(v)
                 },
                 LongPressGesture(minimumDuration: 0.25)
@@ -87,7 +88,7 @@ struct VolumeWidget: View {
                     .onChanged { value in
                         guard level?.canControl == true, case let .second(true, g?) = value else { return }
                         let v = levelAt(g.location, size: geo.size, vertical: vertical)
-                        if drag == nil { MediaHaptics.tap(); gestureSent = nil } // a new hold
+                        if drag == nil { MediaHaptics.tap(); gesture += 1 } // a new hold
                         drag = Double(v)
                         sendWhileMoving(v)
                     }
@@ -114,11 +115,19 @@ struct VolumeWidget: View {
     /// The level where the finger lifted: sent after any level still on its way, unless this same gesture already
     /// sent it while moving.
     private func finish(_ final: Int) {
-        let inFlight = pending
-        Task {
-            await inFlight?.value // one level at a time: the last one lands last
-            if gestureSent != final { await send(final) }
-            drag = nil
+        let mine = gesture
+        enqueue {
+            if gestureSent?.gesture != mine || gestureSent?.level != final { await send(final, gesture: mine) }
+            if gesture == mine { drag = nil }
+        }
+    }
+
+    /// Every level goes through one queue: one write at a time, in order, none dropped as busy.
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) {
+        let previous = pending
+        pending = Task {
+            await previous?.value
+            await work()
         }
     }
 
@@ -126,12 +135,14 @@ struct VolumeWidget: View {
     private func sendWhileMoving(_ level: Int) {
         let now = MediaFeed.now
         guard (lastSent.map { now - $0.at >= 0.15 } ?? true), !feed.isBusy("level") else { return }
-        pending = Task { await send(level) }
+        let mine = gesture
+        lastSent = (level, now)
+        enqueue { await send(level, gesture: mine) }
     }
 
-    private func send(_ level: Int) async {
+    private func send(_ level: Int, gesture: Int) async {
         lastSent = (level, MediaFeed.now)
-        gestureSent = level
+        gestureSent = (gesture, level)
         await feed.send(.setVolume(level: level, perApp: false), key: "level")
     }
 

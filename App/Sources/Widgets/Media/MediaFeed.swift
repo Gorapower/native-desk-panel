@@ -137,6 +137,7 @@ final class AlbumArt {
     func load(id: Int64, from connection: HostConnection) async {
         guard id != loadedID else { return }
         guard id != 0 else { loadedID = 0; image = nil; color = nil; return }
+        loadedID = nil // nothing shown now: returning to the previous cover loads it again
         image = nil
         color = nil
         for attempt in 0..<4 {

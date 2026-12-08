@@ -19,6 +19,8 @@ every control was exercised against the fake agent, and the stock agent was only
 | iPhone, Studio PC: tap the lyric line "Counting boats that never call" (1:36.0, widget offset 300 ms) | `POST /api/media/seek?ms=95700` 200 (the lit line moved there at once) |
 | iPhone: tap the player counter `‹ 1 / 2 ›` | `POST /api/media/select?step=1` 200: Chrome shown, `2 / 2`, its own volume (55) in the row, lyrics "No lyrics found" for the video |
 | iPhone, Volume widget: +, mute, unmute, a tap in the middle of the bar | `POST /api/volume?op=up`, `op=mute`, `op=mute`, `level=50` (each once) |
+| iPhone, small tiles: two quick taps on the 2×2 Volume bar | `POST /api/volume?level=14`, then `level=89` (both sent, in order) |
+| iPhone: drag the position thumb on the 4×2 Now playing and on the 6×4 one | `POST /api/media/seek?ms=43000`, `…ms=110000` (compact) and `…ms=66000` (full size), one each on release |
 | iPhone: page swipes across the Volume bar (portrait and landscape) | nothing (before the fix the bar took the swipe and sent `level=95` and `level=0`; it now sets a level on a tap or after a short hold) |
 | iPad, Mac Studio: Volume up, Next track | Mac Studio: `POST /api/volume?op=up`, `POST /api/media/next`; Studio PC (also running): nothing |
 
@@ -41,6 +43,8 @@ widget says "This computer cannot read its audio levels"; the widget with lookup
 | iPad portrait: macOS, plain lyrics | macOS spectrum (no analyzer) | iPad landscape: Listen | Music |
 | --- | --- | --- | --- |
 | ![](ipad-portrait-music-macos.png) | ![](ipad-portrait-bars-macos.png) | ![](ipad-landscape-listen-macos.png) | ![](ipad-landscape-music-macos.png) |
+
+Found on the way: the position slider without a `step` (and inside a `TimelineView`) never reported the end of a drag on iOS 27, so it showed "Seek to …" and sent nothing; it now moves in whole seconds and is redrawn by a timer.
 
 Not covered here: Spotify and Plex libraries, Discord and OBS (S10); the phone's own player as a source (EX-2); the
 panel background tinted by the album colour (the widget tints its own card; the page background belongs to S13's

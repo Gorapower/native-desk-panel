@@ -16,6 +16,9 @@ struct NowPlayingWidget: View {
     @State private var volumePlayer: String?
     @State private var swipe: CGFloat = 0
     @State private var switching = false
+    /// Moves the position on: every 0.25 s (5 s with e-ink).
+    @State private var clock = MediaFeed.now
+    private static let ticker = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
     @Environment(\.panelLook) private var look
 
     init(context: WidgetContext) {
@@ -42,6 +45,10 @@ struct NowPlayingWidget: View {
         .onChange(of: context.session.state?.playback.media) { _, reading in feed.take(reading) }
         .task(id: feed.media?.artId ?? 0) { await art.load(id: feed.media?.artId ?? 0, from: context.connection) }
         .mediaPolling(id: "media|" + context.key.description) { await feed.poll() }
+        .onReceive(Self.ticker) { _ in
+            let now = MediaFeed.now
+            if !look.eInk || now - clock >= 5 { clock = now }
+        }
         .animation(.easeOut(duration: 0.2), value: feed.status)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("media-widget")
@@ -72,11 +79,7 @@ struct NowPlayingWidget: View {
                         }
                     }
                     if let media, media.hasLength {
-                        TimelineView(.periodic(from: .now, by: look.eInk ? 5 : 1)) { _ in
-                            ProgressView(value: feed.playhead?.progress(at: MediaFeed.now) ?? 0)
-                                .tint(look.accentColor)
-                        }
-                        .accessibilityHidden(true)
+                        position(media, compact: true) // the same scrubber: one seek on release
                     }
                     Spacer(minLength: 0)
                     controls(media, compact: true)
@@ -224,15 +227,17 @@ struct NowPlayingWidget: View {
     }
 
     @ViewBuilder
-    private func position(_ media: MediaSnapshot?) -> some View {
-        TimelineView(.periodic(from: .now, by: look.eInk ? 5 : 0.25)) { _ in
-            let now = MediaFeed.now
+    private func position(_ media: MediaSnapshot?, compact: Bool = false) -> some View {
+        // driven by `clock` rather than a TimelineView: a TimelineView rebuilds the slider on every tick, which ends a
+        // drag before it can seek
+        Group {
+            let now = clock
             let pos = feed.playhead?.positionMs(at: now) ?? 0
             let duration = Double(media?.durMs ?? 0)
             let shown = scrub ?? pos
             VStack(spacing: 2) {
                 if let media, media.hasLength {
-                    Slider(value: Binding(get: { shown }, set: { scrub = $0 }), in: 0...max(1, duration)) { began in
+                    Slider(value: Binding(get: { shown }, set: { scrub = $0 }), in: 0...max(1000, duration), step: 1000) { began in
                         if began {
                             scrubTrack = media.trackKey
                             scrub = scrub ?? pos
@@ -255,6 +260,13 @@ struct NowPlayingWidget: View {
                         .frame(height: 4)
                         .padding(.vertical, 10)
                 }
+                if compact {
+                    if scrub != nil {
+                        Text("Seek to \(MediaTime.text(ms: shown))")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(look.accentColor)
+                    }
+                } else {
                 HStack {
                     Text(MediaTime.text(ms: media?.hasLength == true || media?.isLive == true ? shown : 0))
                         .accessibilityIdentifier("media-elapsed")
@@ -268,6 +280,7 @@ struct NowPlayingWidget: View {
                 }
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
+                }
             }
         }
         .onChange(of: media?.trackKey) { _, key in
