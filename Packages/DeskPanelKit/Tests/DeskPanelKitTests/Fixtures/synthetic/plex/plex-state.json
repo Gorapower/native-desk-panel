@@ -1,0 +1,21 @@
+{
+ "connected": true,
+ "playing": true,
+ "current": {
+  "id": "10432",
+  "name": "Night Drive",
+  "artist": "Fixture Ensemble"
+ },
+ "queue": [
+  {
+   "id": "10433",
+   "name": "Morning Light",
+   "artist": "Fixture Ensemble"
+  },
+  {
+   "id": "10434",
+   "name": "Exit Music",
+   "artist": "Sample Quartet"
+  }
+ ]
+}

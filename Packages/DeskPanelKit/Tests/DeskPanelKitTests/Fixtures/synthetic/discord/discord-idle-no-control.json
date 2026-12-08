@@ -1,0 +1,98 @@
+{
+ "enabled": true,
+ "snapshot": {
+  "connected": true,
+  "error": null,
+  "user": "Robin",
+  "muted": false,
+  "deafened": false,
+  "channelId": null,
+  "channelName": null,
+  "channelKind": null,
+  "members": [],
+  "channels": [
+   {
+    "id": "1100000000000000010",
+    "name": "General",
+    "guild": "Friends",
+    "guildId": "1000000000000000001",
+    "guildIcon": "f00d",
+    "people": null,
+    "count": null
+   },
+   {
+    "id": "1100000000000000011",
+    "name": "Gaming",
+    "guild": "Friends",
+    "guildId": "1000000000000000001",
+    "guildIcon": "f00d",
+    "people": [
+     {
+      "id": "200000000000000003",
+      "name": "Sam",
+      "muted": false,
+      "deafened": true,
+      "avatar": null,
+      "speaking": false
+     }
+    ],
+    "count": null
+   },
+   {
+    "id": "1100000000000000012",
+    "name": "Study room",
+    "guild": "Friends",
+    "guildId": "1000000000000000001",
+    "guildIcon": "f00d",
+    "people": null,
+    "count": 0
+   },
+   {
+    "id": "1200000000000000020",
+    "name": "Lobby",
+    "guild": "Big Server",
+    "guildId": "1000000000000000002",
+    "guildIcon": null,
+    "people": null,
+    "count": 4
+   },
+   {
+    "id": "1200000000000000021",
+    "name": "Stage",
+    "guild": "Big Server",
+    "guildId": "1000000000000000002",
+    "guildIcon": null,
+    "people": null,
+    "count": null
+   }
+  ],
+  "notifications": [
+   {
+    "ts": 1765190000000,
+    "title": "Alex (#general, Friends)",
+    "body": "@Robin you around?"
+   },
+   {
+    "ts": 1765189900000,
+    "title": "Kim",
+    "body": "sent you the file"
+   },
+   {
+    "ts": 1765170000000,
+    "title": "Sam (#raids, Big Server)",
+    "body": "@everyone raid at 8"
+   }
+  ],
+  "inputMode": "PUSH_TO_TALK",
+  "pttKey": false
+ },
+ "control": false,
+ "share": false,
+ "shareState": false,
+ "joinControl": false,
+ "widgetControl": false,
+ "chatControl": false,
+ "chat": true,
+ "chatTab": true,
+ "chatUnread": false
+}

@@ -30,6 +30,10 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
                          or screenshot shows which computer received it. Power never does anything.
   GET  /api/wallpaper?v=…[&page=…]   a generated PNG (the wallpaper, or a page's own picture)
   GET  /api/photos, /api/photos/{id} three generated Photo frame pictures, like the stock list and picture routes
+  GET/POST /api/obs, /api/controls/obs, /api/discord…, /api/controls/spotify…, /api/controls/plex…,
+           /api/widget/{page}/{widget}/discord-favorite
+                         simulated Discord, OBS, Spotify and Plex (integrations.py): every POST changes only the
+                         simulation and is recorded like a deck command
 
 TLS uses a self-signed certificate kept in --state-dir, so its SHA-256 pin stays the same across restarts.
 On start it prints a pairing link (the stock https form and this app's nativedeskpanel:// form) and writes it to
@@ -60,6 +64,9 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
   /bridge/on, /bridge/off   the computer's "Share copied text with the phone" switch (cfgVersion changes)
   /bridge/last       the last text a phone sent (POST /api/bridge/clipboard)
   /actions           the POSTs this agent received (JSON list); /actions/clear empties it
+  /obs/off|on, /obs/control/off|on, /discord/off|on, /discord/control/off|on, /discord/ping?title=&body=,
+  /spotify/off|on, /spotify/reconnect, /plex/off|on
+                     the simulated integrations (integrations.py; serve them with --config synthetic/config/streaming.json)
   /restart           simulate an agent restart: events start again at seq 1 with one queued notification, and
                      open streams close (the app replays ?ev=0 to get it)
 """
@@ -84,6 +91,8 @@ import threading
 import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from integrations import Integrations
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -184,6 +193,7 @@ class Agent:
         self.stream_gen = 0       # bumped to close every open stream
         self.changed = threading.Condition(self.lock)
         self.deck = DeckSim(self, args.deck or args.os)
+        self.integrations = Integrations(self)  # Discord, OBS, Spotify, Plex (S10): integrations.py
         self.bridge_supported = args.os == "macos"
         self.bridge_clipboard = self.bridge_supported and not args.bridge_off
         self.bridge_events = []   # [{seq, text, origin, at}], the last 20, at most 2 minutes old
@@ -761,6 +771,10 @@ def make_handler(agent):
                 if photo not in PHOTO_IDS:
                     return self.reply(404, {"error": "not found"})
                 return self.reply_bytes(picture_png("photo:" + photo), "image/png")
+            if agent.integrations.handles(path):
+                q = {k: v[-1] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
+                status, answer = agent.integrations.get(path, q)
+                return self.reply(status, answer)
             name = path[len("/api/"):] if path.startswith("/api/") else ""
             if name == "procs/detail" and name in agent.resources:
                 # the recorded detail, for whichever app was asked about (one instance, like the stock answer)
@@ -966,6 +980,13 @@ def make_handler(agent):
                     status, answer = 200, agent.deck.command(urllib.parse.unquote(path[len("/api/controls/command/"):]), query)
                 agent.deck.record(self.command, self.path, status, answer)
                 return self.reply(status, answer)
+            if agent.integrations.handles(path):
+                if not authorized:
+                    return self.reply(403)
+                query = {k: v[-1] for k, v in urllib.parse.parse_qs(url.query, keep_blank_values=True).items()}
+                status, answer = agent.integrations.post(path, query)
+                agent.deck.record(self.command, self.path, status, answer)
+                return self.reply(status, answer)
             if path != "/api/pair/claim" or length > 1024 or self.headers.get("Origin"):
                 return self.reply(403)
             try:
@@ -1084,6 +1105,8 @@ def control_server(agent, port):
                 return
             elif url.path == "/actions/clear":
                 agent.deck.clear_actions()
+            elif agent.integrations.control(url.path, {k: v[-1] for k, v in query.items()}):
+                log(f"integrations: {url.path}")
             else:
                 self.send_response(404)
                 self.end_headers()

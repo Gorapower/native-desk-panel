@@ -1,0 +1,4 @@
+{
+ "connected": false,
+ "error": "OBS is not running or its WebSocket server is off"
+}

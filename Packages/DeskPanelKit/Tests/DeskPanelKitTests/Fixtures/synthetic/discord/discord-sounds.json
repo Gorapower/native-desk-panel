@@ -1,0 +1,30 @@
+{
+ "ready": true,
+ "control": true,
+ "sounds": [
+  {
+   "id": "1",
+   "name": "quack",
+   "emoji": "🦆",
+   "guildId": null
+  },
+  {
+   "id": "1400000000000000002",
+   "name": "drumroll",
+   "emoji": "🥁",
+   "guildId": "1000000000000000002"
+  },
+  {
+   "id": "1400000000000000001",
+   "name": "airhorn",
+   "emoji": "📯",
+   "guildId": "1000000000000000001"
+  },
+  {
+   "id": "2",
+   "name": "cricket",
+   "emoji": "🦗",
+   "guildId": null
+  }
+ ]
+}

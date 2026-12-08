@@ -1,0 +1,485 @@
+{
+ "version": "639013622834500000",
+ "config": {
+  "weather": {
+   "city": "Tallinn",
+   "lat": 59.437,
+   "lon": 24.745,
+   "unit": "celsius",
+   "model": ""
+  },
+  "codexBar": {
+   "providers": [
+    "claude",
+    "codex",
+    "antigravity",
+    "grok",
+    "vibe"
+   ],
+   "rotate": true,
+   "pageSize": 2,
+   "rotateInterval": 8,
+   "codexLiveQuota": false
+  },
+  "night": {
+   "enabled": true,
+   "start": "00:30",
+   "end": "07:30",
+   "brightness": 0.02,
+   "torch": "off",
+   "torchMin": 5
+  },
+  "display": {
+   "appearance": null,
+   "wallpaper": {
+    "dim": 45,
+    "blur": 0
+   },
+   "language": "auto",
+   "showSeconds": true,
+   "weekStart": "monday",
+   "hour12": false,
+   "idleReturnSec": 90,
+   "vibrate": true,
+   "finishToast": true,
+   "finishToastSec": 3,
+   "finishSound": false,
+   "approvalSound": false,
+   "notifySound": false,
+   "finishTone": "rising",
+   "approvalTone": "beeps",
+   "notifyTone": "beeps",
+   "finishSoundVolume": 70,
+   "volumeKeys": true,
+   "standby": "off",
+   "standbyGraceSec": 30,
+   "orientation": "landscape",
+   "tabletRows": false,
+   "theme": "default",
+   "eInk": false,
+   "noShadows": false,
+   "widgetFill": 100,
+   "accent": "#2dd4bf",
+   "artTint": true,
+   "autoBrightness": false,
+   "nightWhenDark": false,
+   "nightWhenUnreachable": false,
+   "unreachableNightDelayMin": 5,
+   "proximityWake": true,
+   "pixelShift": false,
+   "controlsTop": false,
+   "controlsSide": "none",
+   "pageBar": "dots",
+   "pageBarSide": "bottom",
+   "idleDimMin": 0,
+   "pin": false,
+   "homeScreen": false,
+   "keepAwake": true,
+   "openOnConnect": true,
+   "followComputerLock": false,
+   "wakeOnUnlock": false,
+   "lockPhoneWithShortcut": false,
+   "homePage": null,
+   "switchCountdownSec": 3,
+   "touchGraceSec": 20,
+   "minDwellSec": 15,
+   "holdMaxMin": 30,
+   "rotationEnabled": false,
+   "rotationSec": 15,
+   "rotationPages": null
+  },
+  "homePage": "discord",
+  "wallpaperRev": null,
+  "soundRevs": {
+   "finish": null,
+   "approval": null,
+   "notify": null
+  },
+  "pages": [
+   {
+    "id": "discord",
+    "title": "Discord",
+    "icon": "🎧",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "dc",
+      "type": "discord",
+      "x": 0,
+      "y": 0,
+      "w": 8,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true,
+       "channels": true,
+       "notifications": true,
+       "layout": "list",
+       "favGuilds": [
+        "1000000000000000001"
+       ],
+       "favChannels": [
+        "1100000000000000011"
+       ]
+      }
+     },
+     {
+      "id": "pings",
+      "type": "discord-pings",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "text": true
+      }
+     },
+     {
+      "id": "quick",
+      "type": "discord-chat",
+      "x": 8,
+      "y": 3,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "voice",
+    "title": "Voice",
+    "icon": "🎙️",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "bar",
+      "type": "discord-bar",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true,
+       "autoHide": false
+      }
+     },
+     {
+      "id": "dc2",
+      "type": "discord",
+      "x": 0,
+      "y": 2,
+      "w": 12,
+      "h": 4,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true,
+       "layout": "focus"
+      }
+     }
+    ]
+   },
+   {
+    "id": "obs",
+    "title": "OBS",
+    "icon": "🎬",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "obs",
+      "type": "obs",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true,
+       "scenes": true
+      }
+     },
+     {
+      "id": "rec",
+      "type": "obs-recording",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true
+      }
+     },
+     {
+      "id": "replay",
+      "type": "obs-replay",
+      "x": 6,
+      "y": 2,
+      "w": 3,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true
+      }
+     },
+     {
+      "id": "cam",
+      "type": "obs-camera",
+      "x": 9,
+      "y": 2,
+      "w": 3,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true
+      }
+     },
+     {
+      "id": "scenes",
+      "type": "obs-scenes",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "obs-mix",
+    "title": "OBS mixer",
+    "icon": "🎚️",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "mixer",
+      "type": "obs-mixer",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true,
+       "layout": "horizontal"
+      }
+     },
+     {
+      "id": "sources",
+      "type": "obs-sources",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true
+      }
+     },
+     {
+      "id": "transition",
+      "type": "obs-transition",
+      "x": 6,
+      "y": 3,
+      "w": 6,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "spotify",
+    "title": "Spotify",
+    "icon": "🎵",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "queue",
+      "type": "media-queue",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "covers": true
+      }
+     },
+     {
+      "id": "library",
+      "type": "spotify-library",
+      "x": 4,
+      "y": 0,
+      "w": 5,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "covers": true
+      }
+     },
+     {
+      "id": "save",
+      "type": "media-favorites",
+      "x": 9,
+      "y": 0,
+      "w": 3,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     },
+     {
+      "id": "pls",
+      "type": "playlists",
+      "x": 9,
+      "y": 3,
+      "w": 3,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     }
+    ]
+   },
+   {
+    "id": "plex",
+    "title": "Plex",
+    "icon": "📀",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "plexq",
+      "type": "plex-queue",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     },
+     {
+      "id": "plexpl",
+      "type": "plex-playlists",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "ids": [
+        "plex-12345",
+        "plex-12346"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "cameras": [],
+  "shortcuts": [],
+  "rules": [],
+  "charge": {
+   "enabled": false,
+   "min": 50,
+   "max": 80,
+   "reminders": false,
+   "reminderAutoDismiss": false
+  },
+  "opencode": {
+   "alwaysCountdownSec": 10
+  },
+  "workBuddy": {
+   "phoneApprovals": false,
+   "sessions": false,
+   "onlyWhenAway": false,
+   "showProgress": false,
+   "shareSessionTitles": false,
+   "alwaysCountdownSec": 10,
+   "progressDetail": "off"
+  },
+  "bridge": {
+   "clipboard": false,
+   "notifications": false,
+   "copyCodes": false,
+   "supported": false
+  },
+  "homeAssistant": null,
+  "mqttActions": null
+ }
+}
