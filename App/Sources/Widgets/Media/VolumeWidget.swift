@@ -53,6 +53,18 @@ struct VolumeWidget: View {
             .padding(10)
             .opacity(usable ? 1 : 0.55)
         }
+        // on the widget's root: the bar is replaced when the tile switches layout, and this must still see the reset
+        .onChange(of: holdActive) { _, active in
+            guard !active else { return }
+            let mine = gesture
+            DispatchQueue.main.async {
+                // `onEnded` (a release) runs before this; still holding means the hold was cancelled: drop its
+                // preview and send nothing more
+                guard holding else { return }
+                holding = false
+                if gesture == mine { drag = nil }
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("volume-widget")
     }
@@ -104,17 +116,6 @@ struct VolumeWidget: View {
                         finish(Int(v))
                     }
             ))
-        }
-        .onChange(of: holdActive) { _, active in
-            guard !active else { return }
-            let mine = gesture
-            DispatchQueue.main.async {
-                // `onEnded` (a release) runs before this; still holding means the hold was cancelled: drop its
-                // preview and send nothing more
-                guard holding else { return }
-                holding = false
-                if gesture == mine { drag = nil }
-            }
         }
         .accessibilityElement()
         .accessibilityLabel("Volume")
