@@ -35,13 +35,16 @@ public struct ClaimAnswer: Decodable, Equatable, Sendable {
     public var port: Int?
     public var hosts: [String]?
     public var pc: String?
+    /// The computer's MAC addresses for Wake-on-LAN (agent 0.9.25 and later).
+    public var macs: [String]?
 
-    public init(token: String?, fingerprint: String?, port: Int?, hosts: [String]?, pc: String? = nil) {
+    public init(token: String?, fingerprint: String?, port: Int?, hosts: [String]?, pc: String? = nil, macs: [String]? = nil) {
         self.token = token
         self.fingerprint = fingerprint
         self.port = port
         self.hosts = hosts
         self.pc = pc
+        self.macs = macs
     }
 
     /// Checks an answer against the link the user confirmed and turns it into the credentials to store.
@@ -63,7 +66,8 @@ public struct ClaimAnswer: Decodable, Equatable, Sendable {
             port: port,
             token: token,
             fingerprint: answered,
-            pairedAt: now
+            pairedAt: now,
+            macs: WakePacket.macs(from: macs) ?? []
         )
     }
 }

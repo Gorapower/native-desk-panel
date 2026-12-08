@@ -1,0 +1,379 @@
+{
+  "version": "synthetic-phone-1",
+  "config": {
+    "weather": {
+      "city": "Tallinn",
+      "lat": 59.437,
+      "lon": 24.745,
+      "unit": "celsius",
+      "model": ""
+    },
+    "codexBar": {
+      "providers": [
+        "claude",
+        "codex",
+        "antigravity",
+        "grok",
+        "vibe"
+      ],
+      "rotate": true,
+      "pageSize": 2,
+      "rotateInterval": 8,
+      "codexLiveQuota": false
+    },
+    "night": {
+      "enabled": true,
+      "start": "00:30",
+      "end": "07:30",
+      "brightness": 0.02,
+      "torch": "off",
+      "torchMin": 5
+    },
+    "display": {
+      "appearance": null,
+      "wallpaper": {
+        "dim": 45,
+        "blur": 0
+      },
+      "language": "auto",
+      "showSeconds": true,
+      "weekStart": "monday",
+      "hour12": false,
+      "idleReturnSec": 90,
+      "vibrate": true,
+      "finishToast": true,
+      "finishToastSec": 3,
+      "finishSound": false,
+      "approvalSound": false,
+      "notifySound": false,
+      "finishTone": "rising",
+      "approvalTone": "beeps",
+      "notifyTone": "beeps",
+      "finishSoundVolume": 70,
+      "volumeKeys": true,
+      "standby": "off",
+      "standbyGraceSec": 30,
+      "orientation": "auto",
+      "tabletRows": false,
+      "theme": "default",
+      "eInk": false,
+      "noShadows": false,
+      "widgetFill": 100,
+      "accent": "#2dd4bf",
+      "artTint": true,
+      "autoBrightness": false,
+      "nightWhenDark": false,
+      "nightWhenUnreachable": false,
+      "unreachableNightDelayMin": 5,
+      "proximityWake": true,
+      "pixelShift": false,
+      "controlsTop": false,
+      "controlsSide": "none",
+      "pageBar": "dots",
+      "pageBarSide": "bottom",
+      "idleDimMin": 0,
+      "pin": false,
+      "homeScreen": false,
+      "keepAwake": true,
+      "openOnConnect": true,
+      "followComputerLock": false,
+      "wakeOnUnlock": false,
+      "lockPhoneWithShortcut": false,
+      "homePage": null,
+      "switchCountdownSec": 3,
+      "touchGraceSec": 20,
+      "minDwellSec": 15,
+      "holdMaxMin": 30,
+      "rotationEnabled": false,
+      "rotationSec": 15,
+      "rotationPages": null
+    },
+    "homePage": "phone",
+    "wallpaperRev": null,
+    "soundRevs": {
+      "finish": null,
+      "approval": null,
+      "notify": null
+    },
+    "pages": [
+      {
+        "id": "phone",
+        "title": "Phone",
+        "icon": "📱",
+        "enabled": true,
+        "widgets": [
+          {
+            "id": "battery",
+            "type": "battery",
+            "x": 0,
+            "y": 0,
+            "w": 3,
+            "h": 3,
+            "options": {}
+          },
+          {
+            "id": "care",
+            "type": "chargecare",
+            "x": 3,
+            "y": 0,
+            "w": 3,
+            "h": 3,
+            "options": {}
+          },
+          {
+            "id": "dictate",
+            "type": "dictate",
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 3,
+            "options": {
+              "control": true,
+              "enter": false,
+              "keys": false,
+              "language": "",
+              "offline": false
+            }
+          },
+          {
+            "id": "type",
+            "type": "dictate",
+            "x": 0,
+            "y": 3,
+            "w": 8,
+            "h": 3,
+            "options": {
+              "control": true,
+              "enter": true,
+              "keys": true,
+              "language": "en-US",
+              "offline": true
+            }
+          },
+          {
+            "id": "off",
+            "type": "dictate",
+            "x": 8,
+            "y": 3,
+            "w": 4,
+            "h": 3,
+            "options": {
+              "control": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "small",
+        "title": "Small",
+        "icon": "🔋",
+        "enabled": true,
+        "widgets": [
+          {
+            "id": "battery-min",
+            "type": "battery",
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 2,
+            "options": {}
+          },
+          {
+            "id": "care-min",
+            "type": "chargecare",
+            "x": 2,
+            "y": 0,
+            "w": 2,
+            "h": 2,
+            "options": {}
+          },
+          {
+            "id": "dictate-min",
+            "type": "dictate",
+            "x": 4,
+            "y": 0,
+            "w": 2,
+            "h": 2,
+            "options": {
+              "control": true
+            }
+          },
+          {
+            "id": "type-short",
+            "type": "dictate",
+            "x": 0,
+            "y": 4,
+            "w": 8,
+            "h": 2,
+            "options": {
+              "control": true,
+              "keys": true
+            }
+          }
+        ]
+      }
+    ],
+    "cameras": [],
+    "shortcuts": [
+      {
+        "id": "terminal",
+        "label": "Terminal",
+        "icon": "⌨️",
+        "color": "#4b5563",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": -336556028,
+        "iconUpload": false
+      },
+      {
+        "id": "files",
+        "label": "Files",
+        "icon": "📁",
+        "color": "#e5b84b",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": 1242415180,
+        "iconUpload": false
+      },
+      {
+        "id": "vscode",
+        "label": "VS Code",
+        "icon": "📝",
+        "color": "#2f80ed",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": -92650639,
+        "iconUpload": false
+      },
+      {
+        "id": "browser",
+        "label": "Browser",
+        "icon": "🌐",
+        "color": "#0ea5e9",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "spotify",
+        "label": "Spotify",
+        "icon": "🎧",
+        "color": "#1db954",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "calc",
+        "label": "Calculator",
+        "icon": "🧮",
+        "color": "#64748b",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": 181254326,
+        "iconUpload": false
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "icon": "⚙️",
+        "color": "#94a3b8",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": 1816193820,
+        "iconUpload": false
+      },
+      {
+        "id": "monitor",
+        "label": "System Monitor",
+        "icon": "📊",
+        "color": "#22c55e",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "mute",
+        "label": "Mute",
+        "icon": "🔇",
+        "color": "#f59e0b",
+        "iconSize": null,
+        "toggle": true,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "monitoroff",
+        "label": "Screen Off",
+        "icon": "🌙",
+        "color": "#6366f1",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "lock",
+        "label": "Lock",
+        "icon": "🔒",
+        "color": "#ef4444",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      }
+    ],
+    "charge": {
+      "enabled": true,
+      "min": 40,
+      "max": 80,
+      "reminders": false,
+      "reminderAutoDismiss": false
+    },
+    "opencode": {
+      "alwaysCountdownSec": 10
+    },
+    "workBuddy": {
+      "phoneApprovals": false,
+      "sessions": false,
+      "onlyWhenAway": false,
+      "showProgress": false,
+      "shareSessionTitles": false,
+      "alwaysCountdownSec": 10,
+      "progressDetail": "off"
+    },
+    "bridge": {
+      "clipboard": false,
+      "notifications": false,
+      "copyCodes": false,
+      "supported": false
+    },
+    "homeAssistant": null,
+    "mqttActions": null
+  }
+}

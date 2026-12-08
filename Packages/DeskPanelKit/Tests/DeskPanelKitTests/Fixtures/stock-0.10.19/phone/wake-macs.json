@@ -1,0 +1,6 @@
+{
+  "macs": [
+    "02:00:00:00:00:01"
+  ],
+  "note": "Shape of GET /api/wake/macs from agent 0.10.19 over its Wi-Fi port; the real MAC replaced by a locally administered fixture one."
+}

@@ -1,0 +1,14 @@
+{
+  "phone": {
+    "level": 63,
+    "plugged": true,
+    "temp": null,
+    "at": 1796748982819,
+    "source": null,
+    "usb": null
+  },
+  "power": null,
+  "switchedAt": null,
+  "error": null,
+  "note": "GET /api/charge (local settings port) from agent 0.10.19 after the phone POST /api/phone/battery?level=63&plugged=true&viewWidth=852&viewHeight=393 (StockPhoneIntegrationTests)"
+}

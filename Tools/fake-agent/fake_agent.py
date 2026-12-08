@@ -47,6 +47,9 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
            /api/widget/{page}/{widget}/discord-favorite
                          simulated Discord, OBS, Spotify and Plex (integrations.py): every POST changes only the
                          simulation and is recorded like a deck command
+  GET  /api/wake/macs; POST /api/phone/battery, /api/dictate
+                         the phone extras (phone_sim.py): the fixture MAC, battery reports and dictation with the
+                         stock checks; nothing is typed on this machine
   POST /api/widget/{page}/{widget}/note|checklist
                          the phone's Note and Checklist writes with the stock version check (widget_edits.py): a
                          write over an older version is a 409; /config/bump on the control port makes the next conflict
@@ -79,6 +82,8 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
   /bridge/copy?text=…   "copy" text on the computer: a clipboard event on every bridge stream
   /bridge/on, /bridge/off   the computer's "Share copied text with the phone" switch (cfgVersion changes)
   /bridge/last       the last text a phone sent (POST /api/bridge/clipboard)
+  /phone/battery     the phone's last battery report (POST /api/phone/battery), JSON
+  /dictate/last      the last dictated text or key (POST /api/dictate; nothing is typed here), JSON
   /actions           the POSTs this agent received (JSON list); /actions/clear empties it
   /docker/control/on|off, /mqtt/on|off|error, /push?key=&value=, /slack/on|off, /websites/down|up, /camera/on|off
                      the simulated agent-fed integrations (agentfed.py; serve them with --config synthetic/config/agent-fed.json)
@@ -121,12 +126,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from agentfed import AgentFed
 from integrations import Integrations
 from media_sim import MediaSim
+from phone_sim import PhoneSim
 import widget_edits
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 FIXTURES = os.path.join(REPO, "Packages", "DeskPanelKit", "Tests", "DeskPanelKitTests", "Fixtures")
 CODE_LIFETIME = 5 * 60
+# A locally administered MAC no real network card has: a wake from the app never reaches a real machine.
+FIXTURE_MACS = ["02:00:00:00:00:01"]
 
 
 PHOTO_IDS = ["dawn", "harbor", "forest"]
@@ -237,6 +245,7 @@ class Agent:
             log(f"serving /api/{name} from {path} (times moved to now)")
         self.overridden = {spec.partition("=")[0] for spec in args.resource or []}
         self.agentfed = AgentFed(self, picture_png)  # Docker, Home Assistant, MQTT, push, Slack… (S9): agentfed.py
+        self.phone = PhoneSim(FIXTURE_MACS)  # battery report, dictation, Wake-on-LAN MACs (S16): phone_sim.py
         self.work_version = 0
         self.approvals = {}           # id -> simulated Approval (the stock record's fields)
         self.approval_answers = []    # [{id, decision, value, accepted, at}]
@@ -448,7 +457,7 @@ class Agent:
                 "token": self.token,
                 "fingerprint": self.fingerprint,
                 "hosts": [self.args.advertise],
-                "macs": ["02:00:00:00:00:01"],
+                "macs": FIXTURE_MACS,
             }
 
     def state(self):
@@ -917,6 +926,8 @@ def make_handler(agent):
                 return self.bridge_stream()
             if path == "/api/approvals":
                 return self.reply(200, agent.approval_list())
+            if agent.phone.handles(path):
+                return self.reply(*agent.phone.get(path))
             if path == "/api/controls/state":
                 return self.reply(200, agent.deck.snapshot())
             if path == "/api/controls/levels":
@@ -1184,6 +1195,19 @@ def make_handler(agent):
                     status, answer = 200, agent.deck.command(urllib.parse.unquote(path[len("/api/controls/command/"):]), query)
                 agent.deck.record(self.command, self.path, status, answer)
                 return self.reply(status, answer)
+            if agent.phone.handles(path):
+                if not authorized:
+                    return self.reply(403)
+                query = {k: v[-1] for k, v in urllib.parse.parse_qs(url.query, keep_blank_values=True).items()}
+                status, answer = agent.phone.post(agent, path, query, self.headers.get("X-PhoneBox-Device"))
+                if path == "/api/dictate":
+                    # like the agent, never the text in the log; /dictate/last on the control port shows it
+                    log(f"ACTION dictate: POST /api/dictate -> {status}")
+                    agent.deck.record(self.command, path + "?widget=" + query.get("widget", ""), status, answer)
+                else:
+                    log(f"battery report: level={query.get('level')} plugged={query.get('plugged')} -> {status}")
+                    agent.deck.record(self.command, self.path, status, answer)
+                return self.reply(status, answer)
             if widget_edits.handles(path):
                 if not authorized:
                     return self.reply(403)
@@ -1330,6 +1354,16 @@ def control_server(agent, port):
             elif url.path in ("/bridge/on", "/bridge/off"):
                 agent.set_bridge(url.path == "/bridge/on")
                 log(f"bridge clipboard switch {'on' if agent.bridge_clipboard else 'off'}")
+            elif url.path in ("/phone/battery", "/dictate/last"):
+                with agent.lock:
+                    value = agent.phone.battery if url.path == "/phone/battery" else agent.phone.last_dictation
+                data = (json.dumps(value) + "\n").encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             elif url.path == "/bridge/last":
                 with agent.lock:
                     data = (agent.bridge_last + "\n").encode()

@@ -32,9 +32,12 @@ public struct HostCredentials: Codable, Hashable, Sendable, Identifiable {
     /// The last address where a search of this device's network found this computer's certificate. Kept when the same
     /// computer is paired again.
     public var foundHost: String?
+    /// The computer's MAC addresses for Wake-on-LAN (`AA:BB:CC:DD:EE:FF`, at most 4), from the claim and refreshed
+    /// from `GET /api/wake/macs` (agent 0.9.25 and later). Kept when the same computer is paired again without them.
+    public var macs: [String]
 
     public init(name: String, hosts: [String], port: Int, token: String, fingerprint: String, pairedAt: Date = Date(),
-                manualHosts: [String] = [], foundHost: String? = nil) {
+                manualHosts: [String] = [], foundHost: String? = nil, macs: [String] = []) {
         self.name = name
         self.hosts = hosts
         self.port = port
@@ -43,6 +46,7 @@ public struct HostCredentials: Codable, Hashable, Sendable, Identifiable {
         self.pairedAt = pairedAt
         self.manualHosts = manualHosts
         self.foundHost = foundHost
+        self.macs = macs
     }
 
     /// Every address to try, in order: the typed ones, then the one found on this network, then the paired ones.
@@ -52,10 +56,10 @@ public struct HostCredentials: Codable, Hashable, Sendable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case name, hosts, port, token, fingerprint, pairedAt, manualHosts, foundHost
+        case name, hosts, port, token, fingerprint, pairedAt, manualHosts, foundHost, macs
     }
 
-    /// Records stored before typed and found addresses existed decode with none.
+    /// Records stored before typed and found addresses or MACs existed decode with none.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -66,7 +70,8 @@ public struct HostCredentials: Codable, Hashable, Sendable, Identifiable {
             fingerprint: try c.decode(String.self, forKey: .fingerprint),
             pairedAt: try c.decode(Date.self, forKey: .pairedAt),
             manualHosts: try c.decodeIfPresent([String].self, forKey: .manualHosts) ?? [],
-            foundHost: try c.decodeIfPresent(String.self, forKey: .foundHost)
+            foundHost: try c.decodeIfPresent(String.self, forKey: .foundHost),
+            macs: try c.decodeIfPresent([String].self, forKey: .macs) ?? []
         )
     }
 
