@@ -303,7 +303,10 @@ final class SpotifyLibraryModel {
 
     func loadMore() async {
         guard !loading, let page = current.nextPage else { return }
-        await read(view, page: page, generation: generation)
+        loading = true
+        let started = generation
+        await read(view, page: page, generation: started)
+        if started == generation { loading = false }
     }
 
     private func stop() {
@@ -322,19 +325,27 @@ final class SpotifyLibraryModel {
         schedule = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.view == view else { return }
+                // one read at a time: a refresh waits for Load more and holds it off until every page is read again
+                while self.loading {
+                    try? await Task.sleep(nanoseconds: 200_000_000)
+                    guard !Task.isCancelled else { return }
+                }
+                self.loading = true
                 let pages = max(1, self.lists[view]?.pages ?? 1)
                 for page in 0..<pages {
                     await self.read(view, page: page, generation: generation)
                     guard !Task.isCancelled, self.lists[view]?.problem == nil else { break }
                 }
+                guard !Task.isCancelled, generation == self.generation else { return }
+                self.loading = false
                 let wait = SpotifyRules.retryDelay(self.lists[view] ?? SpotifyLibraryList(view: view), networkError: self.networkError)
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
         }
     }
 
+    /// One page read; the caller holds `loading` for the whole operation.
     private func read(_ view: SpotifyLibraryView, page: Int, generation: Int) async {
-        loading = true
         let result: Result<SpotifyLibraryPage, ServiceError>
         do {
             result = .success(try await client.read(view.path(page: page), as: SpotifyLibraryPage.self))
@@ -345,12 +356,16 @@ final class SpotifyLibraryModel {
         }
         // a read for a list no longer shown, or from before a restart, changes nothing
         guard generation == self.generation, view == self.view else { return }
-        loading = false
         var list = lists[view] ?? SpotifyLibraryList(view: view)
         switch result {
         case let .success(answer):
             networkError = false
             list.apply(answer, page: page)
+        case let .failure(error) where error == .notAllowed:
+            // the computer refused this phone: drop the rows so nothing offers to play
+            networkError = true
+            list = SpotifyLibraryList(view: view)
+            list.failed(error.message)
         case let .failure(error):
             networkError = true
             list.failed(error.message)

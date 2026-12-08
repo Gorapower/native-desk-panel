@@ -26,12 +26,12 @@ extension WidgetRegistryGroup {
         WidgetRegistration("plex-queue") { context in QueueWidget(context: context, service: .plex) },
         WidgetRegistration("spotify-library") { context in SpotifyLibraryWidget(context: context) },
         WidgetRegistration("media-favorites") { context in SpotifySaveWidget(context: context) },
-        // the computer's Spotify and Plex playlist controls, through S6's action group (`/api/controls/command/action`)
+        // the computer's Spotify and Plex playlist controls (S6's action items, `/api/controls/command/action`)
         WidgetRegistration("playlists") { context in
-            ActionGroupDeckWidget(context: context, kinds: PlaylistWidgets.kinds["playlists"] ?? [])
+            PlaylistsWidget(context: context, kinds: PlaylistWidgets.kinds["playlists"] ?? [])
         },
         WidgetRegistration("plex-playlists") { context in
-            ActionGroupDeckWidget(context: context, kinds: PlaylistWidgets.kinds["plex-playlists"] ?? [])
+            PlaylistsWidget(context: context, kinds: PlaylistWidgets.kinds["plex-playlists"] ?? [])
         },
     ])
 }

@@ -23,6 +23,8 @@ is **pending real-host validation** (see the end of this page).
 | Screen share sheet: Choose on the computer | `POST /api/discord/share/pick` 400 `code: notDirect`, shown as "Discord opened its own picker on the computer." |
 | Screen share sheet: Firefox (Windows app list) | `POST /api/discord/share/app?pid=4312` 200; the sheet said "Sharing Firefox"; the bar showed LIVE and Stop |
 | Chat sheet: Channel → Big Server → #raids (after review) | `GET /api/discord/chat?picker=true&guild=…` listed the text channels; `POST /api/discord/chat/choose?channel=1300000000000000201` 200; the chat switched to #raids ([picker](iphone-portrait-discord-chat-picker.png), [chosen](iphone-portrait-discord-chat-chosen.png)) |
+| Chat picker: Follow the voice channel (offered in or out of a call; the picker reads `?picker=true` only, so no message is marked seen) | `POST /api/discord/chat/choose?channel=voice` 200 |
+| Playlists (after review: 20 s, single attempt): Focus mix | `POST /api/controls/command/action?id=pl-focus` 200 |
 | Bar: Stop screen share | `POST /api/discord/share/stop` 200 |
 | Favourites: star a server, then a channel | `POST /api/widget/voice/dc2/discord-favorite?kind=guild&id=…&on=true&version=1796725162958` 200 → `{version: …588480}`; the next star went over `version=1796725588480` 200 |
 | OBS scenes (deck): Camera; OBS Studio: Desk | `POST /api/controls/obs/scene?id=Camera` 200; `POST /api/obs/scene?scene=Desk` 200 |

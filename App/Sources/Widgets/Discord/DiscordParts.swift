@@ -324,65 +324,89 @@ struct DiscordChatView: View {
     let model: ServiceWidgetModel
     let status: DiscordStatus
     @State private var feed: ServiceFeed<DiscordChat>
+    /// The servers without reading messages (`?picker=true`), watched instead of the chat while choosing, so the
+    /// agent does not mark messages seen that are not on screen.
+    @State private var pickerFeed: ServiceFeed<DiscordChat>
     /// Choosing the channel: the servers, then the text channels of the one tapped.
     @State private var picking = false
     @State private var pickerServer: DiscordServer?
     @State private var pickerChannels: [DiscordTextChannel]?
     @State private var pickerError: String?
+    @State private var pickerRequest = 0
 
     init(connection: HostConnection, model: ServiceWidgetModel, status: DiscordStatus) {
         self.connection = connection
         self.model = model
         self.status = status
         _feed = State(initialValue: DiscordFeeds.chat(connection, peek: false))
+        _pickerFeed = State(initialValue: ServiceFeed<DiscordChat>.for(connection, path: DiscordRules.chatPath(picker: true),
+                                                                       interval: { _ in 5 }))
     }
 
     var body: some View {
-        ServiceCard(title: "", symbol: "", feed: feed, padding: 0) { chat in
-            if !chat.enabled {
-                DeckMessage(text: "The Discord chat is off in the computer's settings.", symbol: "bubble.left.and.bubble.right")
-            } else if !chat.ready {
-                DeckMessage(text: chat.error ?? "The chat is not ready.", symbol: "bubble.left.and.bubble.right")
-            } else {
+        if picking {
+            ServiceCard(title: "", symbol: "", feed: pickerFeed, padding: 0) { chat in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Label(chat.channel.map { "#\($0.name)" } ?? chat.callName ?? "No channel", systemImage: "number")
-                            .font(.caption.weight(.semibold)).lineLimit(1)
-                        if let guild = chat.channel?.guild { Text(guild).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+                        Label("Choose a channel", systemImage: "number").font(.caption.weight(.semibold))
                         Spacer()
-                        Button(picking ? "Done" : "Channel") {
-                            picking.toggle()
-                            pickerServer = nil
-                            pickerChannels = nil
-                        }
-                        .font(.caption)
-                        .accessibilityIdentifier("discord-chat-channel")
-                        if status.chatControl, !picking {
-                            Button("Open in Discord") {
-                                Task { await model.action(DiscordCommand.chatOpen.path, key: "open") }
-                            }
-                            .font(.caption)
-                            .disabled(model.isBusy("open"))
-                        }
+                        channelButton
                     }
-                    if picking {
-                        picker(chat)
-                    } else {
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: 6) {
-                                ForEach(chat.messages) { message in
-                                    DiscordMessageRow(message: message, mention: DiscordRules.mentions(message, user: status.snapshot.user),
-                                                      images: AgentImageCache.of(connection))
-                                        .id(message.id)
-                                }
-                            }
-                        }
-                        .onAppear { proxy.scrollTo(chat.messages.last?.id, anchor: .bottom) }
-                        .onChange(of: chat.messages.last?.id) { _, id in proxy.scrollTo(id, anchor: .bottom) }
+                    picker(chat)
+                }
+            }
+        } else {
+            ServiceCard(title: "", symbol: "", feed: feed, padding: 0) { chat in
+                if !chat.enabled {
+                    DeckMessage(text: "The Discord chat is off in the computer's settings.", symbol: "bubble.left.and.bubble.right")
+                } else if !chat.ready {
+                    DeckMessage(text: chat.error ?? "The chat is not ready.", symbol: "bubble.left.and.bubble.right")
+                } else {
+                    messages(chat)
+                }
+            }
+        }
+    }
+
+    private var channelButton: some View {
+        Button(picking ? "Done" : "Channel") {
+            picking.toggle()
+            pickerServer = nil
+            pickerChannels = nil
+            pickerRequest += 1
+        }
+        .font(.caption)
+        .accessibilityIdentifier("discord-chat-channel")
+    }
+
+    private func messages(_ chat: DiscordChat) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label(chat.channel.map { "#\($0.name)" } ?? chat.callName ?? "No channel", systemImage: "number")
+                    .font(.caption.weight(.semibold)).lineLimit(1)
+                if let guild = chat.channel?.guild { Text(guild).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+                Spacer()
+                channelButton
+                if status.chatControl {
+                    Button("Open in Discord") {
+                        Task { await model.action(DiscordCommand.chatOpen.path, key: "open") }
                     }
+                    .font(.caption)
+                    .disabled(model.isBusy("open"))
+                }
+            }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 6) {
+                        ForEach(chat.messages) { message in
+                            DiscordMessageRow(message: message, mention: DiscordRules.mentions(message, user: status.snapshot.user),
+                                              images: AgentImageCache.of(connection))
+                                .id(message.id)
+                        }
                     }
                 }
+                .onAppear { proxy.scrollTo(chat.messages.last?.id, anchor: .bottom) }
+                .onChange(of: chat.messages.last?.id) { _, id in proxy.scrollTo(id, anchor: .bottom) }
             }
         }
     }
@@ -393,7 +417,7 @@ struct DiscordChatView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 4) {
                 if let server = pickerServer {
-                    Button { pickerServer = nil; pickerChannels = nil } label: {
+                    Button { pickerServer = nil; pickerChannels = nil; pickerRequest += 1 } label: {
                         Label(server.name, systemImage: "chevron.left").font(.caption.weight(.semibold))
                     }
                     if let channels = pickerChannels {
@@ -407,9 +431,8 @@ struct DiscordChatView: View {
                         ProgressView()
                     }
                 } else {
-                    if status.snapshot.inCall {
-                        pickerRow("Follow the voice channel", unread: false) { choose("voice") }
-                    }
+                    // the agent accepts `voice` in or out of a call: the chat then follows the next voice channel
+                    pickerRow("Follow the voice channel", unread: false) { choose("voice") }
                     ForEach(chat.servers) { server in
                         pickerRow(server.name, unread: server.unread) { open(server) }
                     }
@@ -436,12 +459,15 @@ struct DiscordChatView: View {
         pickerServer = server
         pickerChannels = nil
         pickerError = nil
+        pickerRequest += 1
+        let request = pickerRequest
         Task {
             do {
                 let answer = try await model.client.read(DiscordRules.chatPath(picker: true, guild: server.id), as: DiscordChat.self)
-                guard pickerServer?.id == server.id else { return }
+                guard request == pickerRequest else { return }
                 pickerChannels = answer.channels ?? []
             } catch let error as ServiceError {
+                guard request == pickerRequest else { return }
                 pickerError = error.message
             } catch {}
         }
@@ -453,6 +479,7 @@ struct DiscordChatView: View {
             picking = false
             pickerServer = nil
             pickerChannels = nil
+            pickerRequest += 1
             feed.refresh(after: 0)
         }
     }
