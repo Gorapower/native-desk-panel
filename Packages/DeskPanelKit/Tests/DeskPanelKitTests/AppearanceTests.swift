@@ -44,6 +44,21 @@ final class DisplaySettingsTests: XCTestCase {
         XCTAssertFalse(s.ruleNight(activeRules: nil))
     }
 
+    /// Recorded from a stock 0.10.19 agent whose saved `display.standby` is `data`: over Wi-Fi it says `off`, so the
+    /// panel keeps holding the screen; the uploaded wallpaper's revision is a string.
+    func testStockAgentSendsStandbyOffOverWiFi() throws {
+        let c = try config("stock-0.10.19/display/config-standby-data-wifi.json")
+        let s = DisplaySettings(config: c)
+        XCTAssertEqual(s.standby, .off)
+        XCTAssertTrue(s.pixelShift)
+        XCTAssertEqual(s.idleDimMin, 3)
+        XCTAssertEqual(s.night.torch, .flash)
+        XCTAssertEqual(s.wallpaperPath, "/api/wallpaper?v=-2172275600048297825")
+        XCTAssertEqual(PanelLook(config: c).theme.name, .terminal)
+        let photos = try PhotoList(data: Fixture.data("stock-0.10.19/display/photos-empty.json"))
+        XCTAssertEqual(photos, PhotoList(ids: []))
+    }
+
     func testBoundsAndOddValues() {
         let s = DisplaySettings(config: .object([
             "display": .object([
