@@ -33,4 +33,24 @@ final class KeychainCredentialStoreTests: XCTestCase {
         try one.save(HostCredentials(name: "A", hosts: ["10.0.0.1"], port: 1, token: "t", fingerprint: String(repeating: "c", count: 64)))
         XCTAssertEqual(try two.loadAll(), [])
     }
+
+    /// The Share extension reads the hosts from the App Group's access group; items from an earlier build move there.
+    func testItemsMoveIntoTheSharedAccessGroup() throws {
+        let service = "io.github.gorapower.nativedeskpanel.tests.\(UUID().uuidString)"
+        let privateStore = KeychainCredentialStore(service: service)
+        let shared = KeychainCredentialStore(service: service, accessGroup: SharedStorage.appGroup)
+        defer { try? privateStore.deleteAll(); try? shared.deleteAll() }
+        let host = HostCredentials(name: "Mac", hosts: ["10.0.0.3"], port: 8766, token: "FIXTURE-TOKEN-share",
+                                   fingerprint: String(repeating: "d", count: 64))
+        try privateStore.save(host)
+        XCTAssertEqual(try shared.loadAll(), [], "an earlier build's item is not in the shared group")
+        XCTAssertEqual(try shared.migrateToAccessGroup(), 1)
+        XCTAssertEqual(try shared.loadAll(), [host])
+        XCTAssertEqual(try shared.migrateToAccessGroup(), 0, "nothing left to move")
+
+        var renamed = host
+        renamed.name = "Mac Studio"
+        try shared.save(renamed)
+        XCTAssertEqual(try shared.loadAll(), [renamed])
+    }
 }

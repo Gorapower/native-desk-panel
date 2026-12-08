@@ -15,6 +15,7 @@ struct HostDetailView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HostHeader(connection: connection, phase: phase, now: context.date)
                     StatusBanner(connection: connection, phase: phase, now: context.date)
+                    BridgeCard(connection: connection)
                     if let pc = connection.state?.pc {
                         MetricsGrid(pc: pc, history: connection.history)
                             .opacity(phase == .online ? 1 : 0.55)

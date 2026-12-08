@@ -24,12 +24,15 @@ public struct RetryPolicy: Equatable, Sendable {
     public static let cableMaxRetryInterval: TimeInterval = 300
     /// How often each resource is loaded while the host answers (besides version changes and events).
     public var refreshIntervals: [HostResource: TimeInterval]
+    /// How each host's phone bridge stream reconnects.
+    public var bridge: BridgeTiming
 
     public init(pollInterval: TimeInterval = 1, initialBackoff: TimeInterval = 2, maxBackoff: TimeInterval = 10,
                 streamEnabled: Bool = true, streamLiveWindow: TimeInterval = 3, streamReopenDelay: TimeInterval = 0.3,
                 streamInitialBackoff: TimeInterval = 2, streamMaxBackoff: TimeInterval = 30,
                 cableRetryInterval: TimeInterval = 10,
-                refreshIntervals: [HostResource: TimeInterval] = RetryPolicy.standardRefreshIntervals) {
+                refreshIntervals: [HostResource: TimeInterval] = RetryPolicy.standardRefreshIntervals,
+                bridge: BridgeTiming = .standard) {
         self.pollInterval = pollInterval
         self.initialBackoff = initialBackoff
         self.maxBackoff = maxBackoff
@@ -40,6 +43,7 @@ public struct RetryPolicy: Equatable, Sendable {
         self.streamMaxBackoff = streamMaxBackoff
         self.cableRetryInterval = cableRetryInterval
         self.refreshIntervals = refreshIntervals
+        self.bridge = bridge
     }
 
     public static let standard = RetryPolicy()

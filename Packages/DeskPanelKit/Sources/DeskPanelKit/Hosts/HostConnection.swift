@@ -20,6 +20,9 @@ import Observation
 ///
 /// Reads (GET) may be tried on the next address. Commands (POST, `HostConnection+Commands.swift`) are sent once to
 /// one address and never retried.
+///
+/// The host's phone bridge (`bridge`) runs its own stream (`GET /api/bridge/stream`) beside these loops, started and
+/// stopped with them; its clipboard send is a POST sent once, like a command.
 @MainActor
 @Observable
 public final class HostConnection: Identifiable {
@@ -77,6 +80,7 @@ public final class HostConnection: Identifiable {
     @ObservationIgnored private var lastLoadStartedAt: [HostResource: Date] = [:]
     @ObservationIgnored private var wantsFullLoad = true
     @ObservationIgnored private var preferredAddressIndex = 0
+    @ObservationIgnored private var _bridge: HostBridge?
 
     public init(
         credentials: HostCredentials,
@@ -87,6 +91,8 @@ public final class HostConnection: Identifiable {
         thresholds: HealthThresholds = .standard,
         history: MetricsHistory = MetricsHistory(),
         localState: any HostLocalStateBackend = InMemoryHostLocalState(),
+        clipboard: (any ClipboardWriter)? = nil,
+        bridgePreferences: (any BridgePreferences)? = nil,
         now: @escaping @Sendable () -> Date = { Date() },
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = HostConnection.taskSleep
     ) {
@@ -102,7 +108,11 @@ public final class HostConnection: Identifiable {
         self.now = now
         self.sleep = sleep
         self.health = HostHealth(startedAt: now())
+        self._bridge = HostBridge(connection: self, clipboard: clipboard, preferences: bridgePreferences)
     }
+
+    /// This host's macOS phone bridge (clipboard both ways).
+    public var bridge: HostBridge { _bridge! }
 
     public nonisolated static let taskSleep: @Sendable (TimeInterval) async throws -> Void = { seconds in
         try await Task.sleep(nanoseconds: UInt64(max(seconds, 0) * 1_000_000_000))
@@ -171,6 +181,7 @@ public final class HostConnection: Identifiable {
         if policy.streamEnabled {
             streamTask = Task { [weak self] in await self?.runStream() }
         }
+        bridge.update()
     }
 
     /// Stops streaming, polling and loading, and closes the cable relay (app in the background, host forgotten).
@@ -193,6 +204,7 @@ public final class HostConnection: Identifiable {
         streamStatus = .closed
         streamRoute = nil
         lastStreamStateAt = nil
+        bridge.update()
     }
 
     /// Asks the host now instead of waiting (the "Retry now" button); reconnects the stream. Keeps the cable's pipes.
@@ -345,8 +357,10 @@ public final class HostConnection: Identifiable {
         lastError = nil
         health.lastSuccessAt = time
         health.consecutiveFailures = 0
+        let wasRefused = health.unauthorized
         health.unauthorized = false
         if newSample { health.lastFreshSampleAt = time }
+        if wasRefused { bridge.update() }
     }
 
     private func recordRefusal(status: Int, at time: Date) {
@@ -355,12 +369,15 @@ public final class HostConnection: Identifiable {
         health.unauthorized = true
         health.consecutiveFailures += 1
         lastError = "The computer refused this device's key (HTTP \(status)). Pair again from the computer's settings."
+        bridge.update()
     }
 
     private func recordFailure(_ message: String, at time: Date) {
         guard !isStreaming(at: time) else { return }
         // The refusal is only known while the agent keeps answering 403; an unreachable host is offline.
+        let wasRefused = health.unauthorized
         health.unauthorized = false
+        if wasRefused { bridge.update() }
         health.consecutiveFailures += 1
         lastError = message
         wantsFullLoad = true // what changed while it was away is loaded when it answers again
@@ -502,6 +519,7 @@ public final class HostConnection: Identifiable {
             default:
                 break // retried when next due
             }
+            if resource == .config { self.bridge.update() }
             if self.reloadAfterLoad.remove(resource) != nil { self.load(resource, force: true) }
         }
         loads[resource] = (id, task)
@@ -538,7 +556,56 @@ public final class HostConnection: Identifiable {
         return .unreachable(lastFailure)
     }
 
-    static func describe(_ error: TransportError, address: String) -> String {
+    // MARK: - Phone bridge
+
+    enum BridgeStreamOpen {
+        case opened(AsyncThrowingStream<Data, Error>)
+        case refused(Int)
+        case unreachable
+    }
+
+    /// Opens `GET /api/bridge/stream` on the first route that accepts a connection (cable first, then the addresses).
+    func openBridgeStream(lastEventID: String?) async -> BridgeStreamOpen {
+        for endpoint in endpoints() {
+            guard !Task.isCancelled else { return .unreachable }
+            guard let request = AgentRequest.bridgeStream(host: endpoint.host, port: endpoint.port, token: credentials.token,
+                                                          identity: identity, lastEventID: lastEventID,
+                                                          idleTimeout: policy.bridge.idleTimeout) else { continue }
+            do {
+                let (response, body) = try await transport.openStream(request)
+                guard response.statusCode == 200 else { return .refused(response.statusCode) }
+                return .opened(body)
+            } catch {
+                continue // the next address
+            }
+        }
+        return .unreachable
+    }
+
+    /// Sends `POST /api/bridge/clipboard` once, over the cable while it is up, else to the address that answered last.
+    /// Never sent again, also not to another address: the first may have received it.
+    func postBridgeClipboard(_ text: String) async -> BridgeSendResult {
+        guard let endpoint = endpoints().first else { return .unreachable("No address stored for this computer.") }
+        let result = await BridgeClipboardSender.send(text, host: endpoint.host, port: endpoint.port, token: credentials.token,
+                                                      identity: identity, transport: transport)
+        if case .unreachable = result, endpoint.route == .cable {
+            return .unreachable("Could not reach the computer over the USB cable.")
+        }
+        return result
+    }
+
+    /// Reloads the config now (the bridge learned that the computer's switches may have changed).
+    func reloadConfigSoon() {
+        load(.config, force: true)
+    }
+
+    func sleepFor(_ seconds: TimeInterval) async throws {
+        try await sleep(seconds)
+    }
+
+    func currentDate() -> Date { now() }
+
+    nonisolated static func describe(_ error: TransportError, address: String) -> String {
         switch error {
         case .certificateMismatch:
             return "The computer at \(address) has a different certificate than the one paired."

@@ -19,10 +19,19 @@ targets:
     platform: iOS
     sources:
       - path: App/Sources
+      - path: App/Shared
       - path: App/Resources
     dependencies:
       - package: DeskPanelKit
         product: DeskPanelKit
+      - target: NativeDeskPanelShare
+    entitlements:
+      path: App/Support/NativeDeskPanel.entitlements
+      properties:
+        # Shared with the Share extension: the paired hosts' Keychain items (this group as access group) and the
+        # device id. Nothing outside this app and its extensions holds it.
+        com.apple.security.application-groups:
+          - group.io.github.gorapower.nativedeskpanel
     info:
       path: App/Support/Info.plist
       properties:
@@ -62,6 +71,47 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
+
+  # "Send to Computer" in the share sheet: sends shared text to the clipboard of a paired computer the user picks
+  # by name (macOS phone bridge, MB-2). Wi-Fi/Tailscale only; the USB relay belongs to the app while it is in front.
+  NativeDeskPanelShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+      - path: App/Shared
+    dependencies:
+      - package: DeskPanelKit
+        product: DeskPanelKit
+    entitlements:
+      path: ShareExtension/Support/NativeDeskPanelShare.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.io.github.gorapower.nativedeskpanel
+    info:
+      path: ShareExtension/Support/Info.plist
+      properties:
+        CFBundleDisplayName: Native Desk Panel
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ShareViewController"
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.gorapower.nativedeskpanel.share
+        PRODUCT_NAME: NativeDeskPanelShare
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: YES
 
   NativeDeskPanelTests:
     type: bundle.unit-test

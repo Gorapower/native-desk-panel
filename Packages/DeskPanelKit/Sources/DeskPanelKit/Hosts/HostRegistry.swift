@@ -21,6 +21,8 @@ public final class HostRegistry {
     @ObservationIgnored private let identity: ClientIdentity
     @ObservationIgnored private let policy: RetryPolicy
     @ObservationIgnored private let thresholds: HealthThresholds
+    @ObservationIgnored private let clipboard: (any ClipboardWriter)?
+    @ObservationIgnored private let bridgePreferences: (any BridgePreferences)?
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
     @ObservationIgnored private let localState: any HostLocalStateBackend
@@ -35,6 +37,8 @@ public final class HostRegistry {
         thresholds: HealthThresholds = .standard,
         localState: any HostLocalStateBackend = InMemoryHostLocalState(),
         addressSearch: AddressSearch? = nil,
+        clipboard: (any ClipboardWriter)? = nil,
+        bridgePreferences: (any BridgePreferences)? = nil,
         now: @escaping @Sendable () -> Date = { Date() },
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = HostConnection.taskSleep
     ) {
@@ -46,6 +50,8 @@ public final class HostRegistry {
         self.identity = identity
         self.policy = policy
         self.thresholds = thresholds
+        self.clipboard = clipboard
+        self.bridgePreferences = bridgePreferences
         self.now = now
         self.sleep = sleep
     }
@@ -104,6 +110,7 @@ public final class HostRegistry {
     public func remove(_ id: HostID) throws {
         try store.delete(id)
         localState.remove(id)
+        bridgePreferences?.setReceiveEnabled(false, for: id) // pairing it again must not resume clipboard writes
         if let index = connections.firstIndex(where: { $0.id == id }) {
             connections[index].invalidate()
             connections[index].localStore.removeAll()
@@ -173,6 +180,8 @@ public final class HostRegistry {
             policy: policy,
             thresholds: thresholds,
             localState: localState,
+            clipboard: clipboard,
+            bridgePreferences: bridgePreferences,
             now: now,
             sleep: sleep
         )

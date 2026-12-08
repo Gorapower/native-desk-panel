@@ -4,17 +4,22 @@ import Foundation
 public struct SSEFrame: Equatable, Sendable {
     public var event: String
     public var data: String
+    /// The stream's last event id when this frame was dispatched (`id:` lines; the agent sends one per frame on
+    /// `/api/bridge/stream` and none on `/api/stream`). Sent back as `Last-Event-ID` when the stream reconnects.
+    public var id: String?
 
-    public init(event: String, data: String) {
+    public init(event: String, data: String, id: String? = nil) {
         self.event = event
         self.data = data
+        self.id = id
     }
 }
 
 /// Turns the bytes of a `text/event-stream` body into frames, in any chunking (a chunk may end inside a line or
 /// inside a UTF-8 sequence). Follows the WHATWG event-stream rules the agent's frames need: `\n`, `\r\n` or `\r` line
 /// ends, `event` and `data` fields (several `data` lines join with `\n`), `:` comment lines, a frame without data is
-/// not dispatched. `id` and `retry` are ignored: the agent sends neither on `/api/stream`.
+/// not dispatched. `id` sets the last event id, which stays until another `id` line (a value with NUL is ignored);
+/// `retry` is ignored.
 public struct SSEParser: Sendable {
     /// A line longer than this (no line end in sight) is dropped instead of growing without bound. A full `state`
     /// frame is a few KB.
@@ -26,6 +31,7 @@ public struct SSEParser: Sendable {
     private var event = ""
     private var data: [String] = []
     private var hasData = false
+    private var lastEventID: String?
 
     public init() {}
 
@@ -68,7 +74,7 @@ public struct SSEParser: Sendable {
         if line.isEmpty {
             defer { event = ""; data = []; hasData = false }
             guard hasData else { return nil }
-            return SSEFrame(event: event.isEmpty ? "message" : event, data: data.joined(separator: "\n"))
+            return SSEFrame(event: event.isEmpty ? "message" : event, data: data.joined(separator: "\n"), id: lastEventID)
         }
         let text = String(decoding: line, as: UTF8.self)
         if text.hasPrefix(":") { return nil }
@@ -87,6 +93,8 @@ public struct SSEParser: Sendable {
         case "data":
             data.append(String(value))
             hasData = true
+        case "id":
+            if !value.contains("\u{0}") { lastEventID = value.isEmpty ? nil : String(value) }
         default: break
         }
         return nil
