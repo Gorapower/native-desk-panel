@@ -49,6 +49,19 @@ final class MediaDecodingTests: XCTestCase {
         XCTAssertNotNil(stock.pc, "the media fields cost nothing else")
     }
 
+    func testStockLinuxAgentAnswers() throws {
+        // recorded from an isolated stock 0.10.19 Linux agent with no player and its levels switch off
+        let media = try JSONDecoder().decode(MediaAnswer.self, from: Fixture.data("stock-0.10.19/media/media-none-linux.json"))
+        XCTAssertNil(media.media)
+        let spectrum = try JSONDecoder().decode(SpectrumAnswer.self, from: Fixture.data("stock-0.10.19/media/spectrum-linux-levels-off.json"))
+        XCTAssertTrue(spectrum.shown)
+        XCTAssertFalse(spectrum.active)
+        XCTAssertEqual(spectrum.fps, 30)
+        XCTAssertEqual(spectrum.waitingNote, "This computer cannot read its audio levels")
+        let lyrics = try JSONDecoder().decode(LyricsAnswer.self, from: Fixture.data("stock-0.10.19/media/lyrics-off.json"))
+        XCTAssertEqual(LyricsDisplay.make(hasTrack: true, answer: lyrics, hasPosition: true, showPlain: true), .off)
+    }
+
     func testBadMediaFieldsDoNotCostTheState() throws {
         let json = #"{"ts":1,"pc":{"cpu":5},"media":{"title":7,"playing":"yes","posMs":"x","durMs":1e30,"playbackRate":0},"audio":{"volume":140},"mediaAudio":"broken"}"#
         let state = try AgentStateDecoder.decode(Data(json.utf8))
