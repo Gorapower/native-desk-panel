@@ -36,8 +36,16 @@ Adapted files:
   (card list, interval, rotation, swipe) and `www/widgets/basic.js` (`pagebuttons` list and columns)
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Rules/RuleList.swift` ← `android/app/src/main/assets/www/widgets/pc.js`
   (`rules` widget order) and `agent/PhoneBox.Agent/Config.cs` (RuleConfig)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Deck/DeckRules.swift`, `PushToTalk.swift`, `PowerConfirm.swift` and
+  `ListenStream.swift` ← `android/app/src/main/assets/www/widgets/controls.js` (deck widget kinds and action groups,
+  audio rows, choosers, meters and peak hold, push-to-talk and power holds, the listen packets) and
+  `agent/PhoneBox.Agent/ControlDeck.Leases.cs` (the lease and confirmation windows)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Deck/ShortcutKeys.swift` ← `android/app/src/main/assets/www/widgets/basic.js`
+  (shortcut grid, big button, toggle and cycle faces) and `agent/PhoneBox.Agent/Config.cs` (the shortcut fields a phone gets)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Deck/ShortcutValueRunner.swift` ← `android/app/src/main/assets/www/widgets/pc.js`
+  (value pacing and the one retry after 429)
 
-The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/` and `config/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
+The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/` and `deck/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 
 ```
 MIT License

@@ -1,0 +1,14 @@
+{
+ "devices": [
+  {
+   "id": "{0.0.0.00000000}.{11111111-aaaa-4bbb-8ccc-000000000001}",
+   "peak": 0.5
+  }
+ ],
+ "sessions": [
+  {
+   "id": "application:Spotify",
+   "peak": 0.25
+  }
+ ]
+}

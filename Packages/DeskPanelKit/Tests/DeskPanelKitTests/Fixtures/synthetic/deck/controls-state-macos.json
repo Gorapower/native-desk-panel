@@ -1,0 +1,67 @@
+{
+ "platform": "macos",
+ "audio": {
+  "available": true,
+  "error": null,
+  "devices": [
+   {
+    "id": "default",
+    "name": "System output",
+    "direction": "output",
+    "default": true,
+    "volume": 30,
+    "muted": false,
+    "peak": 0,
+    "channels": 2,
+    "canControl": true,
+    "channelVolumes": null
+   }
+  ],
+  "sessions": [],
+  "defaults": null
+ },
+ "media": [],
+ "mediaError": null,
+ "monitors": [],
+ "powerPlans": [],
+ "midi": [],
+ "hardwareLoading": false,
+ "actions": [],
+ "shortcuts": [],
+ "profiles": [],
+ "allowListening": false,
+ "allowPower": false,
+ "ducking": false,
+ "micsToUnmute": 0,
+ "equalizer": {
+  "available": false,
+  "enabled": false,
+  "error": "The equalizer is available on Linux only",
+  "freqs": [
+   31,
+   62,
+   125,
+   250,
+   500,
+   1000,
+   2000,
+   4000,
+   8000,
+   16000
+  ],
+  "gains": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "limit": 12
+ },
+ "sleep": []
+}

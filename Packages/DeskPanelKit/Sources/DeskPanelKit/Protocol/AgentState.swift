@@ -24,10 +24,15 @@ public struct AgentState: Decodable, Equatable, Sendable {
     public var rulesPaused: Int64?
     /// The ids of the computer's rules that are active now (`state.rules`); nil when the agent does not send it.
     public var rules: [String]?
+    /// On/off state of the toggle shortcut keys, by shortcut id (only keys whose state the agent knows).
+    public var toggles: [String: Bool]
+    /// For each cycle key, the id of the key it ran last (empty after an agent restart).
+    public var cycles: [String: String]
 
     public init(ts: Int64? = nil, host: String? = nil, os: String? = nil, cfgVersion: String? = nil,
                 pushVersion: Int64? = nil, evSeq: Int64? = nil, events: [PanelEvent] = [], pc: PCSnapshot? = nil,
-                rulesPaused: Int64? = nil, rules: [String]? = nil) {
+                rulesPaused: Int64? = nil, rules: [String]? = nil, toggles: [String: Bool] = [:],
+                cycles: [String: String] = [:]) {
         self.ts = ts
         self.host = host
         self.os = os
@@ -38,9 +43,13 @@ public struct AgentState: Decodable, Equatable, Sendable {
         self.pc = pc
         self.rulesPaused = rulesPaused
         self.rules = rules
+        self.toggles = toggles
+        self.cycles = cycles
     }
 
-    enum CodingKeys: String, CodingKey { case ts, host, os, cfgVersion, pushVersion, evSeq, events, pc, rulesPaused, rules }
+    enum CodingKeys: String, CodingKey {
+        case ts, host, os, cfgVersion, pushVersion, evSeq, events, pc, rulesPaused, rules, toggles, cycles
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -55,6 +64,11 @@ public struct AgentState: Decodable, Equatable, Sendable {
         pc = try c.decodeIfPresent(PCSnapshot.self, forKey: .pc)
         rulesPaused = try c.decodeLenientInt64(forKey: .rulesPaused)
         rules = (try? c.decodeIfPresent([JSONValue].self, forKey: .rules))?.compactMap(\.stringValue)
+        // Never fatal: a malformed map only loses the key faces.
+        toggles = ((try? c.decodeIfPresent([String: JSONValue].self, forKey: .toggles)) ?? nil)?
+            .compactMapValues(\.boolValue) ?? [:]
+        cycles = ((try? c.decodeIfPresent([String: JSONValue].self, forKey: .cycles)) ?? nil)?
+            .compactMapValues(\.stringValue) ?? [:]
     }
 }
 
