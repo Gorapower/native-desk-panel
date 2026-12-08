@@ -71,7 +71,7 @@ private struct NoteEditor: View {
                     .padding(8)
                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
                     .disabled(saving)
-                    .onChange(of: text) { while text.utf16.count > WidgetEdits.noteMaxLength { text.removeLast() } }
+                    .onChange(of: text) { if text.utf16.count > WidgetEdits.noteMaxLength { text = WidgetEdits.notePrefix(text) } }
                     .accessibilityIdentifier("note-editor-text")
                 HStack {
                     if let message {
@@ -346,7 +346,7 @@ private struct ChecklistEditor: View {
         } catch WidgetEditError.unknownOutcome {
             // the change may have been stored: show the computer's list. Its version makes a repeat safe, and the
             // draft is cleared so a second Add of the same text is the user's own choice.
-            if case .add = op { newItem = "" }
+            if case let .add(sent) = op, newItem.trimmingCharacters(in: .whitespaces) == sent { newItem = "" }
             await reload()
             message = "No answer from the computer. Showing its list as it is now."
         } catch {

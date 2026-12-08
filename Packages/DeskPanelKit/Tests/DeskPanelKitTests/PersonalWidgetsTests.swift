@@ -149,6 +149,13 @@ final class ChecklistRulesTests: XCTestCase {
         XCTAssertEqual(ticks.done, [0, 1], "a renamed row keeps its tick")
     }
 
+    func testNotePrefixKeepsWholeCharactersWithinTheLimit() {
+        let emoji = String(repeating: "😀", count: 300) // 600 UTF-16 units
+        XCTAssertEqual(WidgetEdits.notePrefix(emoji).utf16.count, 500)
+        XCTAssertEqual(WidgetEdits.notePrefix("a" + emoji).utf16.count, 499, "a character is never split")
+        XCTAssertEqual(WidgetEdits.notePrefix("short"), "short")
+    }
+
     func testNoteOptions() {
         XCTAssertEqual(NoteOptions.text(json(#"{"text":"Hi"}"#)), "Hi")
         XCTAssertEqual(NoteOptions.text(json("{}")), "")

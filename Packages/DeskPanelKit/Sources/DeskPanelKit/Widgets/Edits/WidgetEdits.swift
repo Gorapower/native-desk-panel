@@ -34,6 +34,18 @@ public enum WidgetEdits {
     public static let checklistMaxLength = 120
     public static let checklistMaxItems = 50
 
+    /// The longest run of whole characters of `text` within the note limit (UTF-16 units, as the agent counts).
+    public static func notePrefix(_ text: String) -> String {
+        var units = 0
+        var end = text.startIndex
+        for c in text {
+            units += c.utf16.count
+            if units > noteMaxLength { break }
+            end = text.index(after: end)
+        }
+        return String(text[..<end])
+    }
+
     /// Smart Stack cards (`:` in the id) have no place of their own in the settings and are not edited.
     public static func canEdit(widgetID: String) -> Bool { !widgetID.isEmpty && !widgetID.contains(":") }
 

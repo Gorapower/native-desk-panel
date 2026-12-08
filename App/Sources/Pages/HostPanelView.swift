@@ -99,6 +99,7 @@ struct HostPanelView: View {
                     // The sheet covers the panel: its events show here (toast, Stay on a countdown).
                     .overlay { EventOverlays(controller: events, layout: layout) }
                     .overlay { ApprovalOverlay(controller: ai) }
+                    .overlay { TimeAlertOverlay(controller: timeAlerts) }
                 }
             }
         }
@@ -160,6 +161,7 @@ struct HostPanelView: View {
             }
             .overlay { EventOverlays(controller: events, layout: scene.layout) }
             .overlay { ApprovalOverlay(controller: ai) }
+            .overlay { TimeAlertOverlay(controller: timeAlerts) }
         }
         .onAppear {
             applyLayout()
