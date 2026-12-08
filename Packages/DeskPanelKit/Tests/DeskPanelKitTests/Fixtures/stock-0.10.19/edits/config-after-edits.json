@@ -1,0 +1,115 @@
+{
+  "version": "639323279422294988",
+  "config": {
+    "pages": [
+      {
+        "id": "s4",
+        "title": "Personal",
+        "icon": "▫️",
+        "enabled": true,
+        "idleSec": null,
+        "appearance": null,
+        "photoBg": null,
+        "upright": null,
+        "pictureRev": null,
+        "widgets": [
+          {
+            "id": "memo",
+            "type": "note",
+            "x": 0,
+            "y": 0,
+            "w": 4,
+            "h": 3,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "text": "Call the plumber",
+              "color": "#fbbf24"
+            }
+          },
+          {
+            "id": "list",
+            "type": "checklist",
+            "x": 4,
+            "y": 0,
+            "w": 4,
+            "h": 4,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "title": "Today",
+              "daily": true,
+              "items": [
+                "Water the plants",
+                "Stretch",
+                "Inbox zero",
+                "Read 20 pages"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "display": {
+      "appearance": null,
+      "wallpaper": {
+        "dim": 45,
+        "blur": 0
+      },
+      "language": "auto",
+      "showSeconds": true,
+      "weekStart": "monday",
+      "hour12": false,
+      "idleReturnSec": 90,
+      "vibrate": true,
+      "finishToast": true,
+      "finishToastSec": 3,
+      "finishSound": false,
+      "approvalSound": false,
+      "notifySound": false,
+      "finishTone": "rising",
+      "approvalTone": "beeps",
+      "notifyTone": "beeps",
+      "finishSoundVolume": 70,
+      "volumeKeys": true,
+      "standby": "off",
+      "standbyGraceSec": 30,
+      "orientation": "landscape",
+      "tabletRows": false,
+      "theme": "default",
+      "eInk": false,
+      "noShadows": false,
+      "widgetFill": 100,
+      "accent": "#2dd4bf",
+      "artTint": true,
+      "autoBrightness": false,
+      "nightWhenDark": false,
+      "nightWhenUnreachable": false,
+      "unreachableNightDelayMin": 5,
+      "proximityWake": true,
+      "pixelShift": false,
+      "controlsTop": false,
+      "controlsSide": "none",
+      "pageBar": "dots",
+      "pageBarSide": "bottom",
+      "idleDimMin": 0,
+      "pin": false,
+      "homeScreen": false,
+      "keepAwake": true,
+      "openOnConnect": true,
+      "followComputerLock": false,
+      "wakeOnUnlock": false,
+      "lockPhoneWithShortcut": false,
+      "homePage": null,
+      "switchCountdownSec": 3,
+      "touchGraceSec": 20,
+      "minDwellSec": 15,
+      "holdMaxMin": 30,
+      "rotationEnabled": false,
+      "rotationSec": 15,
+      "rotationPages": null
+    }
+  }
+}

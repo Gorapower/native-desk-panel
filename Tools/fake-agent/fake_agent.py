@@ -43,6 +43,9 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
            /api/widget/{page}/{widget}/discord-favorite
                          simulated Discord, OBS, Spotify and Plex (integrations.py): every POST changes only the
                          simulation and is recorded like a deck command
+  POST /api/widget/{page}/{widget}/note|checklist
+                         the phone's Note and Checklist writes with the stock version check (widget_edits.py): a
+                         write over an older version is a 409; /config/bump on the control port makes the next conflict
 
 TLS uses a self-signed certificate kept in --state-dir, so its SHA-256 pin stays the same across restarts.
 On start it prints a pairing link (the stock https form and this app's nativedeskpanel:// form) and writes it to
@@ -111,6 +114,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from integrations import Integrations
 from media_sim import MediaSim
+import widget_edits
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -1159,6 +1163,13 @@ def make_handler(agent):
                     status, answer = agent.deck.run(urllib.parse.unquote(path[len("/api/run/"):]), query)
                 else:
                     status, answer = 200, agent.deck.command(urllib.parse.unquote(path[len("/api/controls/command/"):]), query)
+                agent.deck.record(self.command, self.path, status, answer)
+                return self.reply(status, answer)
+            if widget_edits.handles(path):
+                if not authorized:
+                    return self.reply(403)
+                query = {k: v[-1] for k, v in urllib.parse.parse_qs(url.query, keep_blank_values=True).items()}
+                status, answer = widget_edits.post(agent, path, query, log)  # Note and Checklist writes (S4)
                 agent.deck.record(self.command, self.path, status, answer)
                 return self.reply(status, answer)
             if agent.integrations.handles(path):

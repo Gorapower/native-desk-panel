@@ -26,6 +26,8 @@ struct HostPanelView: View {
     @State private var ticker: Task<Void, Never>?
     /// This host's permission prompts and session finish toasts on this panel (S8).
     @State private var ai: AIPanelController
+    /// This host's Quick timers, Pomodoros and water reminders on this panel, on any page (S4).
+    @State private var timeAlerts: TimeAlertsController
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
 
@@ -43,6 +45,7 @@ struct HostPanelView: View {
         _display = State(initialValue: PanelDisplayController(connection: connection))
         _backdrop = State(initialValue: PanelBackdropModel(connection: connection))
         _ai = State(initialValue: AIPanelController(connection: connection))
+        _timeAlerts = State(initialValue: TimeAlertsController(connection: connection))
     }
 
     var body: some View {
@@ -66,6 +69,7 @@ struct HostPanelView: View {
                 }
             }
             .overlay { ApprovalOverlay(controller: ai) }
+            .overlay { TimeAlertOverlay(controller: timeAlerts) }
             .sheet(isPresented: closedByUser($overviewShown)) {
                 if let layout = scene.layout {
                     OverviewView(connection: connection, layout: layout, current: scene.pageIndex, screen: proxy.size,
@@ -95,6 +99,7 @@ struct HostPanelView: View {
                     // The sheet covers the panel: its events show here (toast, Stay on a countdown).
                     .overlay { EventOverlays(controller: events, layout: layout) }
                     .overlay { ApprovalOverlay(controller: ai) }
+                    .overlay { TimeAlertOverlay(controller: timeAlerts) }
                 }
             }
         }
@@ -156,6 +161,7 @@ struct HostPanelView: View {
             }
             .overlay { EventOverlays(controller: events, layout: scene.layout) }
             .overlay { ApprovalOverlay(controller: ai) }
+            .overlay { TimeAlertOverlay(controller: timeAlerts) }
         }
         .onAppear {
             applyLayout()
@@ -260,6 +266,9 @@ struct HostPanelView: View {
                 if now.timeIntervalSince(last) >= 1 {
                     last = now
                     tick(now)
+                    // a timer or Pomodoro that ended lifts the night screen for a minute (S4)
+                    // only while the app is in front: an alarm taken during the move to the background would go unseen
+                    if UIApplication.shared.applicationState == .active, timeAlerts.tick(at: now, quiet: display.nightOn) { display.alert(at: now) }
                     display.tick(at: now)
                     backdrop.tick(pageID: scene.pageID, look: display.look, settings: display.settings,
                                   nightOn: display.nightOn, at: now)
