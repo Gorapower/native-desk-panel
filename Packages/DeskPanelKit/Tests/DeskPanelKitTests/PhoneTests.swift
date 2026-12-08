@@ -695,11 +695,12 @@ final class DictationTests: XCTestCase {
                                    recognizer: nil)
         async let typed: Bool = model.sendField("draft")
         await waitUntil("sending") { model.sending }
+        model.toggle(.shift)
         async let key: Void = model.press(.enter) // waits in the queue behind the text
-        await Task.yield()
+        await waitUntil("key queued") { model.held.isEmpty } // press took the modifier: it is past its checks
         model.update(options: DictationOptions(control: false, keys: true))
         _ = await (typed, key)
-        XCTAssertEqual(sender.paths.count, 2)
+        XCTAssertEqual(sender.paths, ["/api/dictate?widget=p%2Fw&text=draft", "/api/dictate?widget=p%2Fw&key=enter&mods=shift"])
         XCTAssertEqual(model.note, .controlOff)
     }
 
