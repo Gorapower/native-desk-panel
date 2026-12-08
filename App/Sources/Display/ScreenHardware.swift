@@ -15,6 +15,8 @@ final class ScreenHardware {
     private var torchLit = false
     /// Single App Mode was started by this app (`requestPinning`).
     private var appPinned = false
+    /// The panel on screen wants the app pinned.
+    private var wantPinned = false
     /// The panel that drives the hardware now.
     private var owner: ObjectIdentifier?
     private var proximityObserver: NSObjectProtocol?
@@ -157,9 +159,12 @@ final class ScreenHardware {
     /// Asks iOS for Single App Mode. Only a supervised device whose MDM profile allows this app for it says yes;
     /// everywhere else the answer is no, and the user starts Guided Access themselves.
     func requestPinning(completion: @escaping (Bool) -> Void) {
+        wantPinned = true
         UIAccessibility.requestGuidedAccessSession(enabled: true) { ok in
             Task { @MainActor in
                 if ok { self.appPinned = true }
+                // Pinning was turned off or the panel left while the request was out: undo it now.
+                if !self.wantPinned { self.releasePinning() }
                 completion(ok)
             }
         }
@@ -167,9 +172,11 @@ final class ScreenHardware {
 
     /// Ends the Single App Mode this app started (never a Guided Access session the user started).
     func releasePinning() {
+        wantPinned = false
         guard appPinned else { return }
-        appPinned = false
-        UIAccessibility.requestGuidedAccessSession(enabled: false) { _ in }
+        UIAccessibility.requestGuidedAccessSession(enabled: false) { ok in
+            Task { @MainActor in if ok { self.appPinned = false } }
+        }
     }
 
     var isPinned: Bool { UIAccessibility.isGuidedAccessEnabled }
