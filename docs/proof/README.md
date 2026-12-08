@@ -1,4 +1,35 @@
-# Proof record — S17 macOS phone bridge (2026-12-08)
+# Proof record — S12 Smart Stack, events and rules (2026-12-08)
+
+Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode.
+
+| Check | Agent | Result |
+| --- | --- | --- |
+| `swift test` (DeskPanelKit, macOS): event commands from the recorded stock events, targeted `goto` (this phone, another phone, none), routing per host and per-host inbox (30, kept in the host's local store, dropped when forgotten), subscriptions; `PageSwitcher`: countdown and its own/zero/night countdown, Stay and Go now, touch grace, minimum dwell, macro `now` step, permission prompt, priority then age, a rule replacing its request, holds and `back`, a rule that comes back before its `back`, user moved on, lower rule waits behind a held page and a higher one takes over, missed `back` from `state.rules`, `holdMaxMin`, rules pause drops rule requests, idle return through the queue, page pause, rotation (chosen pages, skip rather than wait, pacing); Smart Stack cards (array, text, JSON strings, defaults, 12 max, no nested stacks), interval rules, rotation, swipe, dots, pause; page buttons; rules list order and pause; feedback settings, chime window, vibration patterns, tones | Recorded stock 0.10.19 events (`Fixtures/stock-0.10.19/events/`) + `synthetic/config/smart-stack-events.json` | 248 run, 247 passed, 1 skipped (stock test without a link) |
+| `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 247 passed, 1 skipped |
+| `xcodebuild test -scheme NativeDeskPanel`, iPhone 17 / iOS 27.2 | none | 9 passed (widget registry contract with the S12 group) |
+| Capture with `curl` | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated config with two push-triggered rules (a held `goto` and a `notify`); ports 28865/28866 | Two streams with device ids `phoneA1` and `phoneB2`: `POST /api/notify`, `/api/goto/{page}` (with `countdown`, with `device=`), `/api/goto/next`, `/prev`, `/api/refresh` (and `reload=true`), push values that start and end the rules (`goto` with `rule`/`hold`/`priority`/`countdown`, then `back`), `/api/rules/pause`; the targeted `goto` reached only `phoneA1`, in its stream and its `?ev=0` answer |
+| Simulator runs below, through the T3 Device tools | Fake agent on Linux over the LAN (`--config synthetic/config/smart-stack-events.json`, control triggers `/notify`, `/goto`, `/goto/next`, `/rule/on`, `/rule/off`) | Stack turns every 6 s, vertical swipe up and down, pause button; rule activation shows in the rules widget; Pause/Resume sends `POST /api/rules/pause` and shows "Paused until"; page buttons move the panel; `goto` counts down after the 20 s touch grace and switches; a held rule's `back` returns to the page it came from; `goto/next` and `/prev` step at once; a `goto` for another device id is ignored; page hold from the overview makes a request wait ("page paused") until resumed; error and ok toasts |
+
+Not exercised on the Simulator: the chime and vibration (the Simulator has no vibration motor; the chime plays through
+`AVAudioPlayer` and is not captured in a screenshot) and a custom notification sound from `GET /api/sound/notify`.
+
+| iPhone 17e portrait: Smart Stack (paused), rules, page buttons | Countdown | Toast | Page held, request waiting |
+| --- | --- | --- | --- |
+| ![](s12-iphone-portrait-stack.png) | ![](s12-iphone-portrait-countdown.png) | ![](s12-iphone-portrait-toast.png) | ![](s12-iphone-portrait-page-held.png) |
+
+| iPhone 17e landscape: stack | Held rule counting down | Toast | The rule's `back` |
+| --- | --- | --- | --- |
+| ![](s12-iphone-landscape-stack.png) | ![](s12-iphone-landscape-countdown.png) | ![](s12-iphone-landscape-toast.png) | ![](s12-iphone-landscape-back.png) |
+
+| iPad mini landscape: stack | Countdown | Toast |
+| --- | --- | --- |
+| ![](s12-ipad-landscape-stack.png) | ![](s12-ipad-landscape-countdown.png) | ![](s12-ipad-landscape-toast.png) |
+
+| iPad mini portrait: stack | Countdown | Toast |
+| --- | --- | --- |
+| ![](s12-ipad-portrait-stack.png) | ![](s12-ipad-portrait-countdown.png) | ![](s12-ipad-portrait-toast.png) |
+
+# Earlier: proof record — S17 macOS phone bridge (2026-12-08)
 
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. No macOS agent was
 run (it would write the shared Mac's real clipboard): the bridge's Mac side is the fake agent (`--os macos`) and
