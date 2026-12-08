@@ -58,8 +58,8 @@ struct DiscordVoiceButtons: View {
         } label: {
             if compact { Image(systemName: symbol) } else { Label(label, systemImage: symbol).labelStyle(.iconOnly) }
         }
-        .buttonStyle(DeckButtonStyle(tint: tint, selected: selected))
-        .frame(minWidth: 40, maxWidth: compact ? 44 : 56, minHeight: 34, maxHeight: 44)
+        .buttonStyle(ServiceButtonStyle(tint: tint, selected: selected))
+        .frame(minWidth: 30, maxWidth: compact ? 44 : 56, minHeight: 34, maxHeight: 44)
         .disabled(!enabled || model.isBusy(id))
         .accessibilityLabel(label)
         .accessibilityValue(selected ? "On" : "Off")
@@ -308,7 +308,7 @@ struct DiscordSoundboard: View {
                         } label: {
                             Text([sound.emoji, sound.name].compactMap { $0 }.joined(separator: " "))
                         }
-                        .buttonStyle(DeckButtonStyle())
+                        .buttonStyle(ServiceButtonStyle())
                         .disabled(!sounds.control || model.isBusy("sound"))
                     }
                 }
@@ -444,7 +444,7 @@ struct DiscordShareView: View {
                                 .font(.callout.weight(.semibold)).foregroundStyle(.red)
                             Spacer()
                             Button("Stop") { Task { await model.action(DiscordCommand.shareStop.path, key: "share", describe: describe) } }
-                                .buttonStyle(DeckButtonStyle(tint: .red, prominent: true))
+                                .buttonStyle(ServiceButtonStyle(tint: .red, prominent: true))
                                 .frame(width: 80, height: 34)
                                 .disabled(model.isBusy("share"))
                         }
@@ -454,7 +454,7 @@ struct DiscordShareView: View {
                     } label: {
                         Label("Choose on the computer", systemImage: "macwindow")
                     }
-                    .buttonStyle(DeckButtonStyle())
+                    .buttonStyle(ServiceButtonStyle())
                     .frame(height: 40)
                     .disabled(model.isBusy("share"))
                     if let apps = share.apps, !apps.isEmpty {
@@ -463,7 +463,7 @@ struct DiscordShareView: View {
                             Button(app.name) {
                                 Task { await model.action(DiscordCommand.shareApp(pid: app.pid).path, key: "share", describe: describe) }
                             }
-                            .buttonStyle(DeckButtonStyle())
+                            .buttonStyle(ServiceButtonStyle())
                             .disabled(model.isBusy("share"))
                         }
                     }

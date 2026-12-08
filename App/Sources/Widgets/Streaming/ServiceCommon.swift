@@ -292,3 +292,23 @@ struct TrackRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// The deck's button look, dimmed while the agent does not allow the control (or a command is on its way).
+struct ServiceButtonStyle: ButtonStyle {
+    var tint: Color = .accentColor
+    var selected = false
+    var prominent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        Dimmed(content: DeckButtonStyle(tint: tint, selected: selected, prominent: prominent).makeBody(configuration: configuration))
+    }
+
+    private struct Dimmed<Content: View>: View {
+        let content: Content
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            content.opacity(isEnabled ? 1 : 0.45)
+        }
+    }
+}

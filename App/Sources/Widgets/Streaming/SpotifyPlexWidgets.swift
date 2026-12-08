@@ -142,7 +142,7 @@ struct SpotifySaveWidget: View {
                     } label: {
                         Label("Save to library", systemImage: "heart.fill")
                     }
-                    .buttonStyle(DeckButtonStyle(tint: .green, prominent: true))
+                    .buttonStyle(ServiceButtonStyle(tint: .green, prominent: true))
                     .frame(maxHeight: 48)
                     .disabled(state.current == nil || model.isBusy("save"))
                     .accessibilityIdentifier("spotify-save")
@@ -179,21 +179,20 @@ struct SpotifyLibraryWidget: View {
                     } label: {
                         Label("Back", systemImage: "chevron.left")
                     }
-                    .buttonStyle(DeckButtonStyle())
-                    .frame(width: 84, height: 34)
+                    .buttonStyle(ServiceButtonStyle())
+                    .frame(maxWidth: 110, maxHeight: 34)
                     .accessibilityIdentifier("spotify-library-back")
-                    Text(name).font(.callout.weight(.semibold)).lineLimit(1)
-                    Spacer(minLength: 0)
                     Button {
                         Task { await model.deck(SpotifyCommand.playPlaylist(id: id).path, key: "play") }
                     } label: {
                         Label("Play playlist", systemImage: "play.fill")
                     }
-                    .buttonStyle(DeckButtonStyle(tint: .green, prominent: true))
-                    .frame(width: 140, height: 34)
+                    .buttonStyle(ServiceButtonStyle(tint: .green, prominent: true))
+                    .frame(maxHeight: 34)
                     .disabled(model.isBusy("play"))
                     .accessibilityIdentifier("spotify-play-playlist")
                 }
+                Text(name).font(.callout.weight(.semibold)).lineLimit(1)
             } else {
                 Picker("Library", selection: Binding(get: { library.tab }, set: { library.show($0) })) {
                     Text("Playlists").tag(SpotifyLibraryView.playlists)
@@ -240,7 +239,7 @@ struct SpotifyLibraryWidget: View {
                         } label: {
                             if library.loading { ProgressView() } else { Text("Load more") }
                         }
-                        .buttonStyle(DeckButtonStyle())
+                        .buttonStyle(ServiceButtonStyle())
                         .frame(height: 36)
                         .disabled(library.loading)
                         .accessibilityIdentifier("spotify-load-more")

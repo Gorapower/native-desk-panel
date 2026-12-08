@@ -53,7 +53,7 @@ struct ObsStudioWidget: View {
                     } label: {
                         Image(systemName: s.recordPaused ? "record.circle" : "pause.fill")
                     }
-                    .buttonStyle(DeckButtonStyle())
+                    .buttonStyle(ServiceButtonStyle())
                     .frame(width: 44, height: 34)
                     .disabled(!status.control || model.isBusy("pause"))
                     .accessibilityLabel(s.recordPaused ? "Resume recording" : "Pause recording")
@@ -64,7 +64,7 @@ struct ObsStudioWidget: View {
                     } label: {
                         Image(systemName: muted ? "mic.slash.fill" : "mic.fill")
                     }
-                    .buttonStyle(DeckButtonStyle(tint: .red, selected: muted))
+                    .buttonStyle(ServiceButtonStyle(tint: .red, selected: muted))
                     .frame(width: 44, height: 34)
                     .disabled(!status.control || model.isBusy("mic"))
                     .accessibilityLabel(muted ? "Unmute \(s.micName ?? "microphone")" : "Mute \(s.micName ?? "microphone")")
@@ -77,7 +77,7 @@ struct ObsStudioWidget: View {
                         guard scene.id != s.scene else { return }
                         Task { await model.action(ObsCommand.scene(scene.id).path, key: "scene") }
                     }
-                    .buttonStyle(DeckButtonStyle(selected: scene.id == s.scene))
+                    .buttonStyle(ServiceButtonStyle(selected: scene.id == s.scene))
                     .disabled(!status.control || model.isBusy("scene"))
                     .accessibilityAddTraits(scene.id == s.scene ? .isSelected : [])
                     .accessibilityIdentifier("obs-scene-\(scene.id)")
@@ -104,7 +104,7 @@ struct ObsStudioWidget: View {
                 Text(on ? ObsRules.clock(time) : "off").font(.callout.monospacedDigit())
             }
         }
-        .buttonStyle(DeckButtonStyle(tint: tint, selected: on))
+        .buttonStyle(ServiceButtonStyle(tint: tint, selected: on))
         .disabled(!control || model.isBusy(id))
         .accessibilityLabel(on ? "\(label) \(ObsRules.clock(time)). Stop" : "\(label) off. Start")
         .accessibilityIdentifier(id)
@@ -216,12 +216,14 @@ struct ObsDeckWidget: View {
                                 Text(input.volume.map { "\($0)%" } ?? "No audio").font(.caption2.monospacedDigit())
                                     .foregroundStyle(.secondary)
                             }
+                            if input.volume != nil || input.muted != nil {
                             HStack(spacing: 6) {
                                 DeckSlider(value: Double(input.volume ?? 0), range: 0...100, label: "\(input.name) volume",
                                            disabled: input.volume == nil || locked) { value in
                                     await model.deck(ObsCommand.deckVolume(input: input.id, percent: Int(value)).path, key: "v:" + input.id)
                                 }
                                 muteButton(input)
+                            }
                             }
                         }
                     }
@@ -237,7 +239,7 @@ struct ObsDeckWidget: View {
         } label: {
             Image(systemName: input.muted == true ? "speaker.slash.fill" : "speaker.wave.2.fill")
         }
-        .buttonStyle(DeckButtonStyle(tint: .red, selected: input.muted == true))
+        .buttonStyle(ServiceButtonStyle(tint: .red, selected: input.muted == true))
         .frame(width: 40, height: 30)
         .disabled(input.muted == nil || locked || model.isBusy("m:" + input.id))
         .accessibilityLabel(input.muted == true ? "Unmute \(input.name)" : "Mute \(input.name)")
@@ -251,7 +253,7 @@ struct ObsDeckWidget: View {
         } else {
             DeckButtonGrid(items: deck.scenes.map(ObsName.init), minWidth: 96, height: 44) { scene in
                 Button(scene.id) { send(.deckScene(scene.id), key: "scene") }
-                    .buttonStyle(DeckButtonStyle(selected: scene.id == deck.scene))
+                    .buttonStyle(ServiceButtonStyle(selected: scene.id == deck.scene))
                     .disabled(locked || model.isBusy("scene"))
                     .accessibilityAddTraits(scene.id == deck.scene ? .isSelected : [])
             }
@@ -268,7 +270,7 @@ struct ObsDeckWidget: View {
                 } label: {
                     Label(source.name, systemImage: source.enabled ? "eye.fill" : "eye.slash")
                 }
-                .buttonStyle(DeckButtonStyle(selected: source.enabled))
+                .buttonStyle(ServiceButtonStyle(selected: source.enabled))
                 .disabled(locked || model.isBusy("s:\(source.id)"))
                 .accessibilityValue(source.enabled ? "Shown" : "Hidden")
             }
@@ -292,14 +294,14 @@ struct ObsDeckWidget: View {
                         if deck.recording { Text((deck.recordPaused ? "Paused " : "") + ObsRules.clock(rec)).font(.caption.monospacedDigit()) }
                     }
                 }
-                .buttonStyle(DeckButtonStyle(tint: .red, selected: deck.recording))
+                .buttonStyle(ServiceButtonStyle(tint: .red, selected: deck.recording))
                 .disabled(locked || model.isBusy("record"))
                 Button {
                     send(.deckPause, key: "pause")
                 } label: {
                     Label(deck.recordPaused ? "Resume" : "Pause", systemImage: deck.recordPaused ? "play.fill" : "pause.fill")
                 }
-                .buttonStyle(DeckButtonStyle(tint: .orange, selected: deck.recordPaused))
+                .buttonStyle(ServiceButtonStyle(tint: .orange, selected: deck.recordPaused))
                 .disabled(!deck.recording || locked || model.isBusy("pause"))
                 Button {
                     send(.deckStream, key: "stream")
@@ -309,7 +311,7 @@ struct ObsDeckWidget: View {
                         if deck.streaming { Text(ObsRules.clock(live)).font(.caption.monospacedDigit()) }
                     }
                 }
-                .buttonStyle(DeckButtonStyle(tint: .red, selected: deck.streaming))
+                .buttonStyle(ServiceButtonStyle(tint: .red, selected: deck.streaming))
                 .disabled(locked || model.isBusy("stream"))
             }
         }
@@ -320,16 +322,18 @@ struct ObsDeckWidget: View {
             Button {
                 send(.deckReplay, key: "replay")
             } label: {
-                Label(deck.replayActive == true ? "Stop replay buffer" : "Start replay buffer", systemImage: "gobackward")
+                Label(deck.replayActive == true ? "Stop buffer" : "Start buffer", systemImage: "gobackward")
+                    .labelStyle(StackedLabel())
             }
-            .buttonStyle(DeckButtonStyle(selected: deck.replayActive == true))
+            .buttonStyle(ServiceButtonStyle(selected: deck.replayActive == true))
             .disabled(!deck.replayAvailable || locked || model.isBusy("replay"))
             Button {
                 send(.deckSaveReplay, key: "save")
             } label: {
                 Label("Save replay", systemImage: "square.and.arrow.down")
+                    .labelStyle(StackedLabel())
             }
-            .buttonStyle(DeckButtonStyle(prominent: deck.replayActive == true))
+            .buttonStyle(ServiceButtonStyle(prominent: deck.replayActive == true))
             .disabled(deck.replayActive != true || locked || model.isBusy("save"))
         }
         .overlay(alignment: .bottom) {
@@ -346,7 +350,7 @@ struct ObsDeckWidget: View {
             } label: {
                 Label(deck.cameraActive == true ? "Stop virtual camera" : "Start virtual camera", systemImage: "web.camera")
             }
-            .buttonStyle(DeckButtonStyle(selected: deck.cameraActive == true))
+            .buttonStyle(ServiceButtonStyle(selected: deck.cameraActive == true))
             .disabled(!deck.cameraAvailable || locked || model.isBusy("camera"))
             if !deck.cameraAvailable {
                 Text("OBS's virtual camera is unavailable.").font(.caption2).foregroundStyle(.secondary)
@@ -360,7 +364,7 @@ struct ObsDeckWidget: View {
         VStack(alignment: .leading, spacing: 6) {
             DeckButtonGrid(items: deck.transitions.map(ObsName.init), minWidth: 84, height: 40) { item in
                 Button(item.id) { send(.deckTransition(item.id), key: "transition") }
-                    .buttonStyle(DeckButtonStyle(selected: item.id == deck.transition))
+                    .buttonStyle(ServiceButtonStyle(selected: item.id == deck.transition))
                     .disabled(locked || model.isBusy("transition"))
                     .accessibilityAddTraits(item.id == deck.transition ? .isSelected : [])
             }
@@ -373,6 +377,16 @@ struct ObsDeckWidget: View {
                 Text(deck.duration.map { "\($0) ms" } ?? "Fixed").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                     .frame(minWidth: 56, alignment: .trailing)
             }
+        }
+    }
+}
+
+/// An icon above its title, for buttons in small cells.
+struct StackedLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 3) {
+            configuration.icon
+            configuration.title.font(.caption.weight(.medium))
         }
     }
 }

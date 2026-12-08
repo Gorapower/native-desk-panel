@@ -35,7 +35,7 @@ struct DiscordWidget: View {
                 GeometryReader { proxy in
                     if focusLayout, proxy.size.width > 420 {
                         HStack(alignment: .top, spacing: 10) {
-                            call(status)
+                            call(status, panels: false)
                                 .frame(width: min(300, proxy.size.width * 0.42))
                             Divider()
                             tabs(status)
@@ -94,7 +94,8 @@ struct DiscordWidget: View {
         }
     }
 
-    @ViewBuilder private func call(_ status: DiscordStatus) -> some View {
+    /// `panels`: the chat, soundboard and screen share buttons (the side-by-side layout has tabs instead).
+    @ViewBuilder private func call(_ status: DiscordStatus, panels: Bool = true) -> some View {
         let s = status.snapshot
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
@@ -108,7 +109,7 @@ struct DiscordWidget: View {
             .accessibilityElement(children: .combine)
             HStack(spacing: 6) {
                 DiscordVoiceButtons(status: status, model: model)
-                extraButtons(status)
+                if panels { extraButtons(status) }
             }
             .frame(maxHeight: 44)
             if DiscordRules.pushToTalkWithoutKey(s) {
@@ -143,8 +144,8 @@ struct DiscordWidget: View {
         } label: {
             Image(systemName: symbol)
         }
-        .buttonStyle(DeckButtonStyle(selected: focusLayout && tab == panel))
-        .frame(minWidth: 40, maxWidth: 56, minHeight: 34, maxHeight: 44)
+        .buttonStyle(ServiceButtonStyle(selected: focusLayout && tab == panel))
+        .frame(minWidth: 30, maxWidth: 56, minHeight: 34, maxHeight: 44)
         .accessibilityLabel(label)
         .accessibilityIdentifier("discord-panel-\(panel.rawValue)")
     }
@@ -212,7 +213,8 @@ struct DiscordBarWidget: View {
         ZStack {
             if !autoHide || inCall || !hidden {
                 card(status)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Color(.secondarySystemGroupedBackground),
+                                in: RoundedRectangle(cornerRadius: WidgetMetrics.cornerRadius, style: .continuous))
                     .transition(.opacity)
             }
         }
@@ -240,47 +242,22 @@ struct DiscordBarWidget: View {
     }
 
     @ViewBuilder private func card(_ status: DiscordStatus?) -> some View {
-        HStack(spacing: 10) {
+        Group {
             if let status, DiscordRules.unavailable(status) == nil {
-                let s = status.snapshot
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Image(systemName: s.inCall ? "speaker.wave.2.fill" : "speaker.slash").foregroundStyle(s.inCall ? .green : .secondary)
-                        Text(DiscordRules.channelTitle(s) ?? "Not in a voice channel").font(.callout.weight(.semibold)).lineLimit(1)
-                        if s.inCall, status.shareState, share.value?.active == true {
-                            Text("LIVE").font(.caption2.weight(.bold)).padding(.horizontal, 5).padding(.vertical, 1)
-                                .background(.red, in: Capsule()).foregroundStyle(.white)
+                // one row when it fits, else the controls under the channel
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        info(status, members: true)
+                        Spacer(minLength: 0)
+                        controls(status)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        info(status, members: false)
+                        HStack(spacing: 6) {
+                            Spacer(minLength: 0)
+                            controls(status)
                         }
                     }
-                    if let guild = s.channels.first(where: { $0.id == s.channelId })?.guild {
-                        Text(guild).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
-                .layoutPriority(1)
-                if s.inCall {
-                    DiscordMembers(members: s.members, images: AgentImageCache.of(context.connection), limit: 5)
-                }
-                Spacer(minLength: 0)
-                if s.inCall {
-                    if status.shareState, share.value?.active == true {
-                        Button("Stop") { Task { await model.action(DiscordCommand.shareStop.path, key: "share") } }
-                            .buttonStyle(DeckButtonStyle(tint: .red, prominent: true))
-                            .frame(width: 64, height: 36)
-                            .disabled(!status.control || model.isBusy("share"))
-                            .accessibilityLabel("Stop screen share")
-                    }
-                    if status.chatTab {
-                        Button { chatOpen = true } label: {
-                            Image(systemName: status.chatUnread ? "bubble.left.and.exclamationmark.bubble.right.fill" : "bubble.left.and.bubble.right")
-                        }
-                        .buttonStyle(DeckButtonStyle())
-                        .frame(width: 44, height: 36)
-                        .accessibilityLabel(status.chatUnread ? "Chat, unread messages" : "Chat")
-                    }
-                    DiscordVoiceButtons(status: status, model: model, compact: true).frame(maxHeight: 40)
-                }
-                if let message = model.status {
-                    Text(message).font(.caption2).foregroundStyle(model.statusIsError ? .red : .secondary).lineLimit(2).frame(maxWidth: 160)
                 }
             } else if let status {
                 DeckMessage(text: DiscordRules.unavailable(status) ?? "", symbol: "headphones")
@@ -294,6 +271,64 @@ struct DiscordBarWidget: View {
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .watching(feed.value?.shareState == true && feed.value?.snapshot.inCall == true ? [share] : [])
+    }
+
+    private func live(_ status: DiscordStatus) -> Bool {
+        status.snapshot.inCall && status.shareState && share.value?.active == true
+    }
+
+    @ViewBuilder private func info(_ status: DiscordStatus, members: Bool) -> some View {
+        let s = status.snapshot
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Image(systemName: s.inCall ? "speaker.wave.2.fill" : "speaker.slash").foregroundStyle(s.inCall ? .green : .secondary)
+                    Text(DiscordRules.channelTitle(s) ?? "Not in a voice channel").font(.callout.weight(.semibold)).lineLimit(1)
+                    if live(status) {
+                        Text("LIVE").font(.caption2.weight(.bold)).padding(.horizontal, 5).padding(.vertical, 1)
+                            .background(.red, in: Capsule()).foregroundStyle(.white).fixedSize()
+                    }
+                }
+                if let guild = s.channels.first(where: { $0.id == s.channelId })?.guild {
+                    Text(guild).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .fixedSize()
+            if s.inCall {
+                if members {
+                    DiscordMembers(members: s.members, images: AgentImageCache.of(context.connection), limit: 5).fixedSize()
+                } else {
+                    Text("\(s.members.count) in call").font(.caption).foregroundStyle(.secondary).fixedSize()
+                }
+            }
+            if let message = model.status {
+                Text(message).font(.caption2).foregroundStyle(model.statusIsError ? .red : .secondary).lineLimit(2)
+            }
+        }
+    }
+
+    @ViewBuilder private func controls(_ status: DiscordStatus) -> some View {
+        if status.snapshot.inCall {
+            HStack(spacing: 6) {
+                if live(status) {
+                    Button("Stop") { Task { await model.action(DiscordCommand.shareStop.path, key: "share") } }
+                        .buttonStyle(ServiceButtonStyle(tint: .red, prominent: true))
+                        .frame(width: 64, height: 36)
+                        .disabled(!status.control || model.isBusy("share"))
+                        .accessibilityLabel("Stop screen share")
+                }
+                if status.chatTab {
+                    Button { chatOpen = true } label: {
+                        Image(systemName: status.chatUnread ? "bubble.left.and.exclamationmark.bubble.right.fill" : "bubble.left.and.bubble.right")
+                    }
+                    .buttonStyle(ServiceButtonStyle())
+                    .frame(width: 44, height: 36)
+                    .accessibilityLabel(status.chatUnread ? "Chat, unread messages" : "Chat")
+                }
+                DiscordVoiceButtons(status: status, model: model, compact: true).frame(height: 36).fixedSize()
+            }
+            .fixedSize()
+        }
     }
 }
 
@@ -444,13 +479,13 @@ struct DiscordPingsWidget: View {
             HStack(spacing: 6) {
                 if all.count > 1 {
                     Button { index += 1 } label: { Label("Next", systemImage: "chevron.right") }
-                        .buttonStyle(DeckButtonStyle()).frame(height: 32)
+                        .buttonStyle(ServiceButtonStyle()).frame(height: 32)
                 }
                 Button {
                     cleared.clearAll(through: all.map(\.ts).max() ?? ping.ts)
                     context.localStore.set(cleared, for: storeKey)
                 } label: { Label("Clear", systemImage: "xmark") }
-                    .buttonStyle(DeckButtonStyle()).frame(height: 32)
+                    .buttonStyle(ServiceButtonStyle()).frame(height: 32)
                     .accessibilityIdentifier("discord-pings-clear")
             }
         }

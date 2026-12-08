@@ -307,3 +307,65 @@ final class SpotifyTests: XCTestCase {
                        "/api/controls/command/action?id=plex-12345")
     }
 }
+
+/// Answers recorded from a stock 0.10.19 agent with no integration configured (Fixtures/stock-0.10.19/integrations).
+final class StockIntegrationFixtureTests: XCTestCase {
+    private func load<T: Decodable>(_ name: String, _ type: T.Type) throws -> T {
+        try JSONDecoder().decode(T.self, from: Fixture.data("stock-0.10.19/integrations/\(name).json"))
+    }
+
+    func testOffStatesDecodeToTheirSentences() throws {
+        XCTAssertEqual(ObsRules.unavailable(try load("obs-off", ObsStatus.self)),
+                       "Turn on OBS in the computer's settings (General › OBS).")
+        XCTAssertEqual(ObsRules.unavailable(try load("controls-obs-off", ObsDeck.self)), "Configure the OBS connection in desktop settings")
+        let discord = try load("discord-off", DiscordStatus.self)
+        XCTAssertFalse(discord.enabled)
+        XCTAssertFalse(discord.control)
+        XCTAssertEqual(DiscordRules.unavailable(discord), "Turn on Discord in the computer's settings (General › Discord).")
+        XCTAssertEqual(DiscordRules.soundsMessage(try load("discord-sounds-off", DiscordSounds.self)), "Discord is off on the computer.")
+        XCTAssertFalse(try load("discord-share-off", DiscordShare.self).enabled)
+        XCTAssertFalse(try load("discord-chat-off", DiscordChat.self).enabled)
+        let spotify = try load("spotify-state-not-connected", SpotifyState.self)
+        XCTAssertFalse(spotify.connected)
+        XCTAssertEqual(spotify.error, "Connect Spotify in desktop settings")
+        var list = SpotifyLibraryList(view: .playlists)
+        list.apply(try load("spotify-library-not-connected", SpotifyLibraryPage.self), page: 0)
+        XCTAssertEqual(list.problem, "Connect Spotify in desktop settings")
+        XCTAssertEqual(try load("plex-state-not-connected", PlexState.self).error, "Connect Plex in desktop settings")
+    }
+
+    @MainActor
+    func testRefusalsShowTheAgentsWords() async throws {
+        let host = FakeServiceHost()
+        let client = ServiceClient(host: host)
+        let cases: [(String, Int, String, Bool)] = [
+            ("obs-record-control-off-400", 400, "controlling OBS is turned off in the widget's settings", false),
+            ("controls-obs-record-control-off", 200, "Enable OBS control in the widget's desktop settings", true),
+            ("discord-mute-control-off-400", 400,
+             "controlling Discord is turned off in the widget's settings and in Settings › General › Discord", false),
+            ("spotify-favorite-nothing-playing", 200, "No Spotify item is playing", true),
+            ("plex-play-queued-not-connected", 200, "Connect Plex in desktop settings", true),
+        ]
+        for (name, status, reason, deck) in cases {
+            let body = try Fixture.data("stock-0.10.19/integrations/\(name).json")
+            host.answer = { _ in (status, body) }
+            do {
+                if deck { try await client.deckAction("/x") } else { try await client.action("/x") }
+                XCTFail("\(name) is a refusal")
+            } catch let error as ServiceError {
+                XCTAssertEqual(error, .refused(reason), name)
+            }
+        }
+        XCTAssertEqual(DiscordFavorites.result(status: 409, body: try Fixture.data("stock-0.10.19/integrations/discord-favorite-409.json")), .conflict)
+        XCTAssertEqual(DiscordFavorites.result(status: 400, body: try Fixture.data("stock-0.10.19/integrations/discord-favorite-no-version-400.json")),
+                       .refused("version is missing"))
+        // the Wi-Fi gate's 403 has no body
+        host.answer = { _ in (403, Data()) }
+        do {
+            try await client.action("/api/controls/plex/check")
+            XCTFail("403")
+        } catch let error as ServiceError {
+            XCTAssertEqual(error.message, "Not allowed on the computer.")
+        }
+    }
+}

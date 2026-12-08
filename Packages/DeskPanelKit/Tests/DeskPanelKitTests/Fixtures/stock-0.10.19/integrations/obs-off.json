@@ -1,0 +1,17 @@
+{
+ "enabled": false,
+ "snapshot": {
+  "connected": false,
+  "error": null,
+  "streaming": false,
+  "streamMs": 0,
+  "recording": false,
+  "recordPaused": false,
+  "recordMs": 0,
+  "scene": null,
+  "scenes": [],
+  "micMuted": null,
+  "micName": null
+ },
+ "control": false
+}
