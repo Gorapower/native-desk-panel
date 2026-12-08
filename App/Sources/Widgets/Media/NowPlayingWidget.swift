@@ -41,6 +41,7 @@ struct NowPlayingWidget: View {
         .task(id: feed.media?.artId ?? 0) { await art.load(id: feed.media?.artId ?? 0, from: context.connection) }
         .mediaPolling(id: "media|" + context.key.description) { await feed.poll() }
         .animation(.easeOut(duration: 0.2), value: feed.status)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("media-widget")
     }
 

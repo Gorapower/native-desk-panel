@@ -64,6 +64,7 @@ struct LyricsWidget: View {
             return next
         }
         .task(id: trackKey) { await fetch(trackKey) }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lyrics-widget")
     }
 

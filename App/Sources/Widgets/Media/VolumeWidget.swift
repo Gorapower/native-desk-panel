@@ -46,6 +46,7 @@ struct VolumeWidget: View {
             .padding(10)
             .opacity(usable ? 1 : 0.55)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("volume-widget")
     }
 
@@ -68,26 +69,29 @@ struct VolumeWidget: View {
                     .frame(width: vertical ? nil : geo.size.width * shown, height: vertical ? geo.size.height * shown : nil)
             }
             .contentShape(Rectangle())
-            .highPriorityGesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { g in
-                        guard level?.canControl == true else { return }
-                        let f = vertical ? 1 - g.location.y / max(1, geo.size.height) : g.location.x / max(1, geo.size.width)
-                        let v = (min(1, max(0, f)) * 100).rounded()
-                        drag = v
-                        sendWhileMoving(Int(v))
+            // a quick swipe turns the page: a tap sets the level, and the bar follows the finger only after a short
+            // hold (so a page swipe that crosses the bar never changes the volume)
+            .gesture(SimultaneousGesture(
+                SpatialTapGesture().onEnded { tap in
+                    guard level?.canControl == true else { return }
+                    let v = levelAt(tap.location, size: geo.size, vertical: vertical)
+                    drag = Double(v)
+                    finish(v)
+                },
+                LongPressGesture(minimumDuration: 0.25)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .onChanged { value in
+                        guard level?.canControl == true, case let .second(true, g?) = value else { return }
+                        let v = levelAt(g.location, size: geo.size, vertical: vertical)
+                        if drag == nil { MediaHaptics.tap() }
+                        drag = Double(v)
+                        sendWhileMoving(v)
                     }
                     .onEnded { _ in
                         guard let v = drag else { return }
-                        let final = Int(v)
-                        let inFlight = pending
-                        Task {
-                            await inFlight?.value // one level at a time: the last one lands last
-                            if lastSent?.level != final { await send(final) }
-                            drag = nil
-                        }
+                        finish(Int(v))
                     }
-            )
+            ))
         }
         .accessibilityElement()
         .accessibilityLabel("Volume")
@@ -96,6 +100,21 @@ struct VolumeWidget: View {
             Task { await feed.send(.volume(direction == .increment ? .up : .down, perApp: false), key: "step") }
         }
         .accessibilityIdentifier("volume-bar")
+    }
+
+    private func levelAt(_ point: CGPoint, size: CGSize, vertical: Bool) -> Int {
+        let f = vertical ? 1 - point.y / max(1, size.height) : point.x / max(1, size.width)
+        return Int((min(1, max(0, f)) * 100).rounded())
+    }
+
+    /// The level where the finger lifted: sent after any level still on its way, unless it was the last one sent.
+    private func finish(_ final: Int) {
+        let inFlight = pending
+        Task {
+            await inFlight?.value // one level at a time: the last one lands last
+            if lastSent?.level != final { await send(final) }
+            drag = nil
+        }
     }
 
     /// At most one level every 150 ms while the finger moves; the last one waits for the release.
