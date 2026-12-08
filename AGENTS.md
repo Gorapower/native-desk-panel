@@ -34,8 +34,10 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   views read the host's `state` (with `state.readings` for ping, privacy, OBS and the agent update notice) and its
   per-sample history, and their reads and one-shot actions (`/api/procs`, `/api/apps`, `/api/console`,
   `/api/batteries`, `/api/widget/…`) go through `Kit/System/`. Still out of scope until their slice lands: other
-  real widget views (S4, S5, S7–S11, S16), localization (S18), signing/TestFlight.
-  The macOS phone bridge (S17) is in:
+  real widget views (S4, S5, S7–S9, S11, S16), localization (S18), signing/TestFlight.
+  Discord, OBS, Spotify and Plex (S10) are in: `Kit/Discord/`, `Kit/OBS/`, `Kit/Streaming/` (`ServiceClient` wraps a
+  host's `DeckClient` and keeps the agent's reason for a 400; `ServiceFeed` is one host's shared read of one route);
+  live services are pending real-host validation. The macOS phone bridge (S17) is in:
   each host's `HostConnection` owns a `HostBridge` that follows that host's `/api/bridge/stream` and sets the
   pasteboard only while the app is in front, a `PasteButton` sends to that host, and the Share extension
   (`NativeDeskPanelShare`, App Group `group.io.github.gorapower.nativedeskpanel` for the hosts' Keychain items and
@@ -149,7 +151,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 355 tests, with 2 tests skipped and 0 failures` (the skipped ones are the
+Expected: `kit-test` ends with `Executed 387 tests, with 2 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -189,6 +191,17 @@ Control Deck (S6): `--config synthetic/config/deck.json` puts every S6 widget on
 cycle keys, volumes, push-to-talk leases, power arm then confirm) and are printed as `ACTION <name>: POST …`; nothing
 runs on the machine. Start two agents (other `--port`, `--control-port` and `--state-dir`) to show that a control reaches
 only the computer whose page it is on.
+
+Discord, OBS, Spotify and Plex (S10): `--config synthetic/config/streaming.json` puts all 18 S10 widgets on six pages.
+`Tools/fake-agent/integrations.py` simulates them from `Fixtures/synthetic/{discord,obs,spotify,plex}/` (`--os windows`
+adds Discord's screen-share app list); every POST is logged like a deck command. Switches on the control port:
+
+```sh
+curl localhost:18767/obs/control/off        # the agent refuses OBS commands (also /discord/control/off); …/on back
+curl localhost:18767/obs/off                # OBS disconnected (also /discord/off, /spotify/off, /plex/off)
+curl localhost:18767/spotify/reconnect      # the library asks to reconnect Spotify (again to undo)
+curl 'localhost:18767/discord/ping?title=Alex%20(%23general,%20Friends)&body=@Robin%20hi'   # a new ping
+```
 
 Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. For the system widgets use
 `--os windows --state-template synthetic/system/state-windows.json --config synthetic/config/system-windows.json` (the

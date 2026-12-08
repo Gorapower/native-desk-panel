@@ -1,0 +1,78 @@
+{
+ "connected": true,
+ "more": false,
+ "items": [
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT00",
+   "name": "Liked song 1",
+   "artist": "Artist 0",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000100"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT01",
+   "name": "Liked song 2",
+   "artist": "Artist 1",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000101"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT02",
+   "name": "Liked song 3",
+   "artist": "Artist 2",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000102"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT03",
+   "name": "Liked song 4",
+   "artist": "Artist 3",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000103"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT04",
+   "name": "Liked song 5",
+   "artist": "Artist 0",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000104"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT05",
+   "name": "Liked song 6",
+   "artist": "Artist 1",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000105"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT06",
+   "name": "Liked song 7",
+   "artist": "Artist 2",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000106"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT07",
+   "name": "Liked song 8",
+   "artist": "Artist 3",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000107"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT08",
+   "name": "Liked song 9",
+   "artist": "Artist 0",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000108"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT09",
+   "name": "Liked song 10",
+   "artist": "Artist 1",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000109"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT10",
+   "name": "Liked song 11",
+   "artist": "Artist 2",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000110"
+  },
+  {
+   "id": "spotify:track:TTTTTTTTTTTTTTTTTTTT11",
+   "name": "Liked song 12",
+   "artist": "Artist 3",
+   "image": "https://i.scdn.co/image/fixturecover0000000000000000000000111"
+  }
+ ]
+}

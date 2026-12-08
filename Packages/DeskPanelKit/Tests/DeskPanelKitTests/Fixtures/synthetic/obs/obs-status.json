@@ -1,0 +1,22 @@
+{
+ "enabled": true,
+ "snapshot": {
+  "connected": true,
+  "error": null,
+  "streaming": true,
+  "streamMs": 754000,
+  "recording": true,
+  "recordPaused": false,
+  "recordMs": 61234,
+  "scene": "Desk",
+  "scenes": [
+   "Desk",
+   "Camera",
+   "Screen share",
+   "Be right back"
+  ],
+  "micMuted": false,
+  "micName": "Mic/Aux"
+ },
+ "control": true
+}

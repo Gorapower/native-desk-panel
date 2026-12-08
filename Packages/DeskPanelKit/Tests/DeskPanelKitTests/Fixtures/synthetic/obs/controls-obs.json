@@ -1,0 +1,84 @@
+{
+ "connected": true,
+ "scene": "Desk",
+ "scenes": [
+  "Desk",
+  "Camera",
+  "Screen share",
+  "Be right back"
+ ],
+ "inputs": [
+  {
+   "id": "Mic/Aux",
+   "name": "Mic/Aux",
+   "volume": 85,
+   "muted": false
+  },
+  {
+   "id": "Desktop Audio",
+   "name": "Desktop Audio",
+   "volume": 100,
+   "muted": true
+  },
+  {
+   "id": "Music",
+   "name": "Music",
+   "volume": 40,
+   "muted": false
+  },
+  {
+   "id": "Webcam",
+   "name": "Webcam",
+   "volume": null,
+   "muted": null
+  }
+ ],
+ "sources": [
+  {
+   "id": 1,
+   "name": "Webcam",
+   "enabled": true
+  },
+  {
+   "id": 2,
+   "name": "Display capture",
+   "enabled": true
+  },
+  {
+   "id": 3,
+   "name": "Overlay",
+   "enabled": false
+  }
+ ],
+ "streaming": false,
+ "recording": true,
+ "recordPaused": false,
+ "streamMs": 0,
+ "recordMs": 61234,
+ "transitions": [
+  {
+   "transitionName": "Fade",
+   "transitionKind": "fade_transition",
+   "transitionFixed": false,
+   "transitionConfigurable": true
+  },
+  {
+   "transitionName": "Cut",
+   "transitionKind": "cut_transition",
+   "transitionFixed": true,
+   "transitionConfigurable": false
+  },
+  {
+   "transitionName": "Stinger",
+   "transitionKind": "obs_stinger_transition",
+   "transitionFixed": false,
+   "transitionConfigurable": true
+  }
+ ],
+ "transition": "Fade",
+ "duration": 300,
+ "replayAvailable": true,
+ "replayActive": false,
+ "cameraAvailable": false,
+ "cameraActive": null
+}

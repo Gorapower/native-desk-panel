@@ -1,0 +1,27 @@
+{
+ "enabled": false,
+ "snapshot": {
+  "connected": false,
+  "error": null,
+  "user": null,
+  "muted": false,
+  "deafened": false,
+  "channelId": null,
+  "channelName": null,
+  "channelKind": null,
+  "members": [],
+  "channels": [],
+  "notifications": [],
+  "inputMode": null,
+  "pttKey": false
+ },
+ "control": false,
+ "share": false,
+ "shareState": false,
+ "joinControl": false,
+ "widgetControl": false,
+ "chatControl": false,
+ "chat": false,
+ "chatTab": false,
+ "chatUnread": false
+}

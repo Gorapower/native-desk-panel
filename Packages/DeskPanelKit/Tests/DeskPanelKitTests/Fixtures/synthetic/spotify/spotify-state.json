@@ -1,0 +1,30 @@
+{
+ "connected": true,
+ "current": {
+  "id": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+  "name": "Northern Lights",
+  "artist": "The Example Band",
+  "image": "https://i.scdn.co/image/fixturecover1e2d156fdc691f57900134342"
+ },
+ "playing": true,
+ "queue": [
+  {
+   "id": "spotify:track:0sNOF9WDwhWunNAHPD3Baj",
+   "name": "Take It Slow",
+   "artist": "Sample Artist",
+   "image": "https://i.scdn.co/image/fixturecover12a0a4a5c1f1b6c2a9c0b5e7d"
+  },
+  {
+   "id": "spotify:track:3n3Ppam7vgaVa1iaRUc9Lp",
+   "name": "Harbour",
+   "artist": "Fixture Duo, Guest",
+   "image": "http://evil.example/x.png"
+  },
+  {
+   "id": "spotify:episode:512ojhOuo1ktJprKbVcKyQ",
+   "name": "Episode 12",
+   "artist": "Some Show",
+   "image": null
+  }
+ ]
+}

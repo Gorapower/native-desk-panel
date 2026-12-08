@@ -1,0 +1,42 @@
+[
+ {
+  "id": "pl-focus",
+  "name": "Focus mix",
+  "kind": "playlist",
+  "state": null,
+  "available": true,
+  "rev": null
+ },
+ {
+  "id": "pl-road",
+  "name": "Road trip",
+  "kind": "playlist",
+  "state": null,
+  "available": true,
+  "rev": null
+ },
+ {
+  "id": "plex-12345",
+  "name": "Chill evening",
+  "kind": "plex-playlist",
+  "state": null,
+  "available": true,
+  "rev": null
+ },
+ {
+  "id": "plex-12346",
+  "name": "Workout",
+  "kind": "plex-playlist",
+  "state": null,
+  "available": true,
+  "rev": null
+ },
+ {
+  "id": "plex-12347",
+  "name": "Not on this widget",
+  "kind": "plex-playlist",
+  "state": null,
+  "available": true,
+  "rev": null
+ }
+]

@@ -1,0 +1,17 @@
+{
+ "enabled": true,
+ "ready": true,
+ "inCall": true,
+ "active": false,
+ "name": null,
+ "apps": [
+  {
+   "pid": 4312,
+   "name": "Firefox"
+  },
+  {
+   "pid": 9120,
+   "name": "Hades II"
+  }
+ ]
+}

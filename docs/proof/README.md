@@ -1,3 +1,7 @@
+S10 Discord, OBS, Spotify and Plex: see [s10/README.md](s10/README.md) (stock agent 0.10.19 off-state and refusal answers, fake-agent action logs, two-computer check, all 18 widgets; live services pending).
+
+# Proof record — S3 widget host and system widgets (2026-12-08)
+
 # Proof record — S13 Display behavior (2026-12-08)
 
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. Rebased on S3 and S6.

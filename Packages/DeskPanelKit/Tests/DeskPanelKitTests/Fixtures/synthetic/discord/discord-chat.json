@@ -1,0 +1,72 @@
+{
+ "enabled": true,
+ "ready": true,
+ "picker": false,
+ "channel": {
+  "id": "1100000000000000010",
+  "name": "General",
+  "guild": "Friends",
+  "voice": true
+ },
+ "voice": true,
+ "callName": "General",
+ "messages": [
+  {
+   "id": "1300000000000000001",
+   "author": "Kim",
+   "authorId": "200000000000000001",
+   "avatar": null,
+   "color": null,
+   "bot": false,
+   "text": "anyone up for a round?",
+   "ts": 1765189700000,
+   "attachments": 0,
+   "embed": null,
+   "self": false,
+   "mention": false
+  },
+  {
+   "id": "1300000000000000002",
+   "author": "Robin",
+   "authorId": "200000000000000002",
+   "avatar": null,
+   "color": null,
+   "bot": false,
+   "text": "in 5",
+   "ts": 1765189800000,
+   "attachments": 0,
+   "embed": null,
+   "self": true,
+   "mention": false
+  },
+  {
+   "id": "1300000000000000003",
+   "author": "Alex",
+   "authorId": "200000000000000003",
+   "avatar": null,
+   "color": "#e91e63",
+   "bot": false,
+   "text": "@Robin join #raid at 2026-12-08 20:00 UTC",
+   "ts": 1765190000000,
+   "attachments": 1,
+   "embed": null,
+   "self": false,
+   "mention": true
+  }
+ ],
+ "servers": [
+  {
+   "id": "1000000000000000001",
+   "name": "Friends",
+   "icon": "f00d",
+   "unread": false
+  },
+  {
+   "id": "1000000000000000002",
+   "name": "Big Server",
+   "icon": null,
+   "unread": true
+  }
+ ],
+ "channels": null
+}

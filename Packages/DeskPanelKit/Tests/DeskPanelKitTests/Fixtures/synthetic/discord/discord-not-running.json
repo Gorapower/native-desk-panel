@@ -1,0 +1,27 @@
+{
+ "enabled": true,
+ "snapshot": {
+  "connected": false,
+  "error": "Discord is not running",
+  "user": null,
+  "muted": false,
+  "deafened": false,
+  "channelId": null,
+  "channelName": null,
+  "channelKind": null,
+  "members": [],
+  "channels": [],
+  "notifications": [],
+  "inputMode": null,
+  "pttKey": false
+ },
+ "control": true,
+ "share": false,
+ "shareState": false,
+ "joinControl": true,
+ "widgetControl": true,
+ "chatControl": true,
+ "chat": false,
+ "chatTab": false,
+ "chatUnread": false
+}

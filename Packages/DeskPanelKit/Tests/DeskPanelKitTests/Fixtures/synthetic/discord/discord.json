@@ -1,0 +1,123 @@
+{
+ "enabled": true,
+ "snapshot": {
+  "connected": true,
+  "error": null,
+  "user": "Robin",
+  "muted": false,
+  "deafened": false,
+  "channelId": "1100000000000000010",
+  "channelName": "General",
+  "channelKind": "voice",
+  "members": [
+   {
+    "id": "200000000000000001",
+    "name": "Robin",
+    "muted": false,
+    "deafened": false,
+    "avatar": "a1b2c3",
+    "speaking": true
+   },
+   {
+    "id": "200000000000000002",
+    "name": "Alex",
+    "muted": true,
+    "deafened": false,
+    "avatar": null,
+    "speaking": false
+   },
+   {
+    "id": "200000000000000004",
+    "name": "Kim",
+    "muted": false,
+    "deafened": true,
+    "avatar": null,
+    "speaking": false
+   }
+  ],
+  "channels": [
+   {
+    "id": "1100000000000000010",
+    "name": "General",
+    "guild": "Friends",
+    "guildId": "1000000000000000001",
+    "guildIcon": "f00d",
+    "people": null,
+    "count": null
+   },
+   {
+    "id": "1100000000000000011",
+    "name": "Gaming",
+    "guild": "Friends",
+    "guildId": "1000000000000000001",
+    "guildIcon": "f00d",
+    "people": [
+     {
+      "id": "200000000000000003",
+      "name": "Sam",
+      "muted": false,
+      "deafened": true,
+      "avatar": null,
+      "speaking": false
+     }
+    ],
+    "count": null
+   },
+   {
+    "id": "1100000000000000012",
+    "name": "Study room",
+    "guild": "Friends",
+    "guildId": "1000000000000000001",
+    "guildIcon": "f00d",
+    "people": null,
+    "count": 0
+   },
+   {
+    "id": "1200000000000000020",
+    "name": "Lobby",
+    "guild": "Big Server",
+    "guildId": "1000000000000000002",
+    "guildIcon": null,
+    "people": null,
+    "count": 4
+   },
+   {
+    "id": "1200000000000000021",
+    "name": "Stage",
+    "guild": "Big Server",
+    "guildId": "1000000000000000002",
+    "guildIcon": null,
+    "people": null,
+    "count": null
+   }
+  ],
+  "notifications": [
+   {
+    "ts": 1765190000000,
+    "title": "Alex (#general, Friends)",
+    "body": "@Robin you around?"
+   },
+   {
+    "ts": 1765189900000,
+    "title": "Kim",
+    "body": "sent you the file"
+   },
+   {
+    "ts": 1765170000000,
+    "title": "Sam (#raids, Big Server)",
+    "body": "@everyone raid at 8"
+   }
+  ],
+  "inputMode": "VOICE_ACTIVITY",
+  "pttKey": false
+ },
+ "control": true,
+ "share": true,
+ "shareState": true,
+ "joinControl": true,
+ "widgetControl": true,
+ "chatControl": true,
+ "chat": true,
+ "chatTab": true,
+ "chatUnread": true
+}
