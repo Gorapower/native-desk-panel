@@ -11,8 +11,10 @@ Adapted files:
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Protocol/PairLink.swift` ← `ios/PhoneBox/PhoneBoxKit/Sources/PhoneBoxKit/PairLink.swift`
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Transport/PinnedSession.swift` ← `ios/PhoneBox/PhoneBox/Networking/PinnedSession.swift`
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Pairing/PairingClient.swift` ← `ios/PhoneBox/PhoneBox/Pairing/PairingService.swift`
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Stream/EventSequencer.swift` ← `android/app/src/main/assets/www/main.js`
+  (event sequencing, restart replay and stale-answer rules)
 
-The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
+The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19`, `Fixtures/state` and `Fixtures/sse` were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 
 ```
 MIT License

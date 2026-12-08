@@ -52,7 +52,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 46 tests, with 1 test skipped and 0 failures` (the skipped one is the
+Expected: `kit-test` ends with `Executed 81 tests, with 1 test skipped and 0 failures` (the skipped one is the
 stock-agent test). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -73,6 +73,10 @@ python3 Tools/fake-agent/fake_agent.py --name "Studio PC" --port 28766
 # prints the check code and a pairing link; also writes Tools/fake-agent/.state/link.txt
 kill -USR1 <pid>   # freeze the sampler  -> app shows "Stale"   (again to resume)
 kill -USR2 <pid>   # drop every request  -> app shows "Offline" (again to recover)
+curl localhost:18767/stream/off   # close the SSE stream -> app shows "Polling every second" (stream/on to return)
+curl 'localhost:18767/notify?title=Hi'   # an event -> "Last event: Hi"
+curl localhost:18767/restart      # evSeq restarts; raise it first with two notifies so the drop is visible
+curl localhost:18767/config/bump  # cfgVersion changes -> the app reloads /api/config
 ```
 
 Each start makes a new one-time code; restart it to pair another simulator.
@@ -116,7 +120,10 @@ ssh gora-macmini "export PATH=/opt/homebrew/bin:\$PATH; cd ~/.t3/remote-builds/n
   NDP_STOCK_PAIR_LINK='$LINK' swift test --filter StockAgentIntegrationTests"
 ```
 
-Expected: the test passes and prints `STOCK-AGENT host=… os=linux cpu=… seq=…`. The link's code works once
+Expected: the test passes and prints `STOCK-AGENT host=… os=linux cpu=… seq=…` and `STOCK-AGENT-STREAM status=open …`.
+Add `NDP_STOCK_EVENT_TITLE='Stock stream check'` and meanwhile send that notification from Linux
+(`curl -X POST http://127.0.0.1:18765/api/notify -H 'Content-Type: application/json' -d '{"title":"Stock stream check"}'`,
+every 2 s) to check live event delivery. The link's code works once
 and expires after five minutes. Stop the agent afterwards (`kill %1`).
 
 ### What a change needs

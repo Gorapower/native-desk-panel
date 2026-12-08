@@ -1,6 +1,7 @@
 // Adapted from PhoneBox (https://github.com/ersinkoc/phonebox), ios/PhoneBox/PhoneBox/Networking/PinnedSession.swift
 // Copyright (c) 2026 Ersin KOÇ. Licensed under the MIT License; see THIRD-PARTY-NOTICES.md.
-// Changes: conforms to AgentTransport, reports a pin mismatch as TransportError.certificateMismatch per request.
+// Changes: conforms to AgentTransport, reports a pin mismatch as TransportError.certificateMismatch per request,
+// answers the trust challenge at task level too (streamed requests), adds openStream for /api/stream.
 
 #if canImport(Security) && canImport(CryptoKit)
 import CryptoKit
@@ -31,6 +32,23 @@ final class PinnedTrustDelegate: NSObject, URLSessionTaskDelegate, @unchecked Se
     func urlSession(
         _ session: URLSession,
         didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        evaluate(challenge, completionHandler: completionHandler)
+    }
+
+    /// Streamed requests (`bytes(for:)`) ask the task's delegate rather than the session's: the same pin check.
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        evaluate(challenge, completionHandler: completionHandler)
+    }
+
+    private func evaluate(
+        _ challenge: URLAuthenticationChallenge,
         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
@@ -122,7 +140,7 @@ public final class PinnedSession: AgentTransport, @unchecked Sendable {
         let bytes: URLSession.AsyncBytes
         let response: URLResponse
         do {
-            (bytes, response) = try await streamSession.bytes(for: request)
+            (bytes, response) = try await streamSession.bytes(for: request, delegate: delegate)
         } catch {
             if delegate.mismatchCount != before { throw TransportError.certificateMismatch }
             throw TransportError.from(error)

@@ -60,11 +60,14 @@ final class FakeTransport: AgentTransport, @unchecked Sendable {
         }
     }
 
-    func openStream(_ request: URLRequest) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>) {
-        lock.lock()
+    private func recordStream(_ request: URLRequest) -> StreamHandler? {
+        lock.lock(); defer { lock.unlock() }
         streamRequestLog.append(request)
-        let handler = streamHandler
-        lock.unlock()
+        return streamHandler
+    }
+
+    func openStream(_ request: URLRequest) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>) {
+        let handler = recordStream(request)
         guard let handler else { throw TransportError.cannotConnect }
         let (status, body) = try handler(request)
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/event-stream"])!
