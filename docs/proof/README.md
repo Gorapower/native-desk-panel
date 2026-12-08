@@ -4,9 +4,9 @@ Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker 
 
 | Check | Agent | Result |
 | --- | --- | --- |
-| `swift test` (DeskPanelKit, macOS): grid size (12 × 6, tablet rows 12 × 10 / 12 × 8 / iPad mini 12 × 9, upright columns), landscape placement and clipping, rows a phone does not have, `landscapeHidden`, portrait auto-pack (reading order, first free place, wide widgets keep their area, rows grow past 12), a page's own upright layout (rounding, clamping, unusable places, unknown types), enabled and per-phone pages, home page, page references, display options, `PanelScene` paging with wrap, kept page across layouts, idle return, widget catalog and keys, rules pause sent once | Recorded stock 0.10.19 fixtures (`Fixtures/stock-0.10.19/config/`) + synthetic edge cases (`Fixtures/synthetic/config/`) | 131 run, 130 passed, 1 skipped (stock test without a link) |
-| `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 130 passed, 1 skipped |
-| `xcodebuild test -scheme NativeDeskPanel`, iPhone 17 / iOS 27.2 | none | 6 passed: Keychain (2) and the widget registry contract (4: one group per slice, a slice registers only its own types, no duplicates, no iOS-exception type) |
+| `swift test` (DeskPanelKit, macOS): grid size (12 × 6, tablet rows 12 × 10 / 12 × 8 / iPad mini 12 × 9, upright columns), landscape placement and clipping, rows a phone does not have, `landscapeHidden`, portrait auto-pack (reading order, first free place, wide widgets keep their area, rows grow past 12), a page's own upright layout (rounding, clamping, unusable places, unknown types), enabled and per-phone pages, home page, page references, display options, `PanelScene` paging with wrap, kept page across layouts, idle return, widget catalog and keys, rules pause sent once | Recorded stock 0.10.19 fixtures (`Fixtures/stock-0.10.19/config/`) + synthetic edge cases (`Fixtures/synthetic/config/`) | 185 run with S14 and S15 merged (44 of them new here), 184 passed, 1 skipped (stock test without a link) |
+| `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 184 passed, 1 skipped |
+| `xcodebuild test -scheme NativeDeskPanel`, iPhone 17 / iOS 27.2 | none | 8 passed, among them the widget registry contract (4: one group per slice, a slice registers only its own types, no duplicates, no iOS-exception type) |
 | Capture with `curl` | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated config with 31 template pages, a custom upright page with a `landscapeHidden` widget, a page using tablet rows, a disabled page, `idleSec` on two pages and one phone with its own pages and home page; ports 18865/18866 | Source of `Fixtures/stock-0.10.19/config/`: `GET /api/config` for an unknown device (all pages) and for the configured phone (3 pages, home `clock`), the same with tablet rows on, `POST /api/rules/pause?minutes=60` and `=0`, and `/api/state` while paused (`rulesPaused`) |
 | Simulator screenshots below | Fake agent on Linux over the LAN, pinned TLS, serving the recorded stock config (`--config`, `/config/use`) | Every template on iPhone and iPad in both orientations by sideways swipes, each sweep wrapping back to page 1; overview; tablet rows; docked page bar; idle return |
 
@@ -47,6 +47,12 @@ the navigation bar), then upright, packed into 12 columns, where the 2-row strip
 | iPhone: overview with its buttons | iPhone: waiting for the first layout (navigation bar kept in landscape) |
 | --- | --- |
 | ![](s2-iphone-overview-landscape.png) | ![](s2-iphone-waiting-landscape.png) |
+
+After rebasing onto S14 and S15, the computer picker (S14's title menu) opens over the panel. The navigation bar
+now shows the computer's name (its title menu is the picker); the screenshots above, taken before the rebase, show
+the page's name there instead. The page's name still flashes on each page change and is in the page bar.
+
+![](s2-iphone-title-menu-on-panel.png)
 
 Not exercised on the Simulator: the rules pause button against a live agent (unit-tested against the recorded stock
 answers) and the `auto` page bar mode.
