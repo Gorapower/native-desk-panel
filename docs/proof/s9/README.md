@@ -1,5 +1,11 @@
 # Proof record — S9 agent-fed integrations (2026-12-08)
 
+Reviewed with gpt-6.2-sol (3 rounds). Review fixed a crash on pushed numbers beyond `Int`, matched MQTT sliders and
+toggles to the agent's own rules (decimal steps, `DataIsOn`), made Home Assistant, dashboard and photo widgets follow
+option changes, tied the camera's Screen badge to the frame shown, and tightened the fake agent's fixture overrides.
+Declined as a follow-up: pausing the camera behind the night screen (widgets get no night signal without changing S2/S13
+files).
+
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. Simulators driven only
 through the T3 Device tools.
 
@@ -11,8 +17,8 @@ web panel (`Fixtures/synthetic/<area>/`); the off states and refusals were recor
 
 | Check | Agent | Result |
 | --- | --- | --- |
-| `swift test` (DeskPanelKit, macOS): decoding and rules of Docker (rows, filter, stopped, tones, readings, action paths), Home Assistant (state words, switchable domains, item `control`, legacy list, batched `ids=`, dashboard addresses and paths), MQTT (status lines, `mqttActions` offered only with `control`, slider snapping, toggle state, `widget=` path, every refusal code), pushed values (`pushView` styles, levels, gauge, list), Slack (text rule, refresh answers), clipboard history (Windows-only, recording, `widget=`), GitHub (review requests, CI and review state, links built from repo and number), GitHub stars, websites (detail, selection, auto-hide), Klipper/OctoPrint/Bambu cards (time left, layers, temperatures, error codes), camera (`config.cameras`, every `{state}` answer and pacing), photo frame (list, order, interval, name path), calendar (all-day dates, Next up, Agenda), Steam (friends order, lines, library tiles, favourites, launch rules and codes); a 403 is "Not allowed on the computer."; a lost answer is never resent | Stock 0.10.19 answers and synthetic fixtures | 494 run, 491 passed, 3 skipped (the stock tests without a link) |
-| `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 494 run, 0 failed, 3 skipped |
+| `swift test` (DeskPanelKit, macOS): decoding and rules of Docker (rows, filter, stopped, tones, readings, action paths), Home Assistant (state words, switchable domains, item `control`, legacy list, batched `ids=`, dashboard addresses and paths), MQTT (status lines, `mqttActions` offered only with `control`, slider snapping, toggle state, `widget=` path, every refusal code), pushed values (`pushView` styles, levels, gauge, list), Slack (text rule, refresh answers), clipboard history (Windows-only, recording, `widget=`), GitHub (review requests, CI and review state, links built from repo and number), GitHub stars, websites (detail, selection, auto-hide), Klipper/OctoPrint/Bambu cards (time left, layers, temperatures, error codes), camera (`config.cameras`, every `{state}` answer and pacing), photo frame (list, order, interval, name path), calendar (all-day dates, Next up, Agenda), Steam (friends order, lines, library tiles, favourites, launch rules and codes); a 403 is "Not allowed on the computer."; a lost answer is never resent | Stock 0.10.19 answers and synthetic fixtures | 494 run, 491 passed, 3 skipped (the stock tests without a link); after review and rebasing on S4: 530 run, 527 passed, 3 skipped |
+| `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 494 run, 0 failed, 3 skipped; after rebasing on S4: 530 run, 0 failed, 3 skipped |
 | `xcodebuild test -scheme NativeDeskPanel`, iPhone 17 / iOS 27.2 | none | 11 passed, among them the registry contract (S9 registers only its own 21 types) |
 | `StockIntegrationsTests` with `NDP_STOCK_S9_PAIR_LINK` (macOS → Linux over the LAN) | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated `HOME`/config, no integration set up | Passed. Paired over the Wi-Fi port, decoded every S9 route, got the agent's refusals (Docker and Home Assistant 400 with their text, MQTT 403 shown as "Not allowed on the computer: this widget may not send this action.", clipboard 403, Steam launch 400 `code: off`), camera 404 `{state: unknown}`; a value sent to the webhook API (`POST /api/push/ndp-s9-check`) reached the session: `STOCK-S9 docker.available=true mqtt=off calendar.updated=1796744945285 push=passed level=ok` |
 | Capture with `curl` | Same stock agent, local port | The answers in `Fixtures/stock-0.10.19/agent-fed/` (see its README), including `POST /api/push/build` and the `GET /api/push` that followed |
