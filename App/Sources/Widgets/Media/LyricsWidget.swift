@@ -26,7 +26,7 @@ struct LyricsWidget: View {
         let display = LyricsDisplay.make(hasTrack: !trackKey.isEmpty, answer: answeredKey == trackKey ? answer : nil,
                                          hasPosition: feed.media?.hasLength == true, showPlain: options.plain)
         VStack(alignment: .leading, spacing: 6) {
-            MediaTitle(text: options.title ?? "Lyrics", symbol: "quote.bubble")
+            MediaTitle(text: options.title ?? L("Lyrics"), symbol: "quote.bubble")
             switch display {
             case let .timed(lines):
                 TimedLyrics(lines: lines, feed: feed, offset: options.offset(for: feed.media?.app ?? ""), look: look)

@@ -33,7 +33,7 @@ struct PairingSheet: View {
                     entry
                 }
             }
-            .navigationTitle(link == nil ? "Pair a Computer" : "Confirm Computer")
+            .navigationTitle(link == nil ? L("Pair a Computer") : L("Confirm Computer"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -134,7 +134,7 @@ struct PairingSheet: View {
             error = nil
             link = parsed
         } else {
-            error = "That is not a PhoneBox pairing link. It starts with https://ersinkoc.github.io/phonebox/pair/ or phonebox://pair and lists a private or Tailscale address."
+            error = L("That is not a PhoneBox pairing link. It starts with https://ersinkoc.github.io/phonebox/pair/ or phonebox://pair and lists a private or Tailscale address.")
         }
     }
 

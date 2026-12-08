@@ -94,7 +94,7 @@ private struct AudioRowView: View {
                 Text(row.name).font(.caption.weight(.medium)).lineLimit(1)
                 Spacer(minLength: 4)
                 if mode != .balance {
-                    Text("\(row.volume)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(verbatim: "\(row.volume)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
             DeckMeter(peak: peak)
@@ -102,7 +102,7 @@ private struct AudioRowView: View {
                 balance(device)
             } else {
                 HStack(spacing: 8) {
-                    DeckSlider(value: Double(row.volume), range: 0...100, label: "\(row.name) volume",
+                    DeckSlider(value: Double(row.volume), range: 0...100, label: L("\(row.name) volume"),
                                disabled: !row.canControl) { value in
                         await model.perform(row.setVolume(Int(value)))
                     }
@@ -116,7 +116,7 @@ private struct AudioRowView: View {
                     .buttonStyle(.bordered)
                     .tint(row.muted ? .red : .accentColor)
                     .disabled(!row.canControl || model.isBusy(row.id + "/mute"))
-                    .accessibilityLabel((row.muted ? "Unmute " : "Mute ") + row.name)
+                    .accessibilityLabel(row.muted ? L("Unmute \(row.name)") : L("Mute \(row.name)"))
                     .accessibilityIdentifier("deck-mute-\(row.id)")
                 }
             }
@@ -130,11 +130,11 @@ private struct AudioRowView: View {
             let value = index < volumes.count ? volumes[index] : nil
             HStack(spacing: 6) {
                 Text(channel == .left ? "L" : "R").font(.caption.bold()).frame(width: 14)
-                DeckSlider(value: Double(value ?? 0), range: 0...100, label: channel == .left ? "Left channel" : "Right channel",
+                DeckSlider(value: Double(value ?? 0), range: 0...100, label: channel == .left ? L("Left channel") : L("Right channel"),
                            disabled: value == nil || !device.canControl) { new in
                     await model.perform(.device(id: device.id, volume: Int(new), channel: channel))
                 }
-                Text(value.map(String.init) ?? "n/a").font(.caption.monospacedDigit()).frame(width: 28)
+                Text(value.map(String.init) ?? L("n/a")).font(.caption.monospacedDigit()).frame(width: 28)
             }
         }
     }
@@ -214,9 +214,9 @@ struct EqualizerDeckWidget: View {
             if let eq = snapshot.equalizer, eq.available {
                 VStack(spacing: 6) {
                     HStack(spacing: 6) {
-                        Text(eq.enabled ? "On" : "Off").font(.caption.bold()).foregroundStyle(eq.enabled ? .green : .secondary)
+                        Text(eq.enabled ? L("On") : L("Off")).font(.caption.bold()).foregroundStyle(eq.enabled ? .green : .secondary)
                         Spacer()
-                        Button(eq.enabled ? "Turn off" : "Turn on") {
+                        Button(eq.enabled ? L("Turn off") : L("Turn on")) {
                             Task { await model.perform(eq.enabled ? .equalizerOff : .equalizerOn, key: "power") }
                         }
                         .buttonStyle(.bordered)
@@ -232,7 +232,7 @@ struct EqualizerDeckWidget: View {
                             let limit = Double(DeckRules.halfSteps(eq.limit))
                             VStack(spacing: 2) {
                                 Text(DeckRules.gainText(halfSteps: half)).font(.system(size: 9).monospacedDigit())
-                                DeckSlider(value: Double(half), range: -limit...limit, label: "\(hz) hertz",
+                                DeckSlider(value: Double(half), range: -limit...limit, label: L("\(hz) hertz"),
                                            disabled: !allowed, vertical: true) { value in
                                     await model.perform(.equalizerBand(index: index, tenthsDB: DeckRules.tenths(halfSteps: Int(value))))
                                 }
@@ -246,7 +246,7 @@ struct EqualizerDeckWidget: View {
                     }
                 }
             } else {
-                DeckMessage(text: snapshot.equalizer?.error ?? "The equalizer is available on Linux only.", symbol: "slider.vertical.3")
+                DeckMessage(text: snapshot.equalizer?.error ?? L("The equalizer is available on Linux only."), symbol: "slider.vertical.3")
             }
         }
     }
@@ -266,7 +266,7 @@ struct ExternalMixerDeckWidget: View {
         DeckCard(context: context, model: model, symbol: "slider.horizontal.3") { snapshot in
             let items = DeckRules.mixerItems(snapshot, options: DeckOptions(context.options))
             if items.isEmpty {
-                DeckMessage(text: "Configure Voicemeeter bindings in the computer's Control Deck settings.")
+                DeckMessage(text: L("Configure Voicemeeter bindings in the computer's Control Deck settings."))
             } else {
                 ScrollView {
                     VStack(spacing: 10) {
@@ -284,15 +284,15 @@ struct ExternalMixerDeckWidget: View {
             HStack {
                 Text(item.name).font(.caption.weight(.medium)).lineLimit(1)
                 Spacer()
-                Text(item.available ? (item.kind == "mixer" ? "\(Int(level)) dB" : (level > 0 ? "On" : "Off")) : (item.state ?? "Not connected"))
+                Text(item.available ? (item.kind == "mixer" ? "\(Int(level)) dB" : (level > 0 ? L("On") : L("Off"))) : (item.state ?? L("Not connected")))
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
             if item.kind == "mixer" {
-                DeckSlider(value: level, range: -60...12, label: "\(item.name) gain", disabled: !item.available) { value in
+                DeckSlider(value: level, range: -60...12, label: L("\(item.name) gain"), disabled: !item.available) { value in
                     await model.perform(.action(id: item.id, value: Int(value)))
                 }
             } else {
-                Button(level > 0 ? "Turn off" : "Turn on") {
+                Button(level > 0 ? L("Turn off") : L("Turn on")) {
                     Task { await model.perform(.action(id: item.id, value: level > 0 ? 0 : 1), key: item.id) }
                 }
                 .buttonStyle(DeckButtonStyle(selected: level > 0))
@@ -319,12 +319,12 @@ struct DuckingDeckWidget: View {
             Button {
                 Task { await model.perform(.duck(on: !snapshot.ducking, level: level), key: "duck") }
             } label: {
-                Label(snapshot.ducking ? "Ducking on" : "Ducking off",
+                Label(snapshot.ducking ? L("Ducking on") : L("Ducking off"),
                       systemImage: snapshot.ducking ? "speaker.wave.1.fill" : "speaker.wave.3")
             }
             .buttonStyle(DeckButtonStyle(selected: snapshot.ducking))
             .disabled(model.isBusy("duck"))
-            .accessibilityValue(snapshot.ducking ? "On" : "Off")
+            .accessibilityValue(snapshot.ducking ? L("On") : L("Off"))
         }
     }
 }
@@ -342,11 +342,11 @@ struct ProfilesDeckWidget: View {
     var body: some View {
         DeckCard(context: context, model: model, symbol: "person.wave.2") { snapshot in
             if snapshot.profiles.isEmpty {
-                DeckMessage(text: "Save an audio profile in the computer's Control Deck settings.")
+                DeckMessage(text: L("Save an audio profile in the computer's Control Deck settings."))
             } else {
                 DeckButtonGrid(items: snapshot.profiles, minWidth: 100, height: 44) { profile in
                     Button(profile.name) {
-                        Task { await model.perform(.profile(id: profile.id), key: profile.id, done: "\(profile.name) applied") }
+                        Task { await model.perform(.profile(id: profile.id), key: profile.id, done: L("\(profile.name) applied")) }
                     }
                     .buttonStyle(DeckButtonStyle())
                     .disabled(model.isBusy(profile.id))

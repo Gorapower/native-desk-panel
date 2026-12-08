@@ -79,7 +79,7 @@ public struct PairLink: Equatable, Identifiable, Sendable {
         guard !hosts.isEmpty else { return nil }
 
         let cleanedName = Self.cleanName(fields["pc", default: ""])
-        let computerName = cleanedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "your computer" : cleanedName
+        let computerName = cleanedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L("your computer") : cleanedName
 
         self.computerName = computerName
         self.fingerprint = fingerprintRaw.lowercased()

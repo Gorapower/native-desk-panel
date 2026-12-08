@@ -78,7 +78,7 @@ public struct FeedsOptions: Equatable, Sendable {
     }
 
     public var shownTitle: String? {
-        guard let title else { return "News" }
+        guard let title else { return L("News") }
         return title.isEmpty ? nil : title
     }
 
@@ -103,9 +103,9 @@ public struct FeedsOptions: Equatable, Sendable {
         if let error = errors(snapshot).first { return error }
         if snapshot.updated > 0, !snapshot.items.isEmpty {
             let name = !category.isEmpty && !feed.isEmpty ? "\(category) · \(feed)" : (category.isEmpty ? feed : category)
-            return "No headlines from “\(name)”"
+            return L("No headlines from “\(name)”")
         }
-        return "Add a feed in Settings › General on the computer"
+        return L("Add a feed in Settings › General on the computer")
     }
 
     /// One line under a headline: "Feed · 5 min ago".

@@ -420,9 +420,9 @@ private struct PanelWaitingView: View {
                 WakeButton(connection: connection)
                 if connection.session.unavailable.contains(.config) {
                     ContentUnavailableView("No Pages", systemImage: "rectangle.on.rectangle.slash",
-                                           description: Text("\(connection.credentials.name) does not share its pages with this device."))
+                                           description: Text(L("\(connection.credentials.name) does not share its pages with this device.")))
                 } else if phase == .connecting || phase == .online || phase == .stale {
-                    ProgressView(phase == .connecting ? "Connecting…" : "Loading pages…")
+                    ProgressView(phase == .connecting ? L("Connecting…") : L("Loading pages…"))
                         .frame(maxWidth: .infinity, minHeight: 200)
                 }
             }

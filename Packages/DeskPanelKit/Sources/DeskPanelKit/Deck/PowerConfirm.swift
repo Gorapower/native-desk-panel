@@ -66,12 +66,12 @@ public final class PowerConfirmController {
             let nonce: String
             do {
                 guard let lease = try await self.client.send(.powerArm(action: self.action)).lease, !lease.isEmpty else {
-                    self.finish(hold, "The computer did not arm this.")
+                    self.finish(hold, L("The computer did not arm this."))
                     return
                 }
                 nonce = lease
             } catch {
-                self.finish(hold, (error as? DeckError)?.message ?? "The computer did not arm this.")
+                self.finish(hold, (error as? DeckError)?.message ?? L("The computer did not arm this."))
                 return
             }
             guard self.hold == hold, self.held else { return self.finish(hold, nil) }
@@ -82,9 +82,9 @@ public final class PowerConfirmController {
             do {
                 try await self.client.send(.power(action: self.action, nonce: nonce))
                 self.succeeded = true
-                self.finish(hold, "Sent to the computer.")
+                self.finish(hold, L("Sent to the computer."))
             } catch {
-                self.finish(hold, (error as? DeckError)?.message ?? "Not confirmed.")
+                self.finish(hold, (error as? DeckError)?.message ?? L("Not confirmed."))
             }
         }
     }
@@ -99,7 +99,7 @@ public final class PowerConfirmController {
             if case .holding = phase { task?.cancel() }
             hold += 1
             phase = .idle
-            message = "Released before confirming: nothing was done."
+            message = L("Released before confirming: nothing was done.")
         case .idle, .confirming:
             break
         }

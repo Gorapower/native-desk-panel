@@ -19,7 +19,7 @@ struct HomeAssistantWidget: View {
     }
 
     private var options: HAOptions { HAOptions(context.options) }
-    private var title: String { context.options["title"]?.stringValue ?? "Home" }
+    private var title: String { context.options["title"]?.stringValue ?? L("Home") }
 
     var body: some View {
         Group {
@@ -44,7 +44,7 @@ struct HomeAssistantWidget: View {
     private var content: some View {
         if let states = HAMerge.merge(feeds.compactMap(\.value)) {
             if !states.configured {
-                DeckMessage(text: states.error ?? "Set up Home Assistant in the computer’s settings.", symbol: "house")
+                DeckMessage(text: states.error ?? L("Set up Home Assistant in the computer’s settings."), symbol: "house")
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     ScrollView {
@@ -120,8 +120,8 @@ private struct HATile: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(item.name ?? entity.name), \(entity.stateText)")
-        .accessibilityHint(switchable ? "Switches it on the computer’s Home Assistant" : "")
+        .accessibilityLabel(Text(verbatim: "\(item.name ?? entity.name), \(entity.stateText)"))
+        .accessibilityHint(switchable ? L("Switches it on the computer’s Home Assistant") : "")
         .accessibilityIdentifier("ha-tile-\(entity.id)")
     }
 }

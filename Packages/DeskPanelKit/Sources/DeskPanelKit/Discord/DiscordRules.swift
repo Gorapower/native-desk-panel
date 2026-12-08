@@ -32,8 +32,8 @@ public enum DiscordRules {
 
     /// Why a Discord widget shows no voice state, or nil when it can.
     public static func unavailable(_ status: DiscordStatus) -> String? {
-        if !status.enabled { return "Turn on Discord in the computer's settings (General › Discord)." }
-        if !status.snapshot.connected { return status.snapshot.error ?? "Connecting to Discord…" }
+        if !status.enabled { return L("Turn on Discord in the computer's settings (General › Discord).") }
+        if !status.snapshot.connected { return status.snapshot.error ?? L("Connecting to Discord…") }
         return nil
     }
 
@@ -41,7 +41,18 @@ public enum DiscordRules {
     public static func channelTitle(_ snapshot: DiscordSnapshot) -> String? {
         guard snapshot.inCall else { return nil }
         if let name = snapshot.channelName, !name.isEmpty { return name }
-        return snapshot.channelKind == "call" ? "Direct call" : "Call"
+        return snapshot.channelKind == "call" ? L("Direct call") : L("Call")
+    }
+
+    /// The kind of channel the agent names (`call`, `group call`, `voice`, `stage`), for display.
+    public static func channelKindName(_ kind: String) -> String {
+        switch kind {
+        case "call": return L("Direct call")
+        case "group call": return L("Group call")
+        case "voice": return L("Voice")
+        case "stage": return L("Stage")
+        default: return kind.capitalized
+        }
     }
 
     /// Push to talk is on but Discord has no key for it: nobody hears you.
@@ -72,7 +83,7 @@ public enum DiscordRules {
             let gid = channel.guildId ?? "-"
             if groups[gid] == nil {
                 order.append(gid)
-                groups[gid] = ServerGroup(id: gid, name: channel.guild ?? "Server", icon: channel.guildIcon, channels: [],
+                groups[gid] = ServerGroup(id: gid, name: channel.guild ?? L("Server"), icon: channel.guildIcon, channels: [],
                                           current: false, favourite: favourites.guilds.contains(gid), inVoice: 0)
             }
             groups[gid]!.channels.append(channel)
@@ -119,40 +130,40 @@ public enum DiscordRules {
     }
 
     public static func soundsMessage(_ sounds: DiscordSounds) -> String? {
-        guard !sounds.ready else { return sounds.sounds.isEmpty ? "No sounds to play." : nil }
+        guard !sounds.ready else { return sounds.sounds.isEmpty ? L("No sounds to play.") : nil }
         switch sounds.code {
-        case "off": return "Discord is off on the computer."
-        case "notConnected": return sounds.error ?? "Discord is not connected."
-        case "noCall": return "Join a voice channel to use the soundboard."
-        default: return sounds.error ?? "The soundboard is unavailable."
+        case "off": return L("Discord is off on the computer.")
+        case "notConnected": return sounds.error ?? L("Discord is not connected.")
+        case "noCall": return L("Join a voice channel to use the soundboard.")
+        default: return sounds.error ?? L("The soundboard is unavailable.")
         }
     }
 
     /// A sentence for a refused sound (`code` of the 400 answer).
     public static func soundRefusal(code: String?, error: String?) -> String {
         switch code {
-        case "off": return "Discord is off on the computer."
-        case "notConnected": return "Discord is not connected."
-        case "unknown": return "That sound is no longer available."
-        case "noCall": return "Join a voice channel first."
-        case "refused": return error ?? "Discord refused the sound."
-        default: return error ?? "The sound did not play."
+        case "off": return L("Discord is off on the computer.")
+        case "notConnected": return L("Discord is not connected.")
+        case "unknown": return L("That sound is no longer available.")
+        case "noCall": return L("Join a voice channel first.")
+        case "refused": return error ?? L("Discord refused the sound.")
+        default: return error ?? L("The sound did not play.")
         }
     }
 
     /// A sentence for a refused screen share action (`code` of the 400 answer).
     public static func shareRefusal(code: String?, error: String?) -> String {
         switch code {
-        case "control": return "Control is off for the Discord widget on the computer."
-        case "off": return "Screen share is off in the computer's Discord settings."
-        case "notAllowed": return "Discord did not allow PhoneBox to share the screen."
-        case "busy": return "Discord is busy; try again."
-        case "noCall": return "Join a voice channel first."
-        case "sharing": return "Already sharing."
-        case "gone": return "That app has closed."
-        case "notDirect": return "Discord opened its own picker on the computer."
-        case "unknown": return "That app is not in the list."
-        default: return error ?? "Screen share failed."
+        case "control": return L("Control is off for the Discord widget on the computer.")
+        case "off": return L("Screen share is off in the computer's Discord settings.")
+        case "notAllowed": return L("Discord did not allow PhoneBox to share the screen.")
+        case "busy": return L("Discord is busy; try again.")
+        case "noCall": return L("Join a voice channel first.")
+        case "sharing": return L("Already sharing.")
+        case "gone": return L("That app has closed.")
+        case "notDirect": return L("Discord opened its own picker on the computer.")
+        case "unknown": return L("That app is not in the list.")
+        default: return error ?? L("Screen share failed.")
         }
     }
 
@@ -206,7 +217,7 @@ public enum DiscordRules {
     public static func pingBadge(_ pings: [Ping]) -> String? {
         guard !pings.isEmpty else { return nil }
         let mentions = pings.filter(\.mention).count
-        return mentions > 0 ? "@\(mentions)" : "DM \(pings.count)"
+        return mentions > 0 ? "@\(mentions)" : L("DM \(pings.count)")
     }
 
     /// The quick view's messages: newest first, at most `limit`, after the ones cleared on this phone.

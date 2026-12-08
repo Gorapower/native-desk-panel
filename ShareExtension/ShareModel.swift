@@ -56,7 +56,7 @@ final class ShareModel {
             targets = hosts.map { Target(credentials: $0, check: .checking) }
             if hosts.count == 1 { selection = hosts[0].id }
         } catch {
-            loadError = "The paired computers could not be read (\(error))."
+            loadError = L("The paired computers could not be read (\(error)).")
         }
         loading = false
         await withTaskGroup(of: Void.self) { group in
@@ -75,7 +75,7 @@ final class ShareModel {
 
     private func check(_ credentials: HostCredentials) async {
         let transport = transport(for: credentials)
-        var outcome = Check.unreachable("No address answered.")
+        var outcome = Check.unreachable(L("No address answered."))
         for address in credentials.addresses {
             guard let request = AgentRequest.get(host: address, port: credentials.port, path: "/api/config",
                                                  token: credentials.token, identity: identity) else { continue }

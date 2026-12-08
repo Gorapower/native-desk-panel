@@ -27,7 +27,7 @@ struct NextUpWidget: View {
             let accent = Color(integrationHex: pick?.event.color) ?? look.accentColor
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    DeckTitle(title: DeckOptions(context.options).title ?? "Next up", symbol: "calendar")
+                    DeckTitle(title: DeckOptions(context.options).title ?? L("Next up"), symbol: "calendar")
                     Spacer()
                     if let pick { Text(pick.when).font(.caption.weight(.semibold)).foregroundStyle(accent).lineLimit(1) }
                 }
@@ -40,7 +40,7 @@ struct NextUpWidget: View {
                 } else if feed.value == nil, let error = feed.lastError {
                     DeckMessage(text: error.message, symbol: "calendar")
                 } else {
-                    DeckMessage(text: CalendarText.empty(feed.value, none: "No upcoming events."), symbol: "calendar")
+                    DeckMessage(text: CalendarText.empty(feed.value, none: L("No upcoming events.")), symbol: "calendar")
                 }
             }
             .padding(10)
@@ -70,7 +70,7 @@ struct AgendaWidget: View {
         IntegrationTicking(seconds: 30) { now in
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    DeckTitle(title: DeckOptions(context.options).title ?? "Agenda", symbol: "calendar")
+                    DeckTitle(title: DeckOptions(context.options).title ?? L("Agenda"), symbol: "calendar")
                     Spacer()
                     if feed.value?.errors.isEmpty == false {
                         Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)

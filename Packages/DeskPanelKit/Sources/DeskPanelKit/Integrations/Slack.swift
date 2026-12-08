@@ -56,7 +56,10 @@ public struct SlackSnapshot: Decodable, Equatable, Sendable {
     }
 
     /// "3 unread", "50+ unread".
-    public var countText: String { "\(count)\(capped ? "+" : "") unread" }
+    public var countText: String {
+        let number = "\(count)\(capped ? "+" : "")"
+        return L("\(number) unread")
+    }
 }
 
 public struct SlackMessage: Decodable, Equatable, Sendable {
@@ -120,8 +123,8 @@ public enum SlackRules {
 
     public static func body(_ answer: SlackAnswer?) -> Body {
         guard let answer else { return .loading }
-        guard answer.enabled else { return .message("Connect Slack in the computer’s settings (General › Slack).") }
-        guard answer.snapshot.updated != nil else { return .message(answer.snapshot.error ?? "Connecting…") }
+        guard answer.enabled else { return .message(L("Connect Slack in the computer’s settings (General › Slack).")) }
+        guard answer.snapshot.updated != nil else { return .message(answer.snapshot.error ?? L("Connecting…")) }
         return .list(answer.snapshot)
     }
 
@@ -132,5 +135,5 @@ public enum SlackRules {
         return text
     }
 
-    public static let empty = "No unread mentions or direct messages."
+    public static var empty: String { L("No unread mentions or direct messages.") }
 }

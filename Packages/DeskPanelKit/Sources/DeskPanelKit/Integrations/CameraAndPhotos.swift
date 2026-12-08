@@ -89,20 +89,20 @@ public enum CameraAnswer: Equatable, Sendable {
     public var message: String? {
         switch self {
         case .frame, .same: return nil
-        case .offline: return "Offline"
+        case .offline: return L("Offline")
         case let .state(state):
             switch state {
-            case "pick": return "Choose a camera in this widget’s settings on the computer."
-            case "starting", "screen-changed": return "Connecting to the camera…"
-            case "no-ffmpeg": return "Install ffmpeg on the computer to show cameras."
-            case "unreachable": return "The computer can’t reach the camera."
-            case "login": return "The camera refused the user name or password."
-            case "busy": return "Too many cameras at once."
-            case "unknown": return "Save this page on the computer to see the camera."
-            case "screen-off": return "Showing the screen is off on the computer (Windows only)."
-            case "screen-wifi": return "Turn on “Also to a phone over Wi-Fi” for the screen camera on the computer."
+            case "pick": return L("Choose a camera in this widget’s settings on the computer.")
+            case "starting", "screen-changed": return L("Connecting to the camera…")
+            case "no-ffmpeg": return L("Install ffmpeg on the computer to show cameras.")
+            case "unreachable": return L("The computer can’t reach the camera.")
+            case "login": return L("The camera refused the user name or password.")
+            case "busy": return L("Too many cameras at once.")
+            case "unknown": return L("Save this page on the computer to see the camera.")
+            case "screen-off": return L("Showing the screen is off on the computer (Windows only).")
+            case "screen-wifi": return L("Turn on “Also to a phone over Wi-Fi” for the screen camera on the computer.")
             case "not-allowed": return ServiceError.notAllowed.message
-            default: return "No picture from the camera."
+            default: return L("No picture from the camera.")
             }
         }
     }
@@ -141,8 +141,8 @@ public struct PhotoFrameList: Decodable, Equatable, Sendable {
     /// Why there is no picture to show.
     public var message: String? {
         guard ids.isEmpty else { return nil }
-        if scanning { return "Looking for photos…" }
-        return error ?? "Choose a photo folder in the computer’s settings (General)."
+        if scanning { return L("Looking for photos…") }
+        return error ?? L("Choose a photo folder in the computer’s settings (General).")
     }
 }
 

@@ -137,22 +137,22 @@ public final class DictationModel {
 
         public var text: String {
             switch self {
-            case .tap: return "Tap the microphone and speak"
-            case .listening: return "Listening…"
-            case .sent: return "Typed on the computer"
-            case .controlOff: return "Typing is off: turn on \u{201C}Type the text on the computer\u{201D} in this widget's settings"
-            case .tooLong: return "Too long to type at once"
-            case .unavailable: return "Speech recognition is not available on this device"
-            case .noSpeech: return "Didn't catch that"
+            case .tap: return L("Tap the microphone and speak")
+            case .listening: return L("Listening…")
+            case .sent: return L("Typed on the computer")
+            case .controlOff: return L("Typing is off: turn on \u{201C}Type the text on the computer\u{201D} in this widget's settings")
+            case .tooLong: return L("Too long to type at once")
+            case .unavailable: return L("Speech recognition is not available on this device")
+            case .noSpeech: return L("Didn't catch that")
             case let .failed(failure):
                 switch failure {
-                case .cancelled: return "Tap the microphone and speak"
-                case .noMatch: return "Didn't catch that"
-                case .network: return "Speech recognition needs a connection"
-                case .permission: return "Allow the microphone and speech recognition to dictate"
-                case .permissionBlocked: return "Allow the microphone and speech recognition in Settings"
-                case .unavailable: return "Speech recognition is not available on this device"
-                case .offlineUnsupported: return "Offline recognition is not available for this language"
+                case .cancelled: return L("Tap the microphone and speak")
+                case .noMatch: return L("Didn't catch that")
+                case .network: return L("Speech recognition needs a connection")
+                case .permission: return L("Allow the microphone and speech recognition to dictate")
+                case .permissionBlocked: return L("Allow the microphone and speech recognition in Settings")
+                case .unavailable: return L("Speech recognition is not available on this device")
+                case .offlineUnsupported: return L("Offline recognition is not available for this language")
                 }
             case let .refused(reason): return reason
             }
@@ -334,11 +334,11 @@ public final class DictationModel {
         do {
             let (status, body) = try await host.sendCommandAnswer(path, timeout: DictationRequest.timeout)
             if status == 200 { return true }
-            failure = .refused(ServiceAnswer.reason(body) ?? "The computer refused it (HTTP \(status))")
+            failure = .refused(ServiceAnswer.reason(body) ?? L("The computer refused it (HTTP \(status))"))
         } catch HostCommandError.noAddress {
-            failure = .refused("No address for this computer")
+            failure = .refused(L("No address for this computer"))
         } catch {
-            failure = .refused("No answer from the computer. The text may still have been typed.")
+            failure = .refused(L("No answer from the computer. The text may still have been typed."))
         }
         if sentUnder == revision { note = failure }
         return false

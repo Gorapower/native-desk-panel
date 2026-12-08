@@ -60,7 +60,7 @@ struct PushToTalkDeckWidget: View {
                     VStack(spacing: 4) {
                         Image(systemName: ptt.phase == .talking ? "mic.fill" : "mic.slash")
                             .font(.title2)
-                        Text(ptt.phase == .talking ? "Talking" : ptt.phase == .opening ? "Opening…" : "Hold to talk")
+                        Text(ptt.phase == .talking ? L("Talking") : ptt.phase == .opening ? L("Opening…") : L("Hold to talk"))
                             .font(.callout.weight(.semibold))
                     }
                     .foregroundStyle(ptt.phase == .idle ? Color.primary : Color.white)
@@ -76,9 +76,9 @@ struct PushToTalkDeckWidget: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel("Push to talk")
-                .accessibilityValue(ptt.phase == .talking ? "Microphone open" : "Microphone closed")
+                .accessibilityValue(ptt.phase == .talking ? L("Microphone open") : L("Microphone closed"))
                 .accessibilityIdentifier("deck-ptt")
-                Text(unavailable ?? ptt.message ?? "Release to restore the microphone")
+                Text(unavailable ?? ptt.message ?? L("Release to restore the microphone"))
                     .font(.caption2)
                     .foregroundStyle(unavailable != nil || ptt.message != nil ? Color.orange : Color.secondary)
                     .lineLimit(2)
@@ -120,7 +120,7 @@ struct PowerDeckWidget: View {
                     }
                 }
                 let message = controllers.compactMap(\.message).last
-                Text(!snapshot.allowPower ? "Enable power controls in the computer's settings." : message ?? "Hold for 2 seconds")
+                Text(!snapshot.allowPower ? L("Enable power controls in the computer's settings.") : message ?? L("Hold for 2 seconds"))
                     .font(.caption2)
                     .foregroundStyle(snapshot.allowPower ? Color.secondary : Color.orange)
                     .lineLimit(2)
@@ -138,10 +138,19 @@ private struct PowerHoldButton: View {
 
     private var title: String {
         switch controller.action {
-        case .sleep: return "Sleep"
-        case .restart: return "Restart"
-        case .shutdown: return "Shut down"
-        case .hibernate: return "Hibernate"
+        case .sleep: return L("Sleep")
+        case .restart: return L("Restart")
+        case .shutdown: return L("Shut down")
+        case .hibernate: return L("Hibernate")
+        }
+    }
+
+    private var holdLabel: String {
+        switch controller.action {
+        case .sleep: return L("Hold to sleep")
+        case .restart: return L("Hold to restart")
+        case .shutdown: return L("Hold to shut down")
+        case .hibernate: return L("Hold to hibernate")
         }
     }
 
@@ -185,7 +194,7 @@ private struct PowerHoldButton: View {
         .onChange(of: scenePhase) { _, phase in if phase != .active { controller.release() } }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Hold to \(title.lowercased())")
+        .accessibilityLabel(holdLabel)
         .accessibilityIdentifier("deck-power-\(controller.action.rawValue)")
     }
 
@@ -222,7 +231,7 @@ struct MuteAllDeckWidget: View {
                 Button {
                     Task { await mute() }
                 } label: {
-                    Label(camera ? "Mute microphones + stop OBS camera" : "Mute audio + microphones",
+                    Label(camera ? L("Mute microphones + stop OBS camera") : L("Mute audio + microphones"),
                           systemImage: camera ? "mic.slash.fill" : "speaker.slash.fill")
                 }
                 .buttonStyle(DeckButtonStyle(tint: .red, prominent: true))
@@ -244,7 +253,7 @@ struct MuteAllDeckWidget: View {
 
     private func mute() async {
         if !camera {
-            await model.perform(.panic, key: "mute", done: "Audio and microphones muted")
+            await model.perform(.panic, key: "mute", done: L("Audio and microphones muted"))
             return
         }
         // The answer says what happened to the microphones and to the camera, also when one part failed.
@@ -277,8 +286,8 @@ struct TwoButtonDeckWidget: View {
     var body: some View {
         DeckCard(context: context, model: model, symbol: kind == .desktops ? "rectangle.split.3x1" : "lock.display") { _ in
             let buttons: [(String, String, DeckCommand)] = kind == .desktops
-                ? [("Previous desktop", "arrow.left.square", .desktop(step: -1)), ("Next desktop", "arrow.right.square", .desktop(step: 1))]
-                : [("Lock", "lock.fill", .lock), ("Display off", "display", .monitorOff)]
+                ? [(L("Previous desktop"), "arrow.left.square", .desktop(step: -1)), (L("Next desktop"), "arrow.right.square", .desktop(step: 1))]
+                : [(L("Lock"), "lock.fill", .lock), (L("Display off"), "display", .monitorOff)]
             HStack(spacing: 6) {
                 ForEach(Array(buttons.enumerated()), id: \.offset) { item in
                     let (title, symbol, command) = item.element
@@ -313,7 +322,7 @@ struct BrightnessDeckWidget: View {
             let pinned = DeckOptions(context.options).device
             let monitors = snapshot.monitors.filter { pinned == nil || $0.id == pinned }
             if monitors.isEmpty {
-                DeckMessage(text: snapshot.hardwareLoading ? "Looking for displays…" : "No adjustable displays found.", symbol: "display")
+                DeckMessage(text: snapshot.hardwareLoading ? L("Looking for displays…") : L("No adjustable displays found."), symbol: "display")
             } else {
                 ScrollView {
                     VStack(spacing: 10) {
@@ -322,12 +331,12 @@ struct BrightnessDeckWidget: View {
                                 HStack {
                                     Text(monitor.name).font(.caption.weight(.medium)).lineLimit(1)
                                     Spacer()
-                                    Text(monitor.brightness.map { "\($0)%" } ?? "DDC/CI unavailable")
+                                    Text(monitor.brightness.map { "\($0)%" } ?? L("DDC/CI unavailable"))
                                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                 }
                                 HStack(spacing: 6) {
                                     Image(systemName: "sun.min").font(.caption)
-                                    DeckSlider(value: Double(monitor.brightness ?? 0), range: 0...100, label: "\(monitor.name) brightness",
+                                    DeckSlider(value: Double(monitor.brightness ?? 0), range: 0...100, label: L("\(monitor.name) brightness"),
                                                disabled: monitor.brightness == nil) { value in
                                         await model.perform(.brightness(monitor: monitor.id, value: Int(value)))
                                     }

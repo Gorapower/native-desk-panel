@@ -311,7 +311,7 @@ public struct PomodoroPlan: Equatable, Sendable {
             let word = (g(1) ?? g(4) ?? "").lowercased()
             let k: PomodoroStep.Kind = word.hasPrefix("l") ? .long : (word.hasPrefix("b") || word.hasPrefix("s")) ? .break : .focus
             steps.append(PomodoroStep(kind: k, length: TimeInterval(number) * 60))
-            if steps.count > 48 { return (nil, "more than 48 steps") }
+            if steps.count > 48 { return (nil, L("more than 48 steps")) }
         }
         return (steps.isEmpty ? nil : steps, nil)
     }
@@ -337,11 +337,11 @@ public struct PomodoroEnd: Equatable, Sendable {
 
     /// The toast's text.
     public var message: String {
-        if finished { return "Sequence finished, well done" }
+        if finished { return L("Sequence finished, well done") }
         switch next {
-        case .long: return "Time for a long break"
-        case .break: return "Time for a break"
-        case .focus: return was == .focus ? "Next focus session" : "Back to focus"
+        case .long: return L("Time for a long break")
+        case .break: return L("Time for a break")
+        case .focus: return was == .focus ? L("Next focus session") : L("Back to focus")
         }
     }
 }
@@ -392,11 +392,11 @@ public struct Pomodoro: Codable, Equatable, Sendable {
     public func label(plan: PomodoroPlan) -> String {
         let s = plan.steps[step]
         switch s.kind {
-        case .long: return "Long break"
-        case .break: return "Break"
+        case .long: return L("Long break")
+        case .break: return L("Break")
         case .focus:
             let n = plan.steps.prefix(step + 1).filter { $0.kind == .focus }.count
-            return plan.focusCount > 1 ? "Focus \(n)/\(plan.focusCount)" : "Focus"
+            return plan.focusCount > 1 ? L("Focus \(n)/\(plan.focusCount)") : L("Focus")
         }
     }
 

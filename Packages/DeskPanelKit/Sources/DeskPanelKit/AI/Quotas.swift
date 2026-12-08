@@ -48,17 +48,17 @@ public struct QuotaLimit: Equatable, Sendable {
         let window = Double(windowSec) * 1000
         let left = Double(resetsAt) - now.timeIntervalSince1970 * 1000
         let elapsed = min(1, max(0, 1 - left / window))
-        if percent >= 100 { return Pace(elapsed: elapsed, kind: .over, text: "Limit reached") }
-        if elapsed < 0.04 || percent < 1 { return Pace(elapsed: elapsed, kind: .calm, text: "Plenty left") }
+        if percent >= 100 { return Pace(elapsed: elapsed, kind: .over, text: L("Limit reached")) }
+        if elapsed < 0.04 || percent < 1 { return Pace(elapsed: elapsed, kind: .calm, text: L("Plenty left")) }
         let rate = percent / (elapsed * window)
         let msTo100 = (100 - percent) / rate
         if msTo100 < left {
-            return Pace(elapsed: elapsed, kind: .over, text: "Full in " + QuotaFormat.duration(ms: msTo100))
+            return Pace(elapsed: elapsed, kind: .over, text: L("Full in \(QuotaFormat.duration(ms: msTo100))"))
         }
         let diff = percent - elapsed * 100
-        if diff > 10 { return Pace(elapsed: elapsed, kind: .ahead, text: "Ahead of pace") }
-        if diff < -10 { return Pace(elapsed: elapsed, kind: .calm, text: "Plenty left") }
-        return Pace(elapsed: elapsed, kind: .onPace, text: "On pace")
+        if diff > 10 { return Pace(elapsed: elapsed, kind: .ahead, text: L("Ahead of pace")) }
+        if diff < -10 { return Pace(elapsed: elapsed, kind: .calm, text: L("Plenty left")) }
+        return Pace(elapsed: elapsed, kind: .onPace, text: L("On pace"))
     }
 }
 

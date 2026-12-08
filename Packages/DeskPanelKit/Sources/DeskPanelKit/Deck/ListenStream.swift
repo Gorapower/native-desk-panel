@@ -63,11 +63,11 @@ public enum ListenError: Error, Equatable, Sendable {
 
     public var message: String {
         switch self {
-        case .unsupportedFormat: return "Unsupported audio format."
-        case .invalidStream: return "The audio stream could not be read."
-        case .notAllowed: return "Listening is off. Turn it on in the computer's Control Deck settings."
-        case .busy: return "Two phones are already listening."
-        case let .status(code): return "Listening is unavailable (HTTP \(code))."
+        case .unsupportedFormat: return L("Unsupported audio format.")
+        case .invalidStream: return L("The audio stream could not be read.")
+        case .notAllowed: return L("Listening is off. Turn it on in the computer's Control Deck settings.")
+        case .busy: return L("Two phones are already listening.")
+        case let .status(code): return L("Listening is unavailable (HTTP \(code)).")
         }
     }
 

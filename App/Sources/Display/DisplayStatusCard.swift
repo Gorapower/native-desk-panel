@@ -9,14 +9,14 @@ struct DisplayStatusCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Display").font(.headline)
-            row("Screen", value: keepAwakeText, symbol: display.keepsAwake ? "sun.max" : "moon.zzz")
+            row(L("Screen"), value: keepAwakeText, symbol: display.keepsAwake ? "sun.max" : "moon.zzz")
                 .accessibilityIdentifier("display-keep-awake")
-            row("Night screen", value: nightText, symbol: "moon.stars")
+            row(L("Night screen"), value: nightText, symbol: "moon.stars")
                 .accessibilityIdentifier("display-night")
-            row("Theme", value: themeText, symbol: "paintpalette")
+            row(L("Theme"), value: themeText, symbol: "paintpalette")
             if display.settings.pin {
                 VStack(alignment: .leading, spacing: 4) {
-                    row("Pinning", value: display.guidedAccessOn ? "Guided Access is on" : "Guided Access is off",
+                    row(L("Pinning"), value: display.guidedAccessOn ? L("Guided Access is on") : L("Guided Access is off"),
                         symbol: display.guidedAccessOn ? "lock" : "lock.open")
                     if !display.guidedAccessOn {
                         Text("This computer asks to keep the panel pinned. iOS lets only a supervised device pin an app by itself; start Guided Access with a triple-click of the side or Home button (Settings › Accessibility › Guided Access).")
@@ -40,28 +40,28 @@ struct DisplayStatusCard: View {
     private var keepAwakeText: String {
         let s = display.settings
         switch s.standby {
-        case .off: return display.keepsAwake ? "Kept on" : "Follows Auto-Lock"
+        case .off: return display.keepsAwake ? L("Kept on") : L("Follows Auto-Lock")
         case .data:
-            return display.keepsAwake ? "Kept on; sleeps \(s.standbyGraceSec) s after the computer stops answering"
-                : "Computer not answering: follows Auto-Lock"
+            return display.keepsAwake ? L("Kept on; sleeps \(s.standbyGraceSec) s after the computer stops answering")
+                : L("Computer not answering: follows Auto-Lock")
         case .power:
-            return display.keepsAwake ? "Kept on; sleeps \(s.standbyGraceSec) s after charging stops"
-                : "Not charging: follows Auto-Lock"
+            return display.keepsAwake ? L("Kept on; sleeps \(s.standbyGraceSec) s after charging stops")
+                : L("Not charging: follows Auto-Lock")
         }
     }
 
     private var nightText: String {
-        if display.aodOn { return display.nightOn ? "Always on" : "Always on (woken)" }
-        if display.nightOn { return "On" }
+        if display.aodOn { return display.nightOn ? L("Always on") : L("Always on (woken)") }
+        if display.nightOn { return L("On") }
         let n = display.settings.night
-        guard n.enabled else { return "No schedule" }
+        guard n.enabled else { return L("No schedule") }
         func hm(_ m: Int) -> String { String(format: "%02d:%02d", m / 60, m % 60) }
         return "\(hm(n.start))–\(hm(n.end))"
     }
 
     private var themeText: String {
         let name = display.look.theme.name.rawValue
-        return name.prefix(1).uppercased() + name.dropFirst() + (display.look.eInk ? ", e-ink" : "")
+        return name.prefix(1).uppercased() + name.dropFirst() + (display.look.eInk ? L(", e-ink") : "")
     }
 
     private func row(_ title: String, value: String, symbol: String) -> some View {

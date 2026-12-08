@@ -28,9 +28,9 @@ struct BridgeCard: View {
             if showsControls {
                 Toggle(isOn: Binding(get: { bridge.receiveEnabled }, set: { bridge.setReceiveEnabled($0) })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Receive Copies from \(name)")
+                        Text(L("Receive Copies from \(name)"))
                         if let receipt = bridge.lastReceived {
-                            Text("Last copy: \(receipt.characters) characters, \(receipt.at.formatted(date: .omitted, time: .standard))")
+                            Text(L("Last copy: \(receipt.characters) characters, \(receipt.at.formatted(date: .omitted, time: .standard))"))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -62,7 +62,7 @@ struct BridgeCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Send Clipboard to \(name)")
+                    Text(L("Send Clipboard to \(name)"))
                     Text("Text only, up to 64 KB.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

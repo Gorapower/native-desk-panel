@@ -26,7 +26,7 @@ struct WakeButton: View {
                 Haptics.phone.tap()
                 Task { await phone.sendWake() }
             } label: {
-                Label(waking ? "Waking…" : "Wake \(connection.credentials.name)", systemImage: "power")
+                Label(waking ? L("Waking…") : L("Wake \(connection.credentials.name)"), systemImage: "power")
                     .font(compact ? .caption.weight(.semibold) : .body.weight(.semibold))
             }
             .buttonStyle(.borderedProminent)
@@ -49,12 +49,12 @@ struct WakeButton: View {
     }
 
     private func note(phone: HostPhone, now: Date) -> String? {
-        if phone.wake.failed(at: now) { return "\(connection.credentials.name) didn't wake up." }
+        if phone.wake.failed(at: now) { return L("\(connection.credentials.name) didn't wake up.") }
         guard let outcome = phone.wake.outcome else { return nil }
-        if outcome.total == 0 { return "The wake packets could not be sent on this network." }
+        if outcome.total == 0 { return L("The wake packets could not be sent on this network.") }
         if outcome.broadcastBlocked {
             // INV-3: iOS refuses broadcasts without Apple's multicast entitlement; only the direct packets went out.
-            return "Only direct packets were sent: iOS allows broadcasts with a permission this app does not have yet."
+            return L("Only direct packets were sent: iOS allows broadcasts with a permission this app does not have yet.")
         }
         return nil
     }

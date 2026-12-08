@@ -26,14 +26,14 @@ struct ListenDeckWidget: View {
                         listener.stop()
                     }
                 } label: {
-                    Label(listener.phase == .off ? "Listen" : "Stop listening",
+                    Label(listener.phase == .off ? L("Listen") : L("Stop listening"),
                           systemImage: listener.phase == .off ? "headphones" : "stop.fill")
                 }
                 .buttonStyle(DeckButtonStyle(selected: listener.phase != .off))
                 .disabled(!snapshot.allowListening && listener.phase == .off)
                 .accessibilityIdentifier("deck-listen")
-                Text(!snapshot.allowListening ? "Turn on listening in the computer's Control Deck settings."
-                     : listener.message ?? (listener.phase == .on ? "Playing the computer's sound" : listener.phase == .connecting ? "Connecting…" : "Not listening"))
+                Text(!snapshot.allowListening ? L("Turn on listening in the computer's Control Deck settings.")
+                     : listener.message ?? (listener.phase == .on ? L("Playing the computer's sound") : listener.phase == .connecting ? L("Connecting…") : L("Not listening")))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -86,7 +86,7 @@ final class PCListener {
                         try self.play(channels, rate: Double(packet.rate))
                     }
                 }
-                self.finish(run, "The computer stopped sending sound.")
+                self.finish(run, L("The computer stopped sending sound."))
             } catch is CancellationError {
                 self?.finish(run, nil)
             } catch let error as ListenError {
@@ -94,7 +94,7 @@ final class PCListener {
             } catch let error as DeckError {
                 self?.finish(run, error.message)
             } catch {
-                self?.finish(run, Task.isCancelled ? nil : "Listening stopped.")
+                self?.finish(run, Task.isCancelled ? nil : L("Listening stopped."))
             }
         }
     }

@@ -38,7 +38,7 @@ struct OverviewView: View {
                     HStack(spacing: 10) {
                         if layout.pages.count > 1 {
                             Button(action: togglePagePause) {
-                                Label(pagePaused ? "Resume Page Switching" : "Hold This Page",
+                                Label(pagePaused ? L("Resume Page Switching") : L("Hold This Page"),
                                       systemImage: pagePaused ? "play.circle" : "pause.circle")
                             }
                             .tint(pagePaused ? .orange : nil)
@@ -47,12 +47,12 @@ struct OverviewView: View {
                         NavigationLink {
                             InboxView(events: connection.events)
                         } label: {
-                            Label(connection.events.inbox.isEmpty ? "Notifications" : "Notifications (\(connection.events.inbox.entries.count))",
+                            Label(connection.events.inbox.isEmpty ? L("Notifications") : L("Notifications (\(connection.events.inbox.entries.count))"),
                                   systemImage: "tray")
                         }
                         .accessibilityIdentifier("overview-inbox")
                         Button(action: toggleAOD) {
-                            Label(aodOn ? "Always On: On" : "Always On", systemImage: aodOn ? "moon.fill" : "moon")
+                            Label(aodOn ? L("Always On: On") : L("Always On"), systemImage: aodOn ? "moon.fill" : "moon")
                         }
                         .tint(aodOn ? .indigo : nil)
                         .accessibilityIdentifier("overview-aod")
@@ -107,15 +107,15 @@ private struct PageThumbnail: View {
                         .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2)
                 }
                 HStack(spacing: 4) {
-                    Text("\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
+                    Text(verbatim: "\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
                     if !page.icon.isEmpty { Text(page.icon) }
-                    Text(page.title).lineLimit(1)
+                    Text(PanelLayout.shownTitle(page)).lineLimit(1)
                 }
                 .font(.footnote.weight(selected ? .semibold : .regular))
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Page \(index + 1), \(page.title)")
+        .accessibilityLabel(L("Page \(index + 1), \(PanelLayout.shownTitle(page))"))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("overview-tile-\(page.id)")
     }
@@ -140,7 +140,7 @@ private struct OverviewButtons: View {
                             toggleRules(resume: pausedUntil != nil)
                         } label: {
                             if let pausedUntil {
-                                Label("Rules paused until \(pausedUntil.formatted(date: .omitted, time: .shortened))",
+                                Label(L("Rules paused until \(pausedUntil.formatted(date: .omitted, time: .shortened))"),
                                       systemImage: "play.fill")
                             } else {
                                 Label("Pause Rules for 1 Hour", systemImage: "pause.fill")
@@ -190,9 +190,9 @@ private struct OverviewButtons: View {
             do {
                 answered = .some(try await connection.pauseRules(minutes: resume ? 0 : 60))
             } catch HostCommandError.refused(let status) {
-                failure = "The computer refused (\(status))."
+                failure = L("The computer refused (\(status)).")
             } catch {
-                failure = "\(connection.credentials.name) did not answer. Try again."
+                failure = L("\(connection.credentials.name) did not answer. Try again.")
             }
             sending = false
         }

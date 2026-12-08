@@ -30,7 +30,7 @@ struct VolumeWidget: View {
             // vertical only when there is room for the title, the readout and three buttons beside the bar
             let vertical = geo.size.height > geo.size.width * 1.15 && geo.size.height >= 200
             VStack(alignment: .leading, spacing: 8) {
-                MediaTitle(text: "Volume", symbol: level?.muted == true ? "speaker.slash" : "speaker.wave.2")
+                MediaTitle(text: L("Volume"), symbol: level?.muted == true ? "speaker.slash" : "speaker.wave.2")
                 if vertical {
                     HStack(spacing: 10) {
                         bar(level, vertical: true)
@@ -70,7 +70,7 @@ struct VolumeWidget: View {
     }
 
     private func value(_ level: AudioLevel?) -> some View {
-        Text(level.map { $0.muted && drag == nil ? "Muted" : "\(Int((drag ?? Double($0.volume)).rounded()))%" } ?? "n/a")
+        Text(level.map { $0.muted && drag == nil ? L("Muted") : "\(Int((drag ?? Double($0.volume)).rounded()))%" } ?? L("n/a"))
             .font(.title2.monospacedDigit().weight(.semibold))
             .foregroundStyle(level?.muted == true ? Color.red : look.text)
             .minimumScaleFactor(0.6)
@@ -119,7 +119,7 @@ struct VolumeWidget: View {
         }
         .accessibilityElement()
         .accessibilityLabel("Volume")
-        .accessibilityValue(level.map { "\($0.volume) percent" } ?? "unavailable")
+        .accessibilityValue(level.map { L("\($0.volume) percent") } ?? L("unavailable"))
         .accessibilityAdjustableAction { direction in
             Task { await feed.send(.volume(direction == .increment ? .up : .down, perApp: false), key: "step") }
         }
@@ -168,9 +168,9 @@ struct VolumeWidget: View {
     private func buttons(usable: Bool, muted: Bool, vertical: Bool) -> some View {
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
-            step(.mute, symbol: muted ? "speaker.slash.fill" : "speaker.fill", label: muted ? "Unmute" : "Mute", usable: usable)
-            step(.down, symbol: "minus", label: "Volume down", usable: usable)
-            step(.up, symbol: "plus", label: "Volume up", usable: usable)
+            step(.mute, symbol: muted ? "speaker.slash.fill" : "speaker.fill", label: muted ? L("Unmute") : L("Mute"), usable: usable)
+            step(.down, symbol: "minus", label: L("Volume down"), usable: usable)
+            step(.up, symbol: "plus", label: L("Volume up"), usable: usable)
         }
     }
 

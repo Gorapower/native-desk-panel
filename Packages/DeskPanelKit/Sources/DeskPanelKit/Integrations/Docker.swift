@@ -148,17 +148,17 @@ public enum DockerAction: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .start: return "Start"
-        case .stop: return "Stop"
-        case .restart: return "Restart"
+        case .start: return L("Start")
+        case .stop: return L("Stop")
+        case .restart: return L("Restart")
         }
     }
 
     public var done: String {
         switch self {
-        case .start: return "started"
-        case .stop: return "stopped"
-        case .restart: return "restarted"
+        case .start: return L("started")
+        case .stop: return L("stopped")
+        case .restart: return L("restarted")
         }
     }
 }
@@ -204,13 +204,13 @@ public struct DockerOptions: Sendable {
         if s.updated == 0, s.error == nil { return .loading }
         let rows = shown(s.containers)
         if !s.available || (s.error != nil && rows.isEmpty && matched(s.containers).isEmpty) {
-            return .message(s.error ?? "Docker is not running.")
+            return .message(s.error ?? L("Docker is not running."))
         }
         if rows.isEmpty {
             let matched = matched(s.containers)
-            if !matched.isEmpty { return .message("No running containers (\(matched.count) stopped).") }
-            if !filter.isEmpty { return .message("No containers match “\(filter)”.") }
-            return .message("No containers.")
+            if !matched.isEmpty { return .message(L("No running containers (\(matched.count) stopped).")) }
+            if !filter.isEmpty { return .message(L("No containers match “\(filter)”.")) }
+            return .message(L("No containers."))
         }
         return .rows(rows)
     }
@@ -224,5 +224,5 @@ public struct DockerOptions: Sendable {
         return "\(running)/\(matched.count)"
     }
 
-    public static let controlOff = "Turn on “Allow start / stop” in the widget’s settings on the computer."
+    public static var controlOff: String { L("Turn on “Allow start / stop” in the widget’s settings on the computer.") }
 }

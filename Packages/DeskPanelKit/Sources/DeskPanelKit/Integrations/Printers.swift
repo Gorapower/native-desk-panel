@@ -17,9 +17,9 @@ public enum PrinterKind: String, Sendable, CaseIterable {
 
     public var turnOn: String {
         switch self {
-        case .klipper: return "Turn on Klipper printers in the computer’s settings (General)."
-        case .octoprint: return "Turn on OctoPrint printers in the computer’s settings (General)."
-        case .bambu: return "Turn on Bambu Lab printers in the computer’s settings (General)."
+        case .klipper: return L("Turn on Klipper printers in the computer’s settings (General).")
+        case .octoprint: return L("Turn on OctoPrint printers in the computer’s settings (General).")
+        case .bambu: return L("Turn on Bambu Lab printers in the computer’s settings (General).")
         }
     }
 }
@@ -185,16 +185,16 @@ public struct PrinterCard: Equatable, Sendable {
             switch printer.state {
             case "error":
                 phase = .offline
-                label = "Offline"
+                label = L("Offline")
                 tone = .bad
                 note = Self.errorText(printer.errorKind, kind: kind)
             case "connecting":
                 phase = .connecting
-                label = "Connecting…"
+                label = L("Connecting…")
                 tone = .busy
             default:
                 phase = .off
-                label = "Off"
+                label = L("Off")
                 tone = .off
             }
             return
@@ -202,15 +202,15 @@ public struct PrinterCard: Equatable, Sendable {
         phase = Self.phase(job.status, kind: kind)
         let active = phase == .printing || phase == .paused || phase == .preparing
         switch phase {
-        case .printing: label = "Printing"; tone = .good
-        case .paused: label = "Paused"; tone = .warning
-        case .preparing: label = "Preparing"; tone = .busy
-        case .finished: label = "Finished"; tone = .good
-        case .cancelled: label = "Cancelled"; tone = .off
-        case .failed: label = kind == .bambu ? "Failed" : "Error"; tone = .bad
-        case .starting: label = "Starting"; tone = .busy
-        case .notConnected: label = "Not connected"; tone = .off
-        default: label = "Idle"; tone = .off
+        case .printing: label = L("Printing"); tone = .good
+        case .paused: label = L("Paused"); tone = .warning
+        case .preparing: label = L("Preparing"); tone = .busy
+        case .finished: label = L("Finished"); tone = .good
+        case .cancelled: label = L("Cancelled"); tone = .off
+        case .failed: label = kind == .bambu ? L("Failed") : L("Error"); tone = .bad
+        case .starting: label = L("Starting"); tone = .busy
+        case .notConnected: label = L("Not connected"); tone = .off
+        default: label = L("Idle"); tone = .off
         }
         if active, let percent = job.percent { label += " · \(percent)%" }
         if phase != .notConnected {
@@ -222,26 +222,26 @@ public struct PrinterCard: Equatable, Sendable {
             remaining = left
             if phase == .printing { doneAt = now.addingTimeInterval(left) }
         }
-        if active, let l = job.layer, let total = job.layers, total > 0 { layer = "Layer \(l)/\(total)" }
+        if active, let l = job.layer, let total = job.layers, total > 0 { layer = L("Layer \(l)/\(total)") }
         if active || [.finished, .cancelled, .failed].contains(phase) { file = job.file }
         if phase == .failed, kind == .bambu, let code = job.errorCode, code != 0 {
-            note = "Printer error " + String(code, radix: 16, uppercase: true)
+            note = L("Printer error \(String(code, radix: 16, uppercase: true))")
         } else if phase == .failed || phase == .starting, let message = job.message {
             note = message
         }
         if kind == .bambu {
-            if let n = job.nozzle { temperatures.append(Temperature(label: "Nozzle", temp: n, target: job.nozzleTarget, active: false)) }
+            if let n = job.nozzle { temperatures.append(Temperature(label: L("Nozzle"), temp: n, target: job.nozzleTarget, active: false)) }
         } else if job.tools.count > 1 {
             temperatures += job.tools.compactMap { tool in
                 tool.temp.map { Temperature(label: "T\(tool.index)", temp: $0, target: tool.target, color: tool.color,
                                             active: tool.active, material: tool.material) }
             }
         } else if let tool = job.tools.first, let temp = tool.temp {
-            temperatures.append(Temperature(label: "Nozzle", temp: temp, target: tool.target, color: tool.color,
+            temperatures.append(Temperature(label: L("Nozzle"), temp: temp, target: tool.target, color: tool.color,
                                             active: false, material: tool.material))
         }
-        if let bed = job.bed { temperatures.append(Temperature(label: "Bed", temp: bed, target: job.bedTarget, active: false)) }
-        if let chamber = job.chamber { temperatures.append(Temperature(label: "Chamber", temp: chamber, target: nil, active: false)) }
+        if let bed = job.bed { temperatures.append(Temperature(label: L("Bed"), temp: bed, target: job.bedTarget, active: false)) }
+        if let chamber = job.chamber { temperatures.append(Temperature(label: L("Chamber"), temp: chamber, target: nil, active: false)) }
     }
 
     static func phase(_ status: String?, kind: PrinterKind) -> Phase {
@@ -270,33 +270,33 @@ public struct PrinterCard: Equatable, Sendable {
 
     static func errorText(_ kind: String?, kind printer: PrinterKind) -> String {
         switch kind ?? "" {
-        case "dns", "refused", "timeout": return "The computer cannot reach the printer. Check its address and the network."
+        case "dns", "refused", "timeout": return L("The computer cannot reach the printer. Check its address and the network.")
         case "auth":
             switch printer {
-            case .bambu: return "The printer refused the access code."
-            case .octoprint: return "OctoPrint refused the API key."
-            case .klipper: return "Moonraker refused the API key."
+            case .bambu: return L("The printer refused the access code.")
+            case .octoprint: return L("OctoPrint refused the API key.")
+            case .klipper: return L("Moonraker refused the API key.")
             }
-        case "notLocal": return "The printer’s address is not on the local network."
-        case "notMoonraker": return "That address does not answer like Moonraker."
-        case "notOctoPrint": return "That address does not answer like OctoPrint."
-        case "tls": return "The printer’s certificate was not accepted."
-        case "pinChanged": return "The printer’s certificate changed. Check it in the computer’s settings."
-        case "config": return "Set the printer’s serial number and access code in the computer’s settings."
+        case "notLocal": return L("The printer’s address is not on the local network.")
+        case "notMoonraker": return L("That address does not answer like Moonraker.")
+        case "notOctoPrint": return L("That address does not answer like OctoPrint.")
+        case "tls": return L("The printer’s certificate was not accepted.")
+        case "pinChanged": return L("The printer’s certificate changed. Check it in the computer’s settings.")
+        case "config": return L("Set the printer’s serial number and access code in the computer’s settings.")
         default:
             return printer == .bambu
-                ? "The printer did not answer. Turn on LAN Only mode and Developer Mode on the printer."
-                : "The printer did not answer as expected."
+                ? L("The printer did not answer. Turn on LAN Only mode and Developer Mode on the printer.")
+                : L("The printer did not answer as expected.")
         }
     }
 
     /// "1 h 25 min", "12 min", "45 s".
     public static func duration(_ seconds: Double) -> String {
         let s = Int(seconds.rounded())
-        if s < 60 { return "\(s) s" }
+        if s < 60 { return L("\(s) s") }
         let h = s / 3600, m = (s % 3600) / 60
-        if h == 0 { return "\(m) min" }
-        return m == 0 ? "\(h) h" : "\(h) h \(m) min"
+        if h == 0 { return L("\(m) min") }
+        return m == 0 ? L("\(h) h") : L("\(h) h \(m) min")
     }
 }
 
@@ -322,7 +322,7 @@ public struct PrinterOptions: Sendable {
         guard answer.enabled else { return .message(kind.turnOn) }
         let shown = printer.map { name in answer.printers.filter { $0.name.lowercased() == name.lowercased() } } ?? answer.printers
         if shown.isEmpty {
-            return .message(printer == nil ? "Add a printer in the computer’s settings (General)." : "No printer with this name.")
+            return .message(printer == nil ? L("Add a printer in the computer’s settings (General).") : L("No printer with this name."))
         }
         return .printers(shown)
     }

@@ -16,7 +16,7 @@ struct ShortcutGridWidget: View {
         let all = ShortcutKeys.all(in: context.session.config?.config)
         let keys = ShortcutKeys.gridKeys(options: context.options, all: all)
         if keys.isEmpty {
-            DeckMessage(text: all.isEmpty ? "Waiting for the computer's shortcuts." : "The chosen shortcuts are no longer on the computer.",
+            DeckMessage(text: all.isEmpty ? L("Waiting for the computer's shortcuts.") : L("The chosen shortcuts are no longer on the computer."),
                         symbol: "square.grid.3x3")
                 .padding(8)
         } else {
@@ -58,7 +58,7 @@ struct BigButtonWidget: View {
                             cover: context.options["cover"]?.boolValue == true,
                             showLabel: context.options["showLabel"]?.boolValue != false, big: true)
         } else {
-            DeckMessage(text: "Pick a shortcut for this button on the computer.", symbol: "button.programmable")
+            DeckMessage(text: L("Pick a shortcut for this button on the computer."), symbol: "button.programmable")
                 .widgetCard()
         }
     }
@@ -141,17 +141,17 @@ struct ShortcutKeyView: View {
         .accessibilityLabel(face.spokenName)
         .accessibilityValue(accessibilityValue)
         .accessibilityAction { run(.tap(id: key.id)) }
-        .accessibilityAction(named: "Long press") { if key.hold { run(.hold(id: key.id)) } }
+        .accessibilityAction(named: L("Long press")) { if key.hold { run(.hold(id: key.id)) } }
         .accessibilityIdentifier("shortcut-\(key.id)")
         .task(id: "\(face.id)/\(face.iconRev.map(String.init) ?? "-")") { await loadIcon(face) }
     }
 
     private var accessibilityValue: String {
         var parts: [String] = []
-        if key.toggle { parts.append(isOn ? "On" : "Off") }
+        if key.toggle { parts.append(isOn ? L("On") : L("Off")) }
         switch feedback {
-        case .busy: parts.append("Running")
-        case .done: parts.append("Done")
+        case .busy: parts.append(L("Running"))
+        case .done: parts.append(L("Done"))
         case let .failed(text): parts.append(text)
         case .idle: break
         }
@@ -220,7 +220,7 @@ struct ShortcutKeyView: View {
                 feedback = .failed(error.message)
                 DeckHaptics.failure()
             } catch {
-                feedback = .failed("No answer.")
+                feedback = .failed(L("No answer."))
             }
             feedbackTask = Task {
                 try? await Task.sleep(nanoseconds: UInt64(KeyFeedback.shownFor * 1_000_000_000))

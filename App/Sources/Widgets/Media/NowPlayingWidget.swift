@@ -67,7 +67,7 @@ struct NowPlayingWidget: View {
                 if size.width > 260 { cover(media).frame(width: size.height - 20) }
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Text(media.map { $0.title.isEmpty ? "Unknown track" : $0.title } ?? "Nothing playing")
+                        Text(media.map { $0.title.isEmpty ? L("Unknown track") : $0.title } ?? L("Nothing playing"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(look.text)
                             .lineLimit(1)
@@ -79,7 +79,7 @@ struct NowPlayingWidget: View {
                             .buttonStyle(.plain)
                             .foregroundStyle(look.accentColor)
                             .disabled(switching)
-                            .accessibilityLabel("Next player, \(MediaRules.playerCounter(media))")
+                            .accessibilityLabel(L("Next player, \(MediaRules.playerCounter(media))"))
                         }
                     }
                     if let media, media.hasLength {
@@ -137,29 +137,29 @@ struct NowPlayingWidget: View {
             HStack(spacing: 6) {
                 Image(systemName: media?.isRadio == true ? "dot.radiowaves.left.and.right" : "hifispeaker")
                     .font(.caption2)
-                Text(media.map { $0.app.isEmpty ? "Media" : $0.app } ?? "Media")
+                Text(media.map { $0.app.isEmpty ? L("Media") : $0.app } ?? L("Media"))
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                 if let media, MediaRules.canSwitchPlayers(media, perApp: options.perApp) {
                     Button {
                         Task { await select(1) }
                     } label: {
-                        Text("‹ \(MediaRules.playerCounter(media)) ›").font(.caption.monospacedDigit().weight(.semibold))
+                        Text(verbatim: "‹ \(MediaRules.playerCounter(media)) ›").font(.caption.monospacedDigit().weight(.semibold))
                     }
                     .buttonStyle(.plain)
                     .disabled(switching)
-                    .accessibilityLabel("Next player, \(MediaRules.playerCounter(media))")
+                    .accessibilityLabel(L("Next player, \(MediaRules.playerCounter(media))"))
                     .accessibilityIdentifier("media-players")
                 }
             }
             .foregroundStyle(look.accentColor)
-            Text(media.map { $0.title.isEmpty ? "Unknown track" : $0.title } ?? "Nothing playing")
+            Text(media.map { $0.title.isEmpty ? L("Unknown track") : $0.title } ?? L("Nothing playing"))
                 .font(.headline)
                 .foregroundStyle(look.text)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
                 .accessibilityIdentifier("media-title")
-            Text(media.map { $0.subtitle.isEmpty ? "—" : $0.subtitle } ?? "Press play to resume")
+            Text(media.map { $0.subtitle.isEmpty ? "—" : $0.subtitle } ?? L("Press play to resume"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -206,10 +206,10 @@ struct NowPlayingWidget: View {
 
     @ViewBuilder
     private func transportButtons(_ media: MediaSnapshot?, small: Bool) -> some View {
-        transport("prev", .previous, symbol: "backward.fill", label: "Previous track", enabled: media != nil, small: small)
+        transport("prev", .previous, symbol: "backward.fill", label: L("Previous track"), enabled: media != nil, small: small)
         transport("playpause", .playPause, symbol: media?.playing == true ? "pause.fill" : "play.fill",
-                  label: media?.playing == true ? "Pause" : "Play", enabled: true, prominent: true, small: small)
-        transport("next", .next, symbol: "forward.fill", label: "Next track", enabled: media != nil, small: small)
+                  label: media?.playing == true ? L("Pause") : L("Play"), enabled: true, prominent: true, small: small)
+        transport("next", .next, symbol: "forward.fill", label: L("Next track"), enabled: media != nil, small: small)
     }
 
     private func transport(_ key: String, _ command: MediaCommand, symbol: String, label: String, enabled: Bool,
@@ -266,7 +266,7 @@ struct NowPlayingWidget: View {
                 }
                 if compact {
                     if scrub != nil {
-                        Text("Seek to \(MediaTime.text(ms: shown))")
+                        Text(L("Seek to \(MediaTime.text(ms: shown))"))
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(look.accentColor)
                     }
@@ -276,10 +276,10 @@ struct NowPlayingWidget: View {
                         .accessibilityIdentifier("media-elapsed")
                     Spacer()
                     if scrub != nil {
-                        Text("Seek to \(MediaTime.text(ms: shown))").foregroundStyle(look.accentColor)
+                        Text(L("Seek to \(MediaTime.text(ms: shown))")).foregroundStyle(look.accentColor)
                         Spacer()
                     }
-                    Text(media?.isLive == true ? (media?.playing == true ? "LIVE" : "0:00")
+                    Text(media?.isLive == true ? (media?.playing == true ? L("LIVE") : "0:00")
                          : media?.hasLength == true ? MediaTime.text(ms: duration) : "")
                 }
                 .font(.caption2.monospacedDigit())
@@ -311,7 +311,7 @@ struct NowPlayingWidget: View {
             .buttonStyle(.plain)
             .foregroundStyle(level?.muted == true ? Color.red : look.text)
             .disabled(!usable || feed.isBusy("mute"))
-            .accessibilityLabel(level?.muted == true ? "Unmute" : "Mute")
+            .accessibilityLabel(level?.muted == true ? L("Unmute") : L("Mute"))
             .accessibilityIdentifier("media-mute")
             Slider(value: Binding(get: { volumeDrag ?? Double(level?.volume ?? 0) }, set: { volumeDrag = $0 }),
                    in: 0...100, step: 1) { began in
@@ -328,10 +328,10 @@ struct NowPlayingWidget: View {
             }
             .disabled(!usable || feed.isBusy("volume"))
             .tint(look.accentColor)
-            .accessibilityLabel(options.perApp ? "App volume" : "Volume")
+            .accessibilityLabel(options.perApp ? L("App volume") : L("Volume"))
             .accessibilityIdentifier("media-volume")
             if showValue {
-                Text(level.map { String(Int((volumeDrag ?? Double($0.volume)).rounded())) } ?? "n/a")
+                Text(level.map { String(Int((volumeDrag ?? Double($0.volume)).rounded())) } ?? L("n/a"))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .frame(minWidth: 26, alignment: .trailing)

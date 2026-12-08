@@ -178,15 +178,15 @@ public enum LyricsDisplay: Equatable, Sendable {
     /// The message shown instead of lines.
     public var message: String? {
         switch self {
-        case .idle: return "Nothing is playing on the computer"
-        case .loading: return "Looking for the lyrics…"
-        case .off: return "Turn on \"Look up lyrics\" for this widget on the computer"
-        case .notFound: return "No lyrics found for this song"
-        case .instrumental: return "Instrumental"
-        case .error: return "The lyrics could not be loaded. Trying again soon."
+        case .idle: return L("Nothing is playing on the computer")
+        case .loading: return L("Looking for the lyrics…")
+        case .off: return L("Turn on \"Look up lyrics\" for this widget on the computer")
+        case .notFound: return L("No lyrics found for this song")
+        case .instrumental: return L("Instrumental")
+        case .error: return L("The lyrics could not be loaded. Trying again soon.")
         case .timed: return nil
         case let .page(_, note):
-            return note == .plain ? "These lyrics are not timed" : "The player does not report its position"
+            return note == .plain ? L("These lyrics are not timed") : L("The player does not report its position")
         }
     }
 

@@ -22,7 +22,7 @@ struct DockerWidget: View {
     var body: some View {
         IntegrationCard(title: title, symbol: "shippingbox", feed: feed, model: model) { answer in
             if let count = options.count(answer) {
-                Text(count + " running").font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                Text(L("\(count) running")).font(.caption2).foregroundStyle(.secondary).monospacedDigit()
             }
         } content: { answer in
             Group {
@@ -86,7 +86,7 @@ struct DockerWidget: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityHint(control ? "Shows Start, Stop and Restart" : "")
+            .accessibilityHint(control ? L("Shows Start, Stop and Restart") : "")
             .accessibilityIdentifier("docker-row-\(container.name)")
             if open == container.id, control {
                 HStack(spacing: 6) {

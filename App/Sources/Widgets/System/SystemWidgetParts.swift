@@ -236,7 +236,7 @@ struct AgentUpdateNoticeView: View {
         if let version = notice?.newerAgent {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("PhoneBox agent \(version) is available").font(.subheadline.weight(.semibold))
+                    Text(L("PhoneBox agent \(version) is available")).font(.subheadline.weight(.semibold))
                     Text("Update it on the computer; this app keeps working meanwhile.")
                         .font(.caption)
                         .foregroundStyle(.secondary)

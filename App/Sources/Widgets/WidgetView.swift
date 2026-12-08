@@ -53,8 +53,8 @@ struct StandInCard: View {
     private var caption: String {
         switch kind {
         case .placeholder: return "\(context.place.w)×\(context.place.h)"
-        case .iosException: return "Not available on iPhone and iPad"
-        case .unknown: return "Not supported yet"
+        case .iosException: return L("Not available on iPhone and iPad")
+        case .unknown: return L("Not supported yet")
         }
     }
 
@@ -91,7 +91,7 @@ struct StandInCard: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title), \(caption)")
+        .accessibilityLabel(Text(verbatim: "\(title), \(caption)"))
     }
 }
 

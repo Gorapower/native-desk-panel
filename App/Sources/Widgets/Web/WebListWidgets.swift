@@ -19,7 +19,7 @@ struct HackerNewsWidget: View {
                             ForEach(Array(stories.prefix(HackerNews.rows(height: geometry.size.height + 30)).enumerated()),
                                     id: \.element.id) { index, story in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text("\(index + 1)").font(.caption.weight(.bold).monospacedDigit())
+                                    Text(verbatim: "\(index + 1)").font(.caption.weight(.bold).monospacedDigit())
                                         .foregroundStyle(Color(red: 1, green: 0.4, blue: 0)).frame(minWidth: 18, alignment: .trailing)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(story.title).font(.subheadline).lineLimit(1)
@@ -30,7 +30,7 @@ struct HackerNewsWidget: View {
                             }
                         }
                     } else {
-                        WebEmpty(text: feed.isLoading ? "Loading…" : "Offline")
+                        WebEmpty(text: feed.isLoading ? L("Loading…") : L("Offline"))
                     }
                 }
             }
@@ -81,7 +81,7 @@ struct ExchangeWidget: View {
                     }
                 }
             } else {
-                WebEmpty(text: feed.isLoading ? "Loading…" : "Rates unavailable")
+                WebEmpty(text: feed.isLoading ? L("Loading…") : L("Rates unavailable"))
             }
         }
         .padding(10)
@@ -98,7 +98,7 @@ struct CryptoWidget: View {
         let options = CryptoOptions(options: context.options)
         let feed = CryptoPrice.feed(host: context.connection.id, options: options)
         VStack(alignment: .leading, spacing: 6) {
-            WebTitle(text: "Crypto", trailing: options.currency.uppercased() + " · 24 h · 7 d",
+            WebTitle(text: L("Crypto"), trailing: L("\(options.currency.uppercased()) · 24 h · 7 d"),
                      trailingSymbol: feed.failed && feed.value != nil ? "exclamationmark.triangle.fill" : nil)
             if let coins = feed.value, !coins.isEmpty {
                 VStack(spacing: 0) {
@@ -109,7 +109,7 @@ struct CryptoWidget: View {
                     }
                 }
             } else {
-                WebEmpty(text: feed.isLoading ? "Loading…" : "Prices unavailable")
+                WebEmpty(text: feed.isLoading ? L("Loading…") : L("Prices unavailable"))
             }
         }
         .padding(10)
@@ -126,9 +126,9 @@ struct WebImageWidget: View {
         let options = WebImageOptions(options: context.options)
         Group {
             if options.url == nil {
-                WebEmpty(text: "Set an image address (https://…) in the widget's settings").padding(10)
+                WebEmpty(text: L("Set an image address (https://…) in the widget's settings")).padding(10)
             } else if !options.isHTTPS {
-                WebEmpty(text: "Only https:// pictures load on iPhone and iPad").padding(10)
+                WebEmpty(text: L("Only https:// pictures load on iPhone and iPad")).padding(10)
             } else {
                 loaded(options)
             }
@@ -145,7 +145,7 @@ struct WebImageWidget: View {
                 }
                 .clipped()
             } else {
-                WebEmpty(text: feed.isLoading ? "Loading…" : "The picture did not load")
+                WebEmpty(text: feed.isLoading ? L("Loading…") : L("The picture did not load"))
             }
             if let caption = options.caption {
                 Text(caption).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1)

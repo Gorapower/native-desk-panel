@@ -23,9 +23,9 @@ struct MediaDeckWidget: View {
                 if mode == .remote, options.bool("showSources") == true, options.player == nil, snapshot.media.count > 1 {
                     sources(snapshot.media, current: player)
                 }
-                Text(player?.title.isEmpty == false ? player!.title : (player == nil ? "No player selected" : "Nothing playing"))
+                Text(player?.title.isEmpty == false ? player!.title : (player == nil ? L("No player selected") : L("Nothing playing")))
                     .font(.callout.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
-                Text(player?.name ?? (snapshot.mediaError ?? "Start a media player on the computer."))
+                Text(player?.name ?? (snapshot.mediaError ?? L("Start a media player on the computer.")))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 0)
                 switch mode {
@@ -55,9 +55,9 @@ struct MediaDeckWidget: View {
 
     private func transport(_ player: DeckMedia?) -> some View {
         HStack(spacing: 6) {
-            transportButton("prev", symbol: "backward.fill", label: "Previous track", player: player)
-            transportButton("playpause", symbol: player?.playing == true ? "pause.fill" : "play.fill", label: "Play or pause", player: player)
-            transportButton("next", symbol: "forward.fill", label: "Next track", player: player)
+            transportButton("prev", symbol: "backward.fill", label: L("Previous track"), player: player)
+            transportButton("playpause", symbol: player?.playing == true ? "pause.fill" : "play.fill", label: L("Play or pause"), player: player)
+            transportButton("next", symbol: "forward.fill", label: L("Next track"), player: player)
         }
     }
 
@@ -77,7 +77,7 @@ struct MediaDeckWidget: View {
 
     @ViewBuilder private func seek(_ player: DeckMedia?) -> some View {
         let duration = Double(max(1, player?.duration ?? 1))
-        DeckSlider(value: Double(player?.position ?? 0), range: 0...duration, step: 1000, label: "Playback position",
+        DeckSlider(value: Double(player?.position ?? 0), range: 0...duration, step: 1000, label: L("Playback position"),
                    disabled: player?.canSeek != true) { value in
             guard let player else { return }
             await model.perform(.media(player: player.id, op: "seek", value: Int64(value)))
@@ -101,14 +101,14 @@ struct MediaDeckWidget: View {
             }
             .buttonStyle(DeckButtonStyle(selected: player?.shuffle == true))
             .disabled(player?.canShuffle != true || model.isBusy("shuffle"))
-            .accessibilityValue(player?.shuffle == true ? "On" : "Off")
+            .accessibilityValue(player?.shuffle == true ? L("On") : L("Off"))
             Button {
                 guard let player else { return }
                 Task {
                     await model.perform(.media(player: player.id, op: "repeat", value: DeckRules.nextRepeat(player.repeatMode)), key: "repeat")
                 }
             } label: {
-                Label("Repeat: \(player?.repeatMode ?? "None")",
+                Label(L("Repeat: \(Self.repeatName(player?.repeatMode ?? "None"))"),
                       systemImage: player?.repeatMode == "Track" ? "repeat.1" : "repeat")
             }
             .buttonStyle(DeckButtonStyle(selected: (player?.repeatMode ?? "None") != "None"))
@@ -120,6 +120,16 @@ struct MediaDeckWidget: View {
     static func time(_ ms: Int64) -> String {
         let total = Int(max(0, ms) / 1000)
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    /// The agent's repeat mode ("None", "Track", "List") in the app's language.
+    static func repeatName(_ mode: String) -> String {
+        switch mode {
+        case "None": return L("None")
+        case "Track": return L("Track")
+        case "List": return L("List")
+        default: return mode
+        }
     }
 }
 
@@ -142,7 +152,7 @@ struct SleepTimerDeckWidget: View {
             let left = DeckRules.sleepMinutesLeft(snapshot, player: player?.id, now: Int64(Date().timeIntervalSince1970 * 1000))
             VStack(spacing: 6) {
                 HStack(spacing: 6) {
-                    Button("Sleep in \(minutes) min") {
+                    Button(L("Sleep in \(minutes) min")) {
                         Task { await model.perform(.sleep(player: player?.id ?? "", minutes: minutes), key: "sleep") }
                     }
                     .buttonStyle(DeckButtonStyle(selected: left != nil))
@@ -153,7 +163,7 @@ struct SleepTimerDeckWidget: View {
                     .disabled(left == nil)
                 }
                 .disabled(model.isBusy("sleep"))
-                Text(left.map { "Pausing \(player?.name ?? "the player") in \($0) min" } ?? "No sleep timer")
+                Text(left.map { L("Pausing \(player?.name ?? L("the player")) in \($0) min") } ?? L("No sleep timer"))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
         }

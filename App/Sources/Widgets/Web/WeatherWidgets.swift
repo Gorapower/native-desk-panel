@@ -6,7 +6,7 @@ import SwiftUI
 
 /// The forecast's state as these widgets say it.
 @MainActor private func weatherMissing(_ feed: WebFeed<WeatherReport>) -> String {
-    feed.isLoading ? "Loading…" : "Weather unavailable"
+    feed.isLoading ? L("Loading…") : L("Weather unavailable")
 }
 
 /// Weather (`weather`): now, the day's range and how it feels; humidity when the widget asks for it.
@@ -59,7 +59,7 @@ struct ForecastWidget: View {
         let place = context.weatherPlace
         let daily = context.options["mode"]?.stringValue == "daily"
         VStack(alignment: .leading, spacing: 6) {
-            WebTitle(text: daily ? "7-day forecast" : "Next hours", trailing: feed.value == nil ? nil : place.city)
+            WebTitle(text: daily ? L("7-day forecast") : L("Next hours"), trailing: feed.value == nil ? nil : place.city)
             GeometryReader { geometry in
                 let size = geometry.size
                 if let report = feed.value {
@@ -106,8 +106,8 @@ struct ForecastWidget: View {
 
     private func temperatures(_ cell: ForecastCell) -> some View {
         HStack(spacing: 2) {
-            Text("\(cell.high)°").font(.callout.weight(.semibold).monospacedDigit())
-            if let low = cell.low { Text("\(low)°").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+            Text(verbatim: "\(cell.high)°").font(.callout.weight(.semibold).monospacedDigit())
+            if let low = cell.low { Text(verbatim: "\(low)°").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
@@ -130,23 +130,23 @@ struct SunWidget: View {
             let now = timeline.date
             let sun = feed.value.flatMap { SunDay(forecast: $0.forecast) }
             VStack(spacing: 4) {
-                WebTitle(text: "Sun & moon", trailing: sun?.summary)
+                WebTitle(text: L("Sun & moon"), trailing: sun?.summary)
                 SunArc(fraction: sun?.fraction(at: now), night: sun?.isNight(at: now) ?? false)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 HStack {
-                    Text(sun.map { "↑ " + $0.rise.formatted(date: .omitted, time: .shortened) } ?? "")
+                    Text(sun.map { "↑ " + $0.rise.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.locale)) } ?? "")
                     Spacer()
-                    Text(sun?.status(at: now) ?? (feed.isLoading ? "Loading…" : "Weather unavailable"))
+                    Text(sun?.status(at: now) ?? (feed.isLoading ? L("Loading…") : L("Weather unavailable")))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text(sun.map { $0.set.formatted(date: .omitted, time: .shortened) + " ↓" } ?? "")
+                    Text(sun.map { $0.set.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.locale)) + " ↓" } ?? "")
                 }
                 .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
                 if sun != nil {
                     let moon = MoonPhase(at: now)
                     HStack(spacing: 6) {
                         MoonDisc(phase: moon).frame(width: 14, height: 14)
-                        Text("\(moon.name) · \(moon.percentLit)%").font(.caption2).foregroundStyle(.secondary)
+                        Text(verbatim: "\(moon.name) · \(moon.percentLit)%").font(.caption2).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -226,9 +226,9 @@ struct MoonWidget: View {
             HStack(spacing: 12) {
                 MoonDisc(phase: moon).aspectRatio(1, contentMode: .fit)
                 VStack(alignment: .leading, spacing: 4) {
-                    WebTitle(text: "Moon")
+                    WebTitle(text: L("Moon"))
                     Text(moon.name).font(.headline).lineLimit(1)
-                    Text("\(moon.percentLit)% lit").font(.subheadline).foregroundStyle(.secondary)
+                    Text(L("\(moon.percentLit)% lit")).font(.subheadline).foregroundStyle(.secondary)
                     Text(moon.next).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
                 .minimumScaleFactor(0.7)
@@ -251,12 +251,12 @@ struct AirQualityWidget: View {
         let air = feed.value
         let color = air?.band.map { WebColors.hex($0.color) } ?? .secondary
         VStack(alignment: .leading, spacing: 6) {
-            WebTitle(text: "Air quality", trailing: place.city)
+            WebTitle(text: L("Air quality"), trailing: place.city)
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(air?.index.map(String.init) ?? "—")
                     .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(color)
-                Text(air?.band.map { "\($0.name) · European AQI" } ?? (feed.isLoading ? "Loading…" : "Unavailable"))
+                Text(air?.band.map { L("\($0.name) · European AQI") } ?? (feed.isLoading ? L("Loading…") : L("Unavailable")))
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
             }
             .minimumScaleFactor(0.6)

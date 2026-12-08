@@ -82,7 +82,7 @@ struct PageBar: View {
                 Image(systemName: vertical ? "chevron.up" : "chevron.left").frame(width: 28, height: 28)
             }
             .accessibilityLabel("Previous Page")
-            Text("\(current + 1) / \(pages.count)")
+            Text(verbatim: "\(current + 1) / \(pages.count)")
                 .font(.footnote.monospacedDigit())
                 .fixedSize()
             Button { select((current + 1) % pages.count) } label: {
@@ -98,7 +98,7 @@ struct PageBar: View {
         let page = pages[index]
         let selected = index == current
         return Button { select(index) } label: {
-            let title = Text(page.title.isEmpty ? "\(index + 1)" : page.title).lineLimit(1)
+            let title = Text(page.title.isEmpty ? "\(index + 1)" : PanelLayout.shownTitle(page)).lineLimit(1)
             Group {
                 if vertical {
                     // Down an edge: the icon above a short name, like the upstream side bar.
@@ -128,7 +128,7 @@ struct PageBar: View {
 
     private func pageLabel(_ index: Int) -> String {
         let page = pages[index]
-        return "Page \(index + 1), \(page.title)"
+        return L("Page \(index + 1), \(PanelLayout.shownTitle(page))")
     }
 }
 
@@ -139,9 +139,9 @@ struct PageTitleFlash: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
+            Text(verbatim: "\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
             if !page.icon.isEmpty { Text(page.icon) }
-            Text(page.title)
+            Text(PanelLayout.shownTitle(page))
         }
         .font(.subheadline.weight(.semibold))
         .padding(.horizontal, 14)

@@ -22,13 +22,14 @@ public struct MoonPhase: Equatable, Sendable {
         illumination = (1 - cos(2 * .pi * age / syn)) / 2
     }
 
-    public static let names = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon",
-                               "Waning gibbous", "Last quarter", "Waning crescent"]
+    public static let names: [LocalizedText] = [LT("New moon"), LT("Waxing crescent"), LT("First quarter"),
+                                                LT("Waxing gibbous"), LT("Full moon"), LT("Waning gibbous"),
+                                                LT("Last quarter"), LT("Waning crescent")]
 
     public var name: String {
         let syn = Self.synodicMonth
         let index = Int(((age + syn / 16).truncatingRemainder(dividingBy: syn) / (syn / 8)).rounded(.down))
-        return Self.names[min(max(index, 0), 7)]
+        return L(Self.names[min(max(index, 0), 7)])
     }
 
     public var percentLit: Int { Int((illumination * 100).rounded()) }
@@ -37,11 +38,12 @@ public struct MoonPhase: Equatable, Sendable {
     /// "Full moon in 5 days", "New moon tomorrow", "Full moon tonight": the next of the two.
     public var next: String {
         let syn = Self.synodicMonth
-        let (target, which) = waxing ? (syn / 2, "Full moon") : (syn, "New moon")
+        let target = waxing ? syn / 2 : syn
         let days = ((target - age).truncatingRemainder(dividingBy: syn) + syn).truncatingRemainder(dividingBy: syn)
-        if days < 0.5 { return "\(which) tonight" }
-        if days < 1.5 { return "\(which) tomorrow" }
-        return "\(which) in \(Int(days.rounded())) days"
+        if days < 0.5 { return waxing ? L("Full moon tonight") : L("New moon tonight") }
+        if days < 1.5 { return waxing ? L("Full moon tomorrow") : L("New moon tomorrow") }
+        let count = Int(days.rounded())
+        return waxing ? L("Full moon in \(count) days") : L("New moon in \(count) days")
     }
 
     /// The outline of the lit part in a unit box (0…1, y down, centre 0.5, radius `radius`): the limb on the lit side
@@ -93,14 +95,15 @@ public struct SunDay: Equatable, Sendable {
 
     /// "rises in 2 h 5 min", "after sunset", "3 h 12 min of light left".
     public func status(at now: Date) -> String {
-        if now < rise { return "rises in " + SkyFormat.duration(rise.timeIntervalSince(now)) }
-        if now > set { return "after sunset" }
-        return SkyFormat.duration(set.timeIntervalSince(now)) + " of light left"
+        if now < rise { return L("rises in \(SkyFormat.duration(rise.timeIntervalSince(now)))") }
+        if now > set { return L("after sunset") }
+        return L("\(SkyFormat.duration(set.timeIntervalSince(now))) of light left")
     }
 
     /// "Day 6 h 12 min · UV 1".
     public var summary: String {
-        "Day " + SkyFormat.duration(daylight) + (uvIndex.map { " · UV \(Int($0.rounded()))" } ?? "")
+        let day = SkyFormat.duration(daylight)
+        return uvIndex.map { L("Day \(day) · UV \(Int($0.rounded()))") } ?? L("Day \(day)")
     }
 }
 
@@ -108,21 +111,21 @@ public enum SkyFormat {
     /// "12 min", "2 h 5 min", "3 d 4 h".
     public static func duration(_ seconds: TimeInterval) -> String {
         let minutes = max(0, Int((seconds / 60).rounded()))
-        if minutes < 60 { return "\(minutes) min" }
+        if minutes < 60 { return L("\(minutes) min") }
         let hours = minutes / 60
-        if hours < 24 { return "\(hours) h \(minutes % 60) min" }
-        return "\(hours / 24) d \(hours % 24) h"
+        if hours < 24 { return L("\(hours) h \(minutes % 60) min") }
+        return L("\(hours / 24) d \(hours % 24) h")
     }
 
     /// "just now", "5 min ago", "3 h ago", "2 d ago".
     public static func ago(_ date: Date, now: Date = Date()) -> String {
         let seconds = now.timeIntervalSince(date)
-        if seconds < 60 { return "just now" }
+        if seconds < 60 { return L("just now") }
         let minutes = Int(seconds / 60)
-        if minutes < 60 { return "\(minutes) min ago" }
+        if minutes < 60 { return L("\(minutes) min ago") }
         let hours = minutes / 60
-        if hours < 24 { return "\(hours) h ago" }
-        return "\(hours / 24) d ago"
+        if hours < 24 { return L("\(hours) h ago") }
+        return L("\(hours / 24) d ago")
     }
 }
 
@@ -143,15 +146,17 @@ public struct AirQuality: Decodable, Equatable, Sendable {
     public var current: Current
 
     public struct Band: Equatable, Sendable {
-        public var name: String
+        public var label: LocalizedText
+        /// The band's name in the app's language.
+        public var name: String { L(label) }
         /// `#rrggbb`.
         public var color: String
     }
 
     static let bands: [(limit: Double, band: Band)] = [
-        (20, Band(name: "Good", color: "#22c55e")), (40, Band(name: "Fair", color: "#84cc16")),
-        (60, Band(name: "Moderate", color: "#eab308")), (80, Band(name: "Poor", color: "#f97316")),
-        (100, Band(name: "Very poor", color: "#ef4444")), (.infinity, Band(name: "Extremely poor", color: "#a855f7")),
+        (20, Band(label: LT("Good"), color: "#22c55e")), (40, Band(label: LT("Fair"), color: "#84cc16")),
+        (60, Band(label: LT("Moderate"), color: "#eab308")), (80, Band(label: LT("Poor"), color: "#f97316")),
+        (100, Band(label: LT("Very poor"), color: "#ef4444")), (.infinity, Band(label: LT("Extremely poor"), color: "#a855f7")),
     ]
 
     /// The index's band, or nil when there is no index.

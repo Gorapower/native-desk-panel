@@ -16,7 +16,7 @@ struct GitHubStarsWidget: View {
     private var changes: Bool { DeckOptions(context.options).bool("changes") ?? true }
 
     var body: some View {
-        IntegrationCard(title: DeckOptions(context.options).title ?? "GitHub stars", symbol: "star", feed: feed) { answer in
+        IntegrationCard(title: DeckOptions(context.options).title ?? L("GitHub stars"), symbol: "star", feed: feed) { answer in
             if let updated = answer.repos.compactMap(\.updated).max() {
                 Text(CalendarText.time(Date(timeIntervalSince1970: Double(updated) / 1000)))
                     .font(.caption2).foregroundStyle(.secondary)
@@ -58,8 +58,8 @@ struct GitHubStarsWidget: View {
                 Text("Loading…").font(.caption2).foregroundStyle(.secondary)
             } else if changes, let found = row.found {
                 HStack(spacing: 6) {
-                    if let today = found.today { chip(GitHubStars.change(today) + " today", today) }
-                    if let week = found.week, let days = found.weekDays { chip(GitHubStars.change(week) + " in \(days) days", week) }
+                    if let today = found.today { chip(L("\(GitHubStars.change(today)) today"), today) }
+                    if let week = found.week, let days = found.weekDays { chip(L("\(GitHubStars.change(week)) in \(days) days"), week) }
                 }
             }
         }
@@ -94,10 +94,10 @@ struct WebsitesWidget: View {
             if options.hidden(feed.value), feed.lastError == nil {
                 Color.clear.watching([feed]).accessibilityHidden(true)
             } else {
-                IntegrationCard(title: DeckOptions(context.options).title ?? "Websites", symbol: "globe", feed: feed) { answer in
+                IntegrationCard(title: DeckOptions(context.options).title ?? L("Websites"), symbol: "globe", feed: feed) { answer in
                     let down = options.shown(answer.sites).filter { $0.state == "down" }.count
                     if down > 0 {
-                        Text("\(down) down").font(.caption2.weight(.semibold)).foregroundStyle(.red)
+                        Text(L("\(down) down")).font(.caption2.weight(.semibold)).foregroundStyle(.red)
                     } else if let checked = answer.sites.compactMap(\.checked).max() {
                         Text(CalendarText.time(Date(timeIntervalSince1970: Double(checked) / 1000)))
                             .font(.caption2).foregroundStyle(.secondary)
@@ -105,9 +105,9 @@ struct WebsitesWidget: View {
                 } content: { answer in
                     let shown = options.shown(answer.sites)
                     if !answer.enabled {
-                        DeckMessage(text: "Turn on Website status in the computer’s settings (General).", symbol: "globe")
+                        DeckMessage(text: L("Turn on Website status in the computer’s settings (General)."), symbol: "globe")
                     } else if shown.isEmpty {
-                        DeckMessage(text: "No sites. Add them in the computer’s settings (General › Website status).", symbol: "globe")
+                        DeckMessage(text: L("No sites. Add them in the computer’s settings (General › Website status)."), symbol: "globe")
                     } else {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 6) {

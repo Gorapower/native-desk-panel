@@ -23,7 +23,7 @@ struct NightScreenView: View {
                             .minimumScaleFactor(0.4)
                             .lineLimit(1)
                             .accessibilityIdentifier("night-clock")
-                        Text(context.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        Text(context.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Localization.locale)))
                             .font(.system(size: max(14, short * 0.055), weight: .regular, design: .rounded))
                         if display.torchAvailable {
                             Button {

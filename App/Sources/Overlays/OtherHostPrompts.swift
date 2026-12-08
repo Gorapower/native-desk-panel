@@ -22,7 +22,7 @@ struct OtherHostPromptsBanner: View {
                         Button {
                             picker.select(connection.id)
                         } label: {
-                            Label("\(connection.credentials.name) is asking for permission (\(count))",
+                            Label(L("\(connection.credentials.name) is asking for permission (\(count))"),
                                   systemImage: "hand.raised.fill")
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity, alignment: .leading)

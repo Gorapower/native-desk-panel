@@ -22,12 +22,12 @@ public enum PrayerTimes {
 
         public var name: String {
             switch self {
-            case .fajr: return "Fajr"
-            case .sunrise: return "Sunrise"
-            case .dhuhr: return "Dhuhr"
-            case .asr: return "Asr"
-            case .maghrib: return "Maghrib"
-            case .isha: return "Isha"
+            case .fajr: return L("Fajr")
+            case .sunrise: return L("Sunrise")
+            case .dhuhr: return L("Dhuhr")
+            case .asr: return L("Asr")
+            case .maghrib: return L("Maghrib")
+            case .isha: return L("Isha")
             }
         }
 

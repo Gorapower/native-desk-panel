@@ -23,7 +23,7 @@ struct AppConsoleWidget: View {
     var body: some View {
         let model = AppConsoleModel(answer: answer, refused404: refused404, unreachable: unreachable, options: context.options)
         VStack(alignment: .leading, spacing: 8) {
-            SystemWidgetHeader(title: model.profile?.label.uppercased() ?? "APP CONSOLE", tint: .orange)
+            SystemWidgetHeader(title: model.profile?.label.uppercased() ?? L("APP CONSOLE"), tint: .orange)
             if let profile = model.profile, !profile.keys.isEmpty {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 6)], spacing: 6) {
                     ForEach(Array(profile.keys.enumerated()), id: \.offset) { index, label in
@@ -145,7 +145,7 @@ struct AppConsoleWidget: View {
                 try await context.connection.sendConsole(path)
             } catch {
                 pendingClicks = 0
-                banner.show((error as? SystemActionError)?.message ?? "Not sent", isError: true)
+                banner.show((error as? SystemActionError)?.message ?? L("Not sent"), isError: true)
             }
             sendingDial = false
             if answer?.profile?.id == profile.id { flush(profile) } else { pendingClicks = 0 }
@@ -157,7 +157,7 @@ struct AppConsoleWidget: View {
             do {
                 try await context.connection.sendConsole(path)
             } catch {
-                banner.show((error as? SystemActionError)?.message ?? "Not sent", isError: true)
+                banner.show((error as? SystemActionError)?.message ?? L("Not sent"), isError: true)
             }
         }
     }

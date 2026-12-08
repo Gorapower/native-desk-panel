@@ -16,7 +16,7 @@ struct CounterWidget: View {
             let value = (context.localValue(DailyCounter.self, storeKey) ?? DailyCounter(day: today)).current(today: today, daily: daily)
             VStack(spacing: 6) {
                 HStack {
-                    TimeCardTitle(text: context.optionText("label") ?? "Counter")
+                    TimeCardTitle(text: context.optionText("label") ?? L("Counter"))
                     Button("Reset") { change(to: 0, today: today, daily: daily) }
                         .font(.caption2.weight(.semibold)).buttonStyle(.plain).foregroundStyle(color)
                         .accessibilityIdentifier("counter-reset")
@@ -28,10 +28,10 @@ struct CounterWidget: View {
                     .frame(maxHeight: .infinity)
                     .accessibilityIdentifier("counter-value")
                 HStack(spacing: 14) {
-                    TimeRoundButton(symbol: "minus", label: "Minus \(DailyCounter.format(step))", tint: color) {
+                    TimeRoundButton(symbol: "minus", label: L("Minus \(DailyCounter.format(step))"), tint: color) {
                         add(-step, daily: daily)
                     }
-                    TimeRoundButton(symbol: "plus", label: "Plus \(DailyCounter.format(step))", prominent: true, tint: color) {
+                    TimeRoundButton(symbol: "plus", label: L("Plus \(DailyCounter.format(step))"), prominent: true, tint: color) {
                         add(step, daily: daily)
                     }
                 }
@@ -70,8 +70,8 @@ struct BreatheWidget: View {
                     .scaleEffect(scale(position))
                     .animation(.easeInOut(duration: position?.seconds ?? 1), value: position?.index)
                 VStack(spacing: 2) {
-                    Text(position?.phase.rawValue ?? "Tap to start").font(.headline)
-                    if let position { Text("\(position.left)").font(.title2.monospacedDigit()) }
+                    Text(position.map { phaseName($0.phase) } ?? L("Tap to start")).font(.headline)
+                    if let position { Text(verbatim: "\(position.left)").font(.title2.monospacedDigit()) }
                 }
                 .foregroundStyle(.white)
                 .shadow(radius: 2)
@@ -87,6 +87,14 @@ struct BreatheWidget: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("personal-breathe")
+    }
+
+    private func phaseName(_ phase: BreathePattern.Phase) -> String {
+        switch phase {
+        case .inhale: L("Inhale")
+        case .hold: L("Hold")
+        case .exhale: L("Exhale")
+        }
     }
 
     private func scale(_ p: (index: Int, phase: BreathePattern.Phase, seconds: Double, left: Int)?) -> CGFloat {
@@ -192,7 +200,7 @@ struct PetWidget: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("Pet, \(shown.mood.rawValue)")
+        .accessibilityLabel(L("Pet, \(Self.moodName(shown.mood))"))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("personal-pet")
     }
@@ -345,5 +353,23 @@ private struct PetDrawing {
         }
         p.closeSubpath()
         return p
+    }
+}
+
+extension PetWidget {
+    /// The pet's mood for VoiceOver.
+    static func moodName(_ mood: PetMood) -> String {
+        switch mood {
+        case .idle: return L("idle")
+        case .happy: return L("happy")
+        case .surprised: return L("surprised")
+        case .sad: return L("sad")
+        case .angry: return L("angry")
+        case .love: return L("in love")
+        case .sleepy: return L("sleepy")
+        case .focused: return L("focused")
+        case .hot: return L("hot")
+        case .headphones: return L("listening")
+        }
     }
 }

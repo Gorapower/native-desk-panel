@@ -30,9 +30,9 @@ public struct SpectrumAnswer: Decodable, Equatable, Sendable {
 
     /// The hint shown while no bands arrive.
     public var waitingNote: String {
-        if !shown { return "Save this page on the computer to start the analyzer" }
-        if !active { return "This computer cannot read its audio levels" }
-        return "Waiting for sound…"
+        if !shown { return L("Save this page on the computer to start the analyzer") }
+        if !active { return L("This computer cannot read its audio levels") }
+        return L("Waiting for sound…")
     }
 }
 

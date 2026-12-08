@@ -47,17 +47,17 @@ public struct MQTTStatus: Decodable, Equatable, Sendable {
     /// The connection line under the title.
     public var text: String {
         switch state {
-        case "connected": return "Connected"
-        case "connecting": return "Connecting…"
+        case "connected": return L("Connected")
+        case "connecting": return L("Connecting…")
         case "error":
             switch errorKind ?? "" {
-            case "dns", "refused", "timeout": return "The broker could not be reached. Check the address, the port and the network."
-            case "tls": return "The broker’s certificate was not accepted. Check the CA file and the address."
-            case "auth": return "The broker refused the user name or password."
-            case "config": return "Check the broker address and the CA file in the computer’s settings."
-            default: return "The connection failed. Check the transport, the WebSocket path and the CA file."
+            case "dns", "refused", "timeout": return L("The broker could not be reached. Check the address, the port and the network.")
+            case "tls": return L("The broker’s certificate was not accepted. Check the CA file and the address.")
+            case "auth": return L("The broker refused the user name or password.")
+            case "config": return L("Check the broker address and the CA file in the computer’s settings.")
+            default: return L("The connection failed. Check the transport, the WebSocket path and the CA file.")
             }
-        default: return "Turn on MQTT in the computer’s settings (General › MQTT)."
+        default: return L("Turn on MQTT in the computer’s settings (General › MQTT).")
         }
     }
 }
@@ -187,15 +187,15 @@ public struct MQTTOptions: Sendable {
     /// The sentence for a refusal: by the agent's `code`, else its text.
     public static func describe(_ error: ServiceError) -> String {
         switch error {
-        case .notAllowed: return "Not allowed on the computer: this widget may not send this action."
+        case .notAllowed: return L("Not allowed on the computer: this widget may not send this action.")
         case let .coded(code, text):
             switch code {
-            case "not-allowed": return "Not allowed on the computer: this widget may not send this action."
-            case "not-connected": return "MQTT is not connected on the computer."
-            case "state-unknown": return "The state of this toggle is not known yet."
-            case "rate": return "Too many taps. Try again in a moment."
-            case "refused": return "The broker did not take the message."
-            case "value": return text ?? "The computer refused this number."
+            case "not-allowed": return L("Not allowed on the computer: this widget may not send this action.")
+            case "not-connected": return L("MQTT is not connected on the computer.")
+            case "state-unknown": return L("The state of this toggle is not known yet.")
+            case "rate": return L("Too many taps. Try again in a moment.")
+            case "refused": return L("The broker did not take the message.")
+            case "value": return text ?? L("The computer refused this number.")
             default: return text ?? code
             }
         default: return error.message

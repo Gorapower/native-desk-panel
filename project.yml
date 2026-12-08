@@ -8,6 +8,8 @@ options:
     iOS: "17.0"
   createIntermediateGroups: true
   groupSortPosition: top
+  # The app's own texts are in the PhoneBox panel's 24 languages (App/Resources/Localizable.xcstrings, DS-21).
+  developmentLanguage: en
 
 packages:
   DeskPanelKit:
@@ -38,6 +40,8 @@ targets:
         CFBundleDisplayName: Native Desk Panel
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        # The languages of App/Resources/Localizable.xcstrings (see AGENTS.md › Localization).
+        CFBundleLocalizations: [en, tr, de, fr, es, it, pt-PT, pt-BR, ro, nl, pl, ru, el, vi, zh-Hans, ja, ko, id, th, uk, hi, cs, ar, zh-Hant]
         CFBundleURLTypes:
           - CFBundleURLName: io.github.gorapower.nativedeskpanel.pair
             CFBundleTypeRole: Viewer
@@ -82,6 +86,7 @@ targets:
     sources:
       - path: ShareExtension
       - path: App/Shared
+      - path: App/Resources/Localizable.xcstrings
     dependencies:
       - package: DeskPanelKit
         product: DeskPanelKit
@@ -96,6 +101,8 @@ targets:
         CFBundleDisplayName: Native Desk Panel
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        # The languages of App/Resources/Localizable.xcstrings (see AGENTS.md › Localization).
+        CFBundleLocalizations: [en, tr, de, fr, es, it, pt-PT, pt-BR, ro, nl, pl, ru, el, vi, zh-Hans, ja, ko, id, th, uk, hi, cs, ar, zh-Hant]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ShareViewController"

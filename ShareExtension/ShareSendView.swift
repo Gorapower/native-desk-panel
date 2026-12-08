@@ -15,7 +15,7 @@ struct ShareSendView: View {
                             .lineLimit(8)
                             .accessibilityIdentifier("share-text")
                         if let refusal = BridgeText.refusal(text) {
-                            Text(BridgeCopy.sendResult(refusal, name: "The computer"))
+                            Text(BridgeCopy.sendResult(refusal, name: L("The computer")))
                                 .foregroundStyle(.orange)
                         }
                     } else if !model.loading {
@@ -24,7 +24,7 @@ struct ShareSendView: View {
                 }
                 Section {
                     if model.targets.isEmpty, !model.loading {
-                        Text(model.loadError ?? "No computers are paired. Pair one in Native Desk Panel first.")
+                        Text(model.loadError ?? L("No computers are paired. Pair one in Native Desk Panel first."))
                             .foregroundStyle(.secondary)
                     }
                     ForEach(model.targets) { target in
@@ -72,8 +72,8 @@ struct ShareSendView: View {
     }
 
     private var sendTitle: String {
-        if model.sending { return "Sending…" }
-        return model.selected.map { "Send to \($0.name)" } ?? "Send"
+        if model.sending { return L("Sending…") }
+        return model.selected.map { L("Send to \($0.name)") } ?? L("Send")
     }
 
     private var canSend: Bool {
@@ -84,14 +84,14 @@ struct ShareSendView: View {
 
     private func status(_ target: ShareModel.Target) -> String {
         switch target.check {
-        case .checking: return "Checking…"
-        case .refused: return "Refused this device's key: pair again"
-        case let .unreachable(message): return "Not reachable. \(message)"
+        case .checking: return L("Checking…")
+        case .refused: return L("Refused this device's key: pair again")
+        case let .unreachable(message): return L("Not reachable. \(message)")
         case let .ready(address, settings):
-            guard let settings else { return "Ready at \(address)" }
-            if settings.supported == false { return "No phone bridge (not a Mac)" }
-            if !settings.clipboard { return "“Share copied text with the phone” is off" }
-            return "Ready at \(address)"
+            guard let settings else { return L("Ready at \(address)") }
+            if settings.supported == false { return L("No phone bridge (not a Mac)") }
+            if !settings.clipboard { return L("“Share copied text with the phone” is off") }
+            return L("Ready at \(address)")
         }
     }
 }

@@ -34,13 +34,13 @@ public enum ServiceError: Error, Equatable, Sendable {
         switch self {
         case let .refused(reason): return reason
         case let .coded(code, error): return error ?? code
-        case .notAllowed: return "Not allowed on the computer."
-        case .notOffered: return "The computer does not offer this."
-        case .unsupported: return "Not supported by this computer."
-        case .unknownOutcome: return "No answer. It may still have happened on the computer."
-        case .notSent: return "No address for this computer."
-        case let .status(code): return "The computer could not do this (HTTP \(code))."
-        case .badAnswer: return "The computer's answer could not be read."
+        case .notAllowed: return L("Not allowed on the computer.")
+        case .notOffered: return L("The computer does not offer this.")
+        case .unsupported: return L("Not supported by this computer.")
+        case .unknownOutcome: return L("No answer. It may still have happened on the computer.")
+        case .notSent: return L("No address for this computer.")
+        case let .status(code): return L("The computer could not do this (HTTP \(code)).")
+        case .badAnswer: return L("The computer's answer could not be read.")
         }
     }
 
@@ -130,7 +130,7 @@ public final class ServiceClient {
                 throw ServiceError.from(error)
             }
         }
-        guard result.ok else { throw ServiceError.refused(result.error ?? "The computer did not do this.") }
+        guard result.ok else { throw ServiceError.refused(result.error ?? L("The computer did not do this.")) }
         return result
     }
 
@@ -155,7 +155,7 @@ public final class ServiceClient {
         }
         guard status == 200 else { throw ServiceError.from(status: status, body: body) }
         if let value = try? JSONDecoder().decode(JSONValue.self, from: body), value["ok"]?.boolValue == false {
-            throw ServiceError.refused(ServiceAnswer.reason(body) ?? "The computer did not do this.")
+            throw ServiceError.refused(ServiceAnswer.reason(body) ?? L("The computer did not do this."))
         }
         return body
     }

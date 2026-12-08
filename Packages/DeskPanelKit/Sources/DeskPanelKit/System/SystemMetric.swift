@@ -12,39 +12,39 @@ public enum SystemMetric: String, CaseIterable, Sendable, Codable {
         case .cpu: return "CPU"
         case .gpu: return "GPU"
         case .ram: return "RAM"
-        case .swap: return "SWAP"
+        case .swap: return L("SWAP")
         case .vram: return "VRAM"
-        case .net: return "NETWORK"
-        case .down: return "DOWNLOAD"
-        case .up: return "UPLOAD"
-        case .ping: return "PING"
-        case .gputemp: return "GPU TEMP"
-        case .hotspot: return "HOT SPOT"
-        case .gpupower: return "GPU POWER"
-        case .gpuclock: return "GPU CLOCK"
-        case .cputemp: return "CPU TEMP"
-        case .cpupower: return "CPU POWER"
+        case .net: return L("NETWORK")
+        case .down: return L("DOWNLOAD")
+        case .up: return L("UPLOAD")
+        case .ping: return L("PING")
+        case .gputemp: return L("GPU TEMP")
+        case .hotspot: return L("HOT SPOT")
+        case .gpupower: return L("GPU POWER")
+        case .gpuclock: return L("GPU CLOCK")
+        case .cputemp: return L("CPU TEMP")
+        case .cpupower: return L("CPU POWER")
         }
     }
 
     /// The long name: "Processor", "GPU temperature".
     public var name: String {
         switch self {
-        case .cpu: return "Processor"
-        case .gpu: return "Graphics"
-        case .ram: return "Memory"
-        case .swap: return "Swap"
-        case .vram: return "Video memory"
-        case .net: return "Network"
-        case .down: return "Download"
-        case .up: return "Upload"
-        case .ping: return "Ping"
-        case .gputemp: return "GPU temperature"
-        case .hotspot: return "GPU hot spot"
-        case .gpupower: return "GPU power"
-        case .gpuclock: return "GPU clock"
-        case .cputemp: return "CPU temperature"
-        case .cpupower: return "CPU power"
+        case .cpu: return L("Processor")
+        case .gpu: return L("Graphics")
+        case .ram: return L("Memory")
+        case .swap: return L("Swap")
+        case .vram: return L("Video memory")
+        case .net: return L("Network")
+        case .down: return L("Download")
+        case .up: return L("Upload")
+        case .ping: return L("Ping")
+        case .gputemp: return L("GPU temperature")
+        case .hotspot: return L("GPU hot spot")
+        case .gpupower: return L("GPU power")
+        case .gpuclock: return L("GPU clock")
+        case .cputemp: return L("CPU temperature")
+        case .cpupower: return L("CPU power")
         }
     }
 
@@ -198,19 +198,19 @@ public enum SystemMetric: String, CaseIterable, Sendable, Codable {
                 .compactMap { $0 }
             return parts.isEmpty ? SystemFormat.shortCPU(pc?.cpuName) : parts.joined(separator: " · ")
         case .gpu:
-            guard let gpu else { return "No GPU data" }
+            guard let gpu else { return L("No GPU data") }
             let parts = [gpu.temp.map { "\(SystemFormat.whole($0))°C" }, Self.gpuPowerText(gpu)].compactMap { $0 }
             if !parts.isEmpty { return parts.joined(separator: " · ") }
-            if let mem = GPUMemory(gpu) { return "\(mem.text) memory" } // no sensors (Apple GPU)
+            if let mem = GPUMemory(gpu) { return L("\(mem.text) memory") } // no sensors (Apple GPU)
             return SystemFormat.shortGPU(gpu.name)
         case .ram:
             guard let used = pc?.ramUsedGb, let total = pc?.ramTotalGb, total > 0 else { return "" }
             return "\(SystemFormat.oneDecimal(used)) / \(SystemFormat.whole(total)) GB"
         case .swap:
-            guard let total = pc?.swapTotalGb else { return "No swap" }
+            guard let total = pc?.swapTotalGb else { return L("No swap") }
             return "\(SystemFormat.swapGigabytes(pc?.swapUsedGb)) / \(SystemFormat.swapGigabytes(total)) GB"
         case .vram:
-            return GPUMemory(gpu)?.text ?? "No GPU data"
+            return GPUMemory(gpu)?.text ?? L("No GPU data")
         case .net:
             var text = "↑ " + SystemFormat.rateText(pc?.netUpBps)
             if let ms = state?.readings.ping?.ms { text += " · \(SystemFormat.whole(ms)) ms" }
@@ -218,30 +218,30 @@ public enum SystemMetric: String, CaseIterable, Sendable, Codable {
         case .down, .up:
             return ""
         case .ping:
-            guard let ping = state?.readings.ping else { return "Not measured on this computer" }
-            return "avg \(ping.avgMs.map(SystemFormat.oneDecimal) ?? SystemFormat.missing) ms · loss \(SystemFormat.whole(ping.lossPct ?? 0))%"
+            guard let ping = state?.readings.ping else { return L("Not measured on this computer") }
+            return L("avg \(ping.avgMs.map(SystemFormat.oneDecimal) ?? SystemFormat.missing) ms · loss \(SystemFormat.whole(ping.lossPct ?? 0))%")
         case .gputemp:
-            guard let gpu else { return "No GPU data" }
-            let parts = [gpu.hotSpot.map { "Hot spot \(SystemFormat.whole($0))°" },
-                         gpu.fan.map { "Fan \(SystemFormat.whole($0))%" } ?? gpu.fanRpm.map { "Fan \(SystemFormat.whole($0)) rpm" },
+            guard let gpu else { return L("No GPU data") }
+            let parts = [gpu.hotSpot.map { L("Hot spot \(SystemFormat.whole($0))°") },
+                         gpu.fan.map { L("Fan \(SystemFormat.whole($0))%") } ?? gpu.fanRpm.map { L("Fan \(SystemFormat.whole($0)) rpm") },
                          gpu.clock.map { "\(SystemFormat.whole($0)) MHz" }].compactMap { $0 }
             if !parts.isEmpty { return parts.joined(separator: " · ") }
-            return gpu.temp != nil ? "Temperature" : Self.notReported(onWindows)
+            return gpu.temp != nil ? L("Temperature") : Self.notReported(onWindows)
         case .hotspot:
             guard let gpu, gpu.hotSpot != nil else { return Self.notReported(onWindows) }
-            return [gpu.temp.map { "Edge \(SystemFormat.whole($0))°" }, gpu.memTemp.map { "Memory \(SystemFormat.whole($0))°" }]
+            return [gpu.temp.map { L("Edge \(SystemFormat.whole($0))°") }, gpu.memTemp.map { L("Memory \(SystemFormat.whole($0))°") }]
                 .compactMap { $0 }.joined(separator: " · ")
         case .gpupower:
-            guard let gpu, gpu.power != nil || gpu.powerPct != nil else { return "No power data" }
-            if gpu.power != nil, let limit = gpu.powerLimit, limit > 0 { return "of \(SystemFormat.whole(limit)) W limit" }
-            return gpu.power != nil ? SystemFormat.shortGPU(gpu.name) : "of the power limit"
+            guard let gpu, gpu.power != nil || gpu.powerPct != nil else { return L("No power data") }
+            if gpu.power != nil, let limit = gpu.powerLimit, limit > 0 { return L("of \(SystemFormat.whole(limit)) W limit") }
+            return gpu.power != nil ? SystemFormat.shortGPU(gpu.name) : L("of the power limit")
         case .gpuclock:
-            if let memClock = gpu?.memClock { return "Memory \(SystemFormat.whole(memClock)) MHz" }
-            return gpu?.clock == nil ? "No clock data" : ""
+            if let memClock = gpu?.memClock { return L("Memory \(SystemFormat.whole(memClock)) MHz") }
+            return gpu?.clock == nil ? L("No clock data") : ""
         case .cputemp:
             return pc?.cpuTemp == nil ? Self.notReported(onWindows) : SystemFormat.shortCPU(pc?.cpuName)
         case .cpupower:
-            return pc?.cpuPower == nil ? (onWindows ? Self.notReported(true) : "No power data") : SystemFormat.shortCPU(pc?.cpuName)
+            return pc?.cpuPower == nil ? (onWindows ? Self.notReported(true) : L("No power data")) : SystemFormat.shortCPU(pc?.cpuName)
         }
     }
 
@@ -256,13 +256,13 @@ public enum SystemMetric: String, CaseIterable, Sendable, Codable {
 
     /// A Windows computer reads these sensors through LibreHardwareMonitor; elsewhere the sensor is just not there.
     static func notReported(_ onWindows: Bool) -> String {
-        onWindows ? "Needs LibreHardwareMonitor" : "Not reported by this computer"
+        onWindows ? L("Needs LibreHardwareMonitor") : L("Not reported by this computer")
     }
 
     /// Board power: watts when a sensor gives them, otherwise the share of the power limit Windows reports.
     public static func gpuPowerText(_ gpu: GPUInfo) -> String? {
         if let power = gpu.power { return "\(SystemFormat.whole(power)) W" }
-        if let pct = gpu.powerPct { return "\(SystemFormat.whole(pct))% power" }
+        if let pct = gpu.powerPct { return L("\(SystemFormat.whole(pct))% power") }
         return nil
     }
 

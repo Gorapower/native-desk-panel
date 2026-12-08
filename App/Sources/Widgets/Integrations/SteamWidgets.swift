@@ -14,7 +14,7 @@ struct SteamFriendsWidget: View {
     var body: some View {
         IntegrationCard(title: "Steam", symbol: "gamecontroller", feed: feed) { answer in
             if answer.enabled, answer.snapshot.connected || !answer.snapshot.friends.isEmpty {
-                Text("\(answer.snapshot.onlineCount) online · \(answer.snapshot.totalFriends) friends")
+                Text(L("\(answer.snapshot.onlineCount) online · \(answer.snapshot.totalFriends) friends"))
                     .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
             }
         } content: { answer in
@@ -57,9 +57,9 @@ struct SteamActivityWidget: View {
     }
 
     var body: some View {
-        IntegrationCard(title: "Friend activity", symbol: "person.2", feed: feed) { answer in
+        IntegrationCard(title: L("Friend activity"), symbol: "person.2", feed: feed) { answer in
             if answer.enabled, !answer.snapshot.activity.isEmpty {
-                Text("\(answer.snapshot.activity.count)").font(.caption2).foregroundStyle(.secondary)
+                Text(verbatim: "\(answer.snapshot.activity.count)").font(.caption2).foregroundStyle(.secondary)
             }
         } content: { answer in
             IntegrationTicking(seconds: 30) { now in
@@ -67,9 +67,9 @@ struct SteamActivityWidget: View {
                 if !answer.enabled {
                     DeckMessage(text: SteamRules.turnOn, symbol: "person.2")
                 } else if !s.connected, s.activity.isEmpty {
-                    DeckMessage(text: s.error ?? "Connecting…", symbol: "person.2")
+                    DeckMessage(text: s.error ?? L("Connecting…"), symbol: "person.2")
                 } else if s.activity.isEmpty {
-                    DeckMessage(text: "No recent friend activity.", symbol: "person.2")
+                    DeckMessage(text: L("No recent friend activity."), symbol: "person.2")
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 6) {
@@ -134,10 +134,10 @@ struct SteamLibraryWidget: View {
     private var options: SteamLibraryOptions { SteamLibraryOptions(context.options) }
 
     var body: some View {
-        IntegrationCard(title: DeckOptions(context.options).title ?? "Game library", symbol: "square.grid.2x2",
+        IntegrationCard(title: DeckOptions(context.options).title ?? L("Game library"), symbol: "square.grid.2x2",
                         feed: feed, model: model) { answer in
             let count = (answer.enabled && answer.found ? answer.games.count : 0) + answer.others.count
-            if count > 0 { Text("\(count)").font(.caption2).foregroundStyle(.secondary) }
+            if count > 0 { Text(verbatim: "\(count)").font(.caption2).foregroundStyle(.secondary) }
         } content: { answer in
             let tiles = options.tiles(answer)
             if let message = options.message(answer, tiles: tiles) {
@@ -162,7 +162,7 @@ struct SteamLibraryWidget: View {
             }
             guard armed.tap(tile.id, askFirst: options.confirm) else { return }
             Task {
-                await model.perform(tile.id, done: "Starting \(tile.name)",
+                await model.perform(tile.id, done: L("Starting \(tile.name)"),
                                     describe: { SteamLibraryOptions.describe($0, game: tile.name) }) { client in
                     try await client.action(SteamLibraryAnswer.launchPath(tile.id, widget: context.key))
                 }
@@ -197,7 +197,7 @@ struct SteamLibraryWidget: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityHint(options.allowLaunch ? "Starts it on the computer" : "")
+        .accessibilityHint(options.allowLaunch ? L("Starts it on the computer") : "")
         .accessibilityIdentifier("game-\(tile.id)")
     }
 }

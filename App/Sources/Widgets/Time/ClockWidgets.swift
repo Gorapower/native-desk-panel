@@ -37,7 +37,7 @@ struct ClockWidget: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
                     if showsDate {
-                        Text(timeline.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        Text(timeline.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Localization.locale)))
                             .font(.system(size: max(12, size * 0.2), weight: .medium))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -66,7 +66,7 @@ private struct ClockStatusLine: View {
             Circle().fill(online ? Color.green : Color.orange).frame(width: 7, height: 7)
             Text(context.session.state?.host ?? context.connection.credentials.name).lineLimit(1)
             if context.connection.isCableConnected { Text("· USB") } else if online { Text("· Wi-Fi") }
-            if waiting > 0 { Text("· \(waiting) waiting").foregroundStyle(.orange) }
+            if waiting > 0 { Text(L("· \(waiting) waiting")).foregroundStyle(.orange) }
         }
         .font(.caption.weight(.medium))
         .foregroundStyle(.secondary)
@@ -106,7 +106,7 @@ struct AnalogClockWidget: View {
                     }
                     if numbers {
                         for (i, n) in [12, 3, 6, 9].enumerated() {
-                            g.draw(Text("\(n)").font(.system(size: r * 0.16, weight: .semibold)), at: point(Double(i) * .pi / 2, r * 0.66))
+                            g.draw(Text(verbatim: "\(n)").font(.system(size: r * 0.16, weight: .semibold)), at: point(Double(i) * .pi / 2, r * 0.66))
                         }
                     }
                     func hand(_ angle: Double, _ length: Double, _ back: Double, _ width: Double, _ color: Color) {
@@ -190,7 +190,7 @@ struct WordClockWidget: View {
                 Text(words.words.joined(separator: " "))
                     .font(.system(size: 44, weight: .bold, design: .rounded))
                     .minimumScaleFactor(0.3)
-                Text(timeline.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                Text(timeline.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Localization.locale)))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             .lineLimit(2)
@@ -213,7 +213,7 @@ struct CalendarWidget: View {
         let firstDay = context.clockSettings.weekStart.firstDay()
         TimelineView(.periodic(from: .now, by: 30)) { timeline in
             let grid = MonthGrid(today: timeline.date, offset: offset, firstDay: firstDay)
-            let symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
+            let symbols = { var c = Calendar.current; c.locale = Localization.locale; return c.veryShortStandaloneWeekdaySymbols }()
             VStack(spacing: 4) {
                 HStack(spacing: 4) {
                     Button { browse(offset - 1) } label: { Image(systemName: "chevron.left") }
@@ -230,7 +230,7 @@ struct CalendarWidget: View {
                     Button { browse(offset + 1) } label: { Image(systemName: "chevron.right") }
                         .accessibilityLabel("Next month")
                     Spacer(minLength: 2)
-                    Text("Week \(grid.weekNumber)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(L("Week \(grid.weekNumber)")).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
                 let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
@@ -245,7 +245,7 @@ struct CalendarWidget: View {
                         GridRow {
                             ForEach(0..<7, id: \.self) { col in
                                 let day = grid.days[row * 7 + col]
-                                Text("\(day.number)")
+                                Text(verbatim: "\(day.number)")
                                     .font(.caption.monospacedDigit().weight(day.isToday ? .bold : .regular))
                                     .foregroundStyle(day.isToday ? Color.white : !day.inMonth ? Color.secondary.opacity(0.5)
                                                      : day.isWeekend ? Color.secondary : Color.primary)
@@ -272,7 +272,7 @@ struct CalendarWidget: View {
 
     private func monthName(_ grid: MonthGrid, wide: Bool) -> String {
         let date = Calendar.current.date(from: DateComponents(year: grid.year, month: grid.month, day: 1)) ?? Date()
-        return date.formatted(wide ? .dateTime.month(.wide).year() : .dateTime.month(.abbreviated))
+        return date.formatted(wide ? .dateTime.month(.wide).year().locale(Localization.locale) : .dateTime.month(.abbreviated).locale(Localization.locale))
     }
 }
 
@@ -285,8 +285,8 @@ struct TimeProgressWidget: View {
         TimelineView(.everyMinute) { timeline in
             let p = TimeProgress(now: timeline.date, firstDay: firstDay)
             VStack(alignment: .leading, spacing: 6) {
-                TimeCardTitle(text: "Time")
-                ForEach([("Day", p.day, 0), ("Week", p.week, 0), ("Month", p.month, 0), ("Year", p.year, 1)], id: \.0) { row in
+                TimeCardTitle(text: L("Time"))
+                ForEach([(L("Day"), p.day, 0), (L("Week"), p.week, 0), (L("Month"), p.month, 0), (L("Year"), p.year, 1)], id: \.0) { row in
                     VStack(spacing: 2) {
                         HStack {
                             Text(row.0).font(.caption)
@@ -315,13 +315,13 @@ struct CountdownWidget: View {
         let twelve = context.twelveHour
         TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
             VStack(spacing: 2) {
-                Text(context.optionText("label") ?? "Countdown").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text(context.optionText("label") ?? L("Countdown")).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 if let target {
                     let value = Countdown.text(to: target, now: timeline.date)
                     Text(value.text)
                         .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(value.past ? Color.secondary : Color.primary)
-                    Text(target.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).year()) + ", "
+                    Text(target.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).year().locale(Localization.locale)) + ", "
                          + ClockFace.short(target, twelveHour: twelve))
                         .font(.caption).foregroundStyle(.secondary)
                 } else {
@@ -350,7 +350,7 @@ struct PrayerTimesWidget: View {
         let twelve = context.twelveHour
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             VStack(alignment: .leading, spacing: 4) {
-                TimeCardTitle(text: "Prayer times", trailing: location.label)
+                TimeCardTitle(text: L("Prayer times"), trailing: location.label)
                 if let lat = location.latitude, let lon = location.longitude,
                    let next = PrayerTimes.next(after: timeline.date, latitude: lat, longitude: lon, options: options) {
                     HStack {
@@ -377,8 +377,8 @@ struct PrayerTimesWidget: View {
                     }
                 } else {
                     Spacer()
-                    Text(location.invalid ? "Invalid coordinates in Weather or widget options"
-                         : "Set a location in Weather or widget options")
+                    Text(location.invalid ? L("Invalid coordinates in Weather or widget options")
+                         : L("Set a location in Weather or widget options"))
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                     Spacer()

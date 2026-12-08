@@ -74,15 +74,15 @@ final class AIPanelController {
                 finished += 1
                 if settings.vibrate { feedback.vibrate(.notify) }
                 if settings.toast {
-                    show(PanelNotification(title: "\(session.name.isEmpty ? session.agent.name : session.name) finished",
+                    show(PanelNotification(title: L("\(session.name.isEmpty ? session.agent.name : session.name) finished"),
                                            text: session.agent.name, level: "ok", seconds: settings.seconds), now: now)
                 }
             case let .waiting(session):
                 if settings.vibrate { feedback.vibrate(.notifyError) }
-                show(PanelNotification(title: session.waitingFor ?? "Needs input", text: session.name, level: "error"), now: now)
+                show(PanelNotification(title: session.waitingFor ?? L("Needs input"), text: session.name, level: "error"), now: now)
             case let .failed(session):
                 if settings.vibrate { feedback.vibrate(.notifyError) }
-                show(PanelNotification(title: "Failed", text: session.name, level: "error"), now: now)
+                show(PanelNotification(title: L("Failed"), text: session.name, level: "error"), now: now)
             }
         }
         if finished > 0, settings.sound {

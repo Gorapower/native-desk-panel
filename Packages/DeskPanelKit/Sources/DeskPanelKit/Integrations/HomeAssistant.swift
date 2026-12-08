@@ -76,19 +76,19 @@ public struct HAEntity: Decodable, Equatable, Sendable, Identifiable {
     public var stateText: String {
         switch state {
         case "unknown": return "—"
-        case "unavailable": return "Unavailable"
+        case "unavailable": return L("Unavailable")
         default: break
         }
         if domain == "binary_sensor" {
             let on = state == "on"
             switch deviceClass ?? "" {
-            case "door", "window", "garage_door", "opening": return on ? "Open" : "Closed"
-            case "motion", "occupancy", "presence": return on ? "Detected" : "No detection"
-            case "moisture": return on ? "Wet" : "Dry"
-            default: return on ? "On" : "Off"
+            case "door", "window", "garage_door", "opening": return on ? L("Open") : L("Closed")
+            case "motion", "occupancy", "presence": return on ? L("Detected") : L("No detection")
+            case "moisture": return on ? L("Wet") : L("Dry")
+            default: return on ? L("On") : L("Off")
             }
         }
-        if ["scene", "script", "button", "input_button"].contains(domain) { return "Run" }
+        if ["scene", "script", "button", "input_button"].contains(domain) { return L("Run") }
         if let n = Double(state), n.isFinite {
             let text = abs(n) >= 100 ? String(format: "%.0f", n.rounded()) : HAEntity.oneDecimal(n)
             return unit.map { text + " " + $0 } ?? text
@@ -244,7 +244,7 @@ public struct HAOptions: Sendable {
     /// `POST /api/ha/toggle/{id}`, no body, sent once. Refusals are 400 `{error}` with the agent's text.
     public static func togglePath(_ id: String) -> String { "/api/ha/toggle/\(DeckPath.encode(id))" }
 
-    public static let empty = "Add entities in the widget’s settings on the computer, e.g. light.desk."
+    public static var empty: String { L("Add entities in the widget’s settings on the computer, e.g. light.desk.") }
 }
 
 /// The merged answer of the widget's batched reads: the first answer's `configured` and `error`, all entities.
@@ -301,6 +301,6 @@ public struct HADashboard: Equatable, Sendable {
     /// The reachability probe (`/manifest.json`, any answer counts).
     public func probe(on base: URL) -> URL? { URL(string: base.absoluteString + "/manifest.json") }
 
-    public static let noAddress = "Set the Home Assistant address in the computer’s settings, or in this widget."
-    public static let noAnswer = "Home Assistant does not answer. Trying again…"
+    public static var noAddress: String { L("Set the Home Assistant address in the computer’s settings, or in this widget.") }
+    public static var noAnswer: String { L("Home Assistant does not answer. Trying again…") }
 }

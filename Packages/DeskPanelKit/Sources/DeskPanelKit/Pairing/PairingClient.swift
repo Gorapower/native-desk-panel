@@ -14,15 +14,16 @@ public enum PairingError: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case let .unreachable(computer, hosts):
-            return "Could not reach \(computer) at \(hosts.joined(separator: ", ")). Check that this device is on the same Wi-Fi, that the agent's Wi-Fi pairing is switched on, and that Local Network access is allowed for Native Desk Panel."
+            let addresses = hosts.joined(separator: ", ")
+            return L("Could not reach \(computer) at \(addresses). Check that this device is on the same Wi-Fi, that the agent's Wi-Fi pairing is switched on, and that Local Network access is allowed for Native Desk Panel.")
         case let .codeRejected(computer):
-            return "\(computer) refused the one-time pairing code. A code works once and expires after five minutes; start pairing again on the computer."
+            return L("\(computer) refused the one-time pairing code. A code works once and expires after five minutes; start pairing again on the computer.")
         case let .badAnswer(computer, status):
-            return "\(computer) answered with an unexpected status (\(status))."
+            return L("\(computer) answered with an unexpected status (\(status)).")
         case .wrongCertificate:
-            return "The computer's certificate does not match the fingerprint in the pairing link, so nothing was sent or saved. Start again from the computer's QR code."
+            return L("The computer's certificate does not match the fingerprint in the pairing link, so nothing was sent or saved. Start again from the computer's QR code.")
         case let .malformedAnswer(computer):
-            return "\(computer) sent an incomplete pairing answer, so nothing was saved."
+            return L("\(computer) sent an incomplete pairing answer, so nothing was saved.")
         }
     }
 }

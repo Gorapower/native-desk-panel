@@ -69,9 +69,9 @@ extension PageSwitcher.Request {
     var title: String {
         if let name { return name }
         switch kind {
-        case .home: return "Nobody around"
-        case .back: return "Done"
-        case .goto: return "Page switch"
+        case .home: return L("Nobody around")
+        case .back: return L("Done")
+        case .goto: return L("Page switch")
         }
     }
 }
@@ -86,11 +86,11 @@ private struct SwitchCountdownCard: View {
     let stay: () -> Void
     let go: () -> Void
 
-    private var line: String { request.kind == .goto || request.kind == .home ? "Switching to \(target)" : "Back to \(target)" }
+    private var line: String { request.kind == .goto || request.kind == .home ? L("Switching to \(target)") : L("Back to \(target)") }
 
     private var detail: String? {
         if !request.detail.isEmpty, request.detail != "test" { return request.detail }
-        return more > 0 ? "\(more) more waiting" : nil
+        return more > 0 ? L("\(more) more waiting") : nil
     }
 
     private func summary(left: TimeInterval) -> some View {
@@ -101,7 +101,7 @@ private struct SwitchCountdownCard: View {
                     .trim(from: 0, to: total > 0 ? left / total : 0)
                     .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text("\(max(1, Int(left.rounded(.up))))")
+                Text(verbatim: "\(max(1, Int(left.rounded(.up))))")
                     .font(.title3.weight(.semibold).monospacedDigit())
             }
             .frame(width: 46, height: 46)
@@ -162,10 +162,10 @@ private struct SwitchWaitingChip: View {
 
     private var why: String {
         switch reason {
-        case .prompt: return "after the permission prompt"
-        case .paused: return "page paused"
-        case .busy: return "waits until you are done"
-        case let .dwell(seconds): return "in \(seconds) s"
+        case .prompt: return L("after the permission prompt")
+        case .paused: return L("page paused")
+        case .busy: return L("waits until you are done")
+        case let .dwell(seconds): return L("in \(seconds) s")
         }
     }
 

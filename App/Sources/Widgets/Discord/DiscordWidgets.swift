@@ -101,8 +101,8 @@ struct DiscordWidget: View {
             HStack(spacing: 6) {
                 Image(systemName: s.inCall ? "speaker.wave.2.fill" : "speaker.slash").foregroundStyle(s.inCall ? .green : .secondary)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(DiscordRules.channelTitle(s) ?? "Not in a voice channel").font(.callout.weight(.semibold)).lineLimit(1)
-                    if let kind = s.channelKind, s.inCall { Text(kind.capitalized).font(.caption2).foregroundStyle(.secondary) }
+                    Text(DiscordRules.channelTitle(s) ?? L("Not in a voice channel")).font(.callout.weight(.semibold)).lineLimit(1)
+                    if let kind = s.channelKind, s.inCall { Text(DiscordRules.channelKindName(kind)).font(.caption2).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 0)
             }
@@ -127,13 +127,13 @@ struct DiscordWidget: View {
     @ViewBuilder private func extraButtons(_ status: DiscordStatus) -> some View {
         if status.chat {
             panelButton(.chat, symbol: status.chatUnread ? "bubble.left.and.exclamationmark.bubble.right.fill" : "bubble.left.and.bubble.right",
-                        label: status.chatUnread ? "Chat, unread messages" : "Chat")
+                        label: status.chatUnread ? L("Chat, unread messages") : L("Chat"))
         }
         if status.snapshot.inCall {
-            panelButton(.sounds, symbol: "speaker.wave.3", label: "Soundboard")
+            panelButton(.sounds, symbol: "speaker.wave.3", label: L("Soundboard"))
         }
         if status.share {
-            panelButton(.share, symbol: "rectangle.on.rectangle", label: "Screen share")
+            panelButton(.share, symbol: "rectangle.on.rectangle", label: L("Screen share"))
         }
     }
 
@@ -282,7 +282,7 @@ struct DiscordBarWidget: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Image(systemName: s.inCall ? "speaker.wave.2.fill" : "speaker.slash").foregroundStyle(s.inCall ? .green : .secondary)
-                    Text(DiscordRules.channelTitle(s) ?? "Not in a voice channel").font(.callout.weight(.semibold)).lineLimit(1)
+                    Text(DiscordRules.channelTitle(s) ?? L("Not in a voice channel")).font(.callout.weight(.semibold)).lineLimit(1)
                     if live(status) {
                         Text("LIVE").font(.caption2.weight(.bold)).padding(.horizontal, 5).padding(.vertical, 1)
                             .background(.red, in: Capsule()).foregroundStyle(.white).fixedSize()
@@ -297,7 +297,7 @@ struct DiscordBarWidget: View {
                 if members {
                     DiscordMembers(members: s.members, images: AgentImageCache.of(context.connection), limit: 5).fixedSize()
                 } else {
-                    Text("\(s.members.count) in call").font(.caption).foregroundStyle(.secondary).fixedSize()
+                    Text(L("\(s.members.count) in call")).font(.caption).foregroundStyle(.secondary).fixedSize()
                 }
             }
             if let message = model.status {
@@ -322,7 +322,7 @@ struct DiscordBarWidget: View {
                     }
                     .buttonStyle(ServiceButtonStyle())
                     .frame(width: 44, height: 36)
-                    .accessibilityLabel(status.chatUnread ? "Chat, unread messages" : "Chat")
+                    .accessibilityLabel(status.chatUnread ? L("Chat, unread messages") : L("Chat"))
                 }
                 DiscordVoiceButtons(status: status, model: model, compact: true).frame(height: 36).fixedSize()
             }
@@ -354,7 +354,7 @@ struct DiscordQuickChatWidget: View {
             if let reason = DiscordRules.unavailable(status) {
                 DeckMessage(text: reason, symbol: "headphones")
             } else if !status.chat {
-                DeckMessage(text: "The Discord chat is off in the computer's settings.", symbol: "bubble.left.and.bubble.right")
+                DeckMessage(text: L("The Discord chat is off in the computer's settings."), symbol: "bubble.left.and.bubble.right")
             } else if let value = chat.value {
                 messages(value, status: status)
             } else if let error = chat.lastError {
@@ -372,7 +372,7 @@ struct DiscordQuickChatWidget: View {
 
     @ViewBuilder private func messages(_ value: DiscordChat, status: DiscordStatus) -> some View {
         if !value.ready {
-            DeckMessage(text: value.error ?? "The chat is not ready.", symbol: "bubble.left.and.bubble.right")
+            DeckMessage(text: value.error ?? L("The chat is not ready."), symbol: "bubble.left.and.bubble.right")
         } else {
             let channel = value.channel?.id ?? "voice"
             GeometryReader { proxy in
@@ -381,9 +381,9 @@ struct DiscordQuickChatWidget: View {
                 let unread = DiscordRules.quickMessages(value, limit: 30, clearedThrough: cleared[channel]).filter { !$0.isSelf }.count
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Text(value.channel.map { "#\($0.name)" } ?? value.callName ?? "Chat").font(.caption.weight(.semibold)).lineLimit(1)
+                        Text(value.channel.map { "#\($0.name)" } ?? value.callName ?? L("Chat")).font(.caption.weight(.semibold)).lineLimit(1)
                         if unread > 0 {
-                            Text("\(unread) new").font(.caption2.weight(.bold)).padding(.horizontal, 5)
+                            Text(L("\(unread) new")).font(.caption2.weight(.bold)).padding(.horizontal, 5)
                                 .background(Color.accentColor, in: Capsule()).foregroundStyle(.white)
                         }
                         Spacer(minLength: 0)
@@ -400,7 +400,7 @@ struct DiscordQuickChatWidget: View {
                         }
                     }
                     if shown.isEmpty || unread == 0 && cleared[channel] != nil {
-                        DeckMessage(text: "No new messages.", symbol: "checkmark.bubble")
+                        DeckMessage(text: L("No new messages."), symbol: "checkmark.bubble")
                     } else {
                         ForEach(shown) { message in
                             DiscordMessageRow(message: message, mention: DiscordRules.mentions(message, user: status.snapshot.user),
@@ -445,7 +445,7 @@ struct DiscordPingsWidget: View {
                 let now = context.connection.state?.ts ?? Int64(Date().timeIntervalSince1970 * 1000)
                 let pings = DiscordRules.pings(status.snapshot, agentNow: now, cleared: cleared)
                 if pings.isEmpty {
-                    if !autoHide { DeckMessage(text: "No pings.", symbol: "checkmark.circle") }
+                    if !autoHide { DeckMessage(text: L("No pings."), symbol: "checkmark.circle") }
                 } else {
                     TimelineView(.periodic(from: .now, by: 5)) { timeline in
                         let shown = pings[(index + Int(timeline.date.timeIntervalSinceReferenceDate / 5)) % pings.count]

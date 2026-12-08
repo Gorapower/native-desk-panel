@@ -26,7 +26,7 @@ struct MQTTWidget: View {
     var body: some View {
         IntegrationCard(title: title, symbol: "antenna.radiowaves.left.and.right", feed: feed, model: model) { status in
             IntegrationTicking(seconds: 15) { now in
-                Text(PushFormat.ago(ms: status.lastMessageAt, now: now).map { "Last message " + $0 } ?? "—")
+                Text(PushFormat.ago(ms: status.lastMessageAt, now: now).map { L("Last message \($0)") } ?? "—")
                     .font(.caption2).foregroundStyle(.secondary)
             }
         } content: { status in
@@ -108,7 +108,7 @@ struct MQTTWidget: View {
                     } else if armed.armed == action.id {
                         Text("Tap again to send").font(.caption2.weight(.semibold))
                     } else if action.kind == .toggle {
-                        Text(on.map { $0 ? "On" : "Off" } ?? "—").font(.caption.weight(.semibold))
+                        Text(on.map { $0 ? L("On") : L("Off") } ?? "—").font(.caption.weight(.semibold))
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -138,7 +138,7 @@ struct MQTTWidget: View {
                     Button {
                         Task { await send(action, value: draft) }
                     } label: {
-                        Text("Send \(action.format(draft))").font(.caption.weight(.semibold)).frame(maxWidth: .infinity)
+                        Text(L("Send \(action.format(draft))")).font(.caption.weight(.semibold)).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ServiceButtonStyle(tint: .orange))
                     .disabled(model.isBusy(action.id))

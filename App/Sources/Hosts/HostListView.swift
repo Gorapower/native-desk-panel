@@ -54,7 +54,7 @@ struct HostListView: View {
                 .accessibilityIdentifier("pair-button")
             }
         }
-        .confirmationDialog("Forget \(confirmForget?.credentials.name ?? "")?",
+        .confirmationDialog(L("Forget \(confirmForget?.credentials.name ?? "")?"),
                             isPresented: Binding(get: { confirmForget != nil }, set: { if !$0 { confirmForget = nil } }),
                             titleVisibility: .visible, presenting: confirmForget) { connection in
             Button("Forget", role: .destructive) { forget(connection.id) }
@@ -66,8 +66,8 @@ struct HostListView: View {
     /// Why a row is not simply "shown": the window shows another computer in place of the user's pick.
     private func note(for connection: HostConnection) -> String? {
         guard picker.isFailedOver else { return nil }
-        if connection.id == picker.pick { return "Your pick · back when it answers" }
-        if connection.id == picker.shown { return "Shown while your pick is not answering" }
+        if connection.id == picker.pick { return L("Your pick · back when it answers") }
+        if connection.id == picker.shown { return L("Shown while your pick is not answering") }
         return nil
     }
 }
@@ -92,7 +92,7 @@ struct HostRow: View {
                         StatusDot(phase: phase)
                         Text(phase.title)
                         if phase == .online || phase == .stale, let cpu = connection.state?.pc?.cpu {
-                            Text("· CPU \(Format.percent(cpu))")
+                            Text(L("· CPU \(Format.percent(cpu))"))
                         }
                     }
                     .font(.caption)
@@ -132,11 +132,11 @@ struct StatusDot: View {
 extension HostPhase {
     var title: String {
         switch self {
-        case .connecting: return "Connecting"
-        case .online: return "Online"
-        case .stale: return "Stale"
-        case .offline: return "Offline"
-        case .unauthorized: return "Not authorized"
+        case .connecting: return L("Connecting")
+        case .online: return L("Online")
+        case .stale: return L("Stale")
+        case .offline: return L("Offline")
+        case .unauthorized: return L("Not authorized")
         }
     }
 

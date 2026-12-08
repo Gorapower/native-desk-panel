@@ -90,7 +90,7 @@ public struct ClockFace: Equatable, Sendable {
     /// "AM"/"PM" (or the locale's words) in 12-hour mode, else empty.
     public var period: String
 
-    public init(_ date: Date, twelveHour: Bool, calendar: Calendar = .current, locale: Locale = .current) {
+    public init(_ date: Date, twelveHour: Bool, calendar: Calendar = .current, locale: Locale = Localization.locale) {
         let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
         let h = parts.hour ?? 0
         hour = twelveHour ? String(h % 12 == 0 ? 12 : h % 12) : Self.pad(h)
@@ -100,12 +100,12 @@ public struct ClockFace: Equatable, Sendable {
     }
 
     /// `14:05` or `2:05 PM`.
-    public static func short(hour: Int, minute: Int, twelveHour: Bool, locale: Locale = .current) -> String {
+    public static func short(hour: Int, minute: Int, twelveHour: Bool, locale: Locale = Localization.locale) -> String {
         guard twelveHour else { return "\(pad(hour)):\(pad(minute))" }
         return "\(hour % 12 == 0 ? 12 : hour % 12):\(pad(minute)) \(periodName(hour: hour, locale: locale))"
     }
 
-    public static func short(_ date: Date, twelveHour: Bool, calendar: Calendar = .current, locale: Locale = .current) -> String {
+    public static func short(_ date: Date, twelveHour: Bool, calendar: Calendar = .current, locale: Locale = Localization.locale) -> String {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         return short(hour: parts.hour ?? 0, minute: parts.minute ?? 0, twelveHour: twelveHour, locale: locale)
     }
@@ -173,7 +173,7 @@ public struct WorldZone: Equatable, Sendable, Identifiable {
 
     /// "Today", "Tomorrow, +9h", "Yesterday, −5h".
     public static func dayText(day: Int, offsetHours: Double) -> String {
-        let name = day > 0 ? "Tomorrow" : day < 0 ? "Yesterday" : "Today"
+        let name = day > 0 ? L("Tomorrow") : day < 0 ? L("Yesterday") : L("Today")
         guard offsetHours != 0 else { return name }
         let magnitude = abs(offsetHours)
         let number = magnitude.rounded() == magnitude ? String(Int(magnitude)) : String(magnitude)

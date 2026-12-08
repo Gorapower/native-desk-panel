@@ -140,7 +140,7 @@ public struct SpotifyLibraryList: Equatable, Sendable {
             more = false
             note = nil
             needsReconnect = answer.reconnect
-            problem = answer.error ?? (answer.reconnect ? "Reconnect Spotify to allow playlists" : "Spotify is unavailable")
+            problem = answer.error ?? (answer.reconnect ? L("Reconnect Spotify to allow playlists") : L("Spotify is unavailable"))
             return
         }
         problem = nil

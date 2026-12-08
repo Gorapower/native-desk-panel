@@ -84,11 +84,11 @@ public enum WidgetEdits {
     /// Why an item text would be refused by the agent (`ChecklistEdit.TextError`), or nil.
     public static func checklistTextError(_ text: String) -> String? {
         if text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control || $0 == "\u{2028}" || $0 == "\u{2029}" }) {
-            return "An item cannot hold a line break."
+            return L("An item cannot hold a line break.")
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return "An item needs some text." }
-        if trimmed.utf16.count > checklistMaxLength { return "An item holds at most \(checklistMaxLength) characters." }
+        if trimmed.isEmpty { return L("An item needs some text.") }
+        if trimmed.utf16.count > checklistMaxLength { return L("An item holds at most \(checklistMaxLength) characters.") }
         return nil
     }
 
@@ -97,13 +97,13 @@ public enum WidgetEdits {
         case 200:
             guard let value = try? JSONDecoder().decode(JSONValue.self, from: body),
                   let version = value["version"]?.stringValue ?? value["version"]?.int64Value.map(String.init)
-            else { return .refused("The computer's answer could not be read.") }
+            else { return .refused(L("The computer's answer could not be read.")) }
             let items = value["items"]?.arrayValue.map { $0.map(OptionLines.text) }
             return .saved(version: version, items: items)
         case 409: return .conflict
         case 404: return .gone
         case 403: return .refused(ServiceError.notAllowed.message)
-        default: return .refused(ServiceAnswer.reason(body) ?? "The computer did not save this (HTTP \(status)).")
+        default: return .refused(ServiceAnswer.reason(body) ?? L("The computer did not save this (HTTP \(status))."))
         }
     }
 
@@ -111,7 +111,7 @@ public enum WidgetEdits {
     @MainActor
     public static func saveNote(_ host: any ServiceHost, page: String, widget: String, text: String,
                                 version: String) async throws -> WidgetEditResult {
-        guard text.utf16.count <= noteMaxLength else { return .refused("A note holds at most \(noteMaxLength) characters.") }
+        guard text.utf16.count <= noteMaxLength else { return .refused(L("A note holds at most \(noteMaxLength) characters.")) }
         return try await send(host, notePath(page: page, widget: widget, text: text, version: version))
     }
 

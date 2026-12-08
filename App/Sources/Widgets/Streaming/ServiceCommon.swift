@@ -277,7 +277,7 @@ struct TrackRow: View {
         HStack(spacing: 8) {
             if showCover { CoverImage(url: cover, size: 36) }
             VStack(alignment: .leading, spacing: 1) {
-                Text(name.isEmpty ? "Untitled" : name)
+                Text(name.isEmpty ? L("Untitled") : name)
                     .font(.callout.weight(current ? .semibold : .regular))
                     .foregroundStyle(current ? Color.accentColor : Color.primary)
                     .lineLimit(1)

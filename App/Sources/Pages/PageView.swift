@@ -42,7 +42,7 @@ struct PageView: View {
         .padding(reserved)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("page-\(page.id)")
-        .accessibilityValue("\(arrangement.mode.rawValue) \(arrangement.cols)x\(arrangement.rows)")
+        .accessibilityValue(Text(verbatim: "\(arrangement.mode.rawValue) \(arrangement.cols)x\(arrangement.rows)"))
     }
 }
 

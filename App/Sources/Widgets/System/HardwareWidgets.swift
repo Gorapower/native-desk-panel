@@ -9,7 +9,7 @@ struct MetersWidget: View {
         let pc = context.session.state?.pc
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                SystemWidgetHeader(title: "MEMORY", trailing: pc?.uptimeSec.map { SystemFormat.uptime(seconds: $0) } ?? "",
+                SystemWidgetHeader(title: L("MEMORY"), trailing: pc?.uptimeSec.map { SystemFormat.uptime(seconds: $0) } ?? "",
                                    tint: SystemMetric.ram.tint)
                 gpuPicker(pc)
             }
@@ -18,7 +18,7 @@ struct MetersWidget: View {
                     VStack(alignment: .leading, spacing: 7) { rows(pc) }
                 }
             } else {
-                SystemWidgetNote(text: "Waiting for the computer's first sample…")
+                SystemWidgetNote(text: L("Waiting for the computer's first sample…"))
             }
         }
         .padding(10)
@@ -33,7 +33,7 @@ struct MetersWidget: View {
         }
         if let total = pc.swapTotalGb, total > 0 {
             let used = pc.swapUsedGb ?? 0
-            SystemMeterRow(title: "Swap",
+            SystemMeterRow(title: L("Swap"),
                            value: "\(SystemFormat.swapGigabytes(used)) / \(SystemFormat.swapGigabytes(total)) GB",
                            fraction: used / total, tint: SystemMetric.swap.tint)
         }
@@ -43,7 +43,7 @@ struct MetersWidget: View {
                            value: mem.text, fraction: mem.fraction, tint: SystemMetric.vram.tint)
         }
         ForEach(pc.disks ?? []) { disk in
-            SystemMeterRow(title: disk.name == "/" ? "Disk" : disk.name, value: "\(Int((disk.fraction * 100).rounded()))%",
+            SystemMeterRow(title: disk.name == "/" ? L("Disk") : disk.name, value: "\(Int((disk.fraction * 100).rounded()))%",
                            fraction: disk.fraction, tint: Color(.systemGray))
         }
     }
@@ -94,7 +94,7 @@ struct GPUDetailsWidget: View {
             } else {
                 VStack(alignment: .leading) {
                     SystemWidgetHeader(title: "GPU", tint: SystemMetric.gpu.tint)
-                    SystemWidgetNote(text: state == nil ? "Waiting…" : adapter > 0 ? "No second GPU" : "No GPU data",
+                    SystemWidgetNote(text: state == nil ? L("Waiting…") : adapter > 0 ? L("No second GPU") : L("No GPU data"),
                                      symbol: "rectangle.3.group")
                 }
             }
@@ -128,8 +128,8 @@ struct GPUDetailsWidget: View {
     }
 
     private func temperatures(_ g: GPUInfo) -> String {
-        [g.temp.map { "\(SystemFormat.whole($0))°C" }, g.hotSpot.map { "hot spot \(SystemFormat.whole($0))°" },
-         g.memTemp.map { "memory \(SystemFormat.whole($0))°" }].compactMap { $0 }.joined(separator: " · ")
+        [g.temp.map { "\(SystemFormat.whole($0))°C" }, g.hotSpot.map { L("hot spot \(SystemFormat.whole($0))°") },
+         g.memTemp.map { L("memory \(SystemFormat.whole($0))°") }].compactMap { $0 }.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -138,22 +138,22 @@ struct GPUDetailsWidget: View {
             SystemMeterRow(title: mem.label, value: mem.text, fraction: mem.fraction, tint: SystemMetric.vram.tint)
         }
         if g.integrated != true, let total = g.sharedTotal, total > 0, let used = g.sharedUsed {
-            SystemMeterRow(title: "Shared memory", value: "\(SystemFormat.oneDecimal(used)) GB", fraction: used / total,
+            SystemMeterRow(title: L("Shared memory"), value: "\(SystemFormat.oneDecimal(used)) GB", fraction: used / total,
                            tint: Color(.systemGray))
         }
         if let power = g.power {
             let limit = g.powerLimit ?? 0
-            SystemMeterRow(title: "Power",
+            SystemMeterRow(title: L("Power"),
                            value: limit > 0 ? "\(SystemFormat.whole(power)) / \(SystemFormat.whole(limit)) W" : "\(SystemFormat.whole(power)) W",
                            fraction: limit > 0 ? power / limit : (g.powerPct ?? 0) / 100, tint: SystemMetric.gpupower.tint)
         } else if let pct = g.powerPct {
-            SystemMeterRow(title: "Power", value: "\(SystemFormat.whole(pct))% of limit", fraction: pct / 100,
+            SystemMeterRow(title: L("Power"), value: L("\(SystemFormat.whole(pct))% of limit"), fraction: pct / 100,
                            tint: SystemMetric.gpupower.tint)
         }
         let hottest = max(g.temp ?? -1, g.hotSpot ?? -1)
         if hottest >= 0 {
             let top = g.tempMax ?? (g.hotSpot != nil ? 110 : 100)
-            SystemMeterRow(title: "Temperature", value: "\(SystemFormat.whole(hottest)) / \(SystemFormat.whole(top))°C",
+            SystemMeterRow(title: L("Temperature"), value: "\(SystemFormat.whole(hottest)) / \(SystemFormat.whole(top))°C",
                            fraction: hottest / top,
                            tint: hottest >= top - 5 ? .red : hottest >= top - 15 ? .orange : SystemMetric.gputemp.tint.opacity(0.8))
         }
@@ -161,11 +161,11 @@ struct GPUDetailsWidget: View {
 
     private func chips(_ g: GPUInfo) -> some View {
         let fan: String? = {
-            if let f = g.fan { return "Fan \(SystemFormat.whole(f))%" + (g.fanRpm.map { " · \(SystemFormat.whole($0)) rpm" } ?? "") }
-            return g.fanRpm.map { "Fan \(SystemFormat.whole($0)) rpm" }
+            if let f = g.fan { return L("Fan \(SystemFormat.whole(f))%") + (g.fanRpm.map { " · \(SystemFormat.whole($0)) rpm" } ?? "") }
+            return g.fanRpm.map { L("Fan \(SystemFormat.whole($0)) rpm") }
         }()
-        let items = [g.clock.map { "Core \(SystemFormat.whole($0)) MHz" }, g.memClock.map { "Memory \(SystemFormat.whole($0)) MHz" },
-                     fan, g.driver.map { "Driver \($0)" }, SystemFormat.gpuSource(g.source)].compactMap { $0 }
+        let items = [g.clock.map { L("Core \(SystemFormat.whole($0)) MHz") }, g.memClock.map { L("Memory \(SystemFormat.whole($0)) MHz") },
+                     fan, g.driver.map { L("Driver \($0)") }, SystemFormat.gpuSource(g.source)].compactMap { $0 }
         return SystemChipFlow(items: items)
     }
 }

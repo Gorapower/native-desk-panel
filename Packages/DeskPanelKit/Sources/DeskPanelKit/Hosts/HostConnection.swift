@@ -42,7 +42,9 @@ public final class HostConnection: Identifiable {
     public let events: HostEvents
     public private(set) var health: HostHealth
     /// A short description of the last failure, for the offline banner. Never contains the token.
-    public private(set) var lastError: String?
+    public var lastError: String? { lastErrorText.map(L) }
+    /// Kept untranslated, so it is shown in the language of the window that shows it.
+    private var lastErrorText: LocalizedText?
     /// When the next poll is due (nil while one is running or the connection is stopped).
     public private(set) var nextAttemptAt: Date?
     public private(set) var isRunning = false
@@ -360,7 +362,7 @@ public final class HostConnection: Identifiable {
         switch result {
         case let .answer(200, body, endpoint):
             guard let state = try? AgentStateDecoder.decode(body) else {
-                recordFailure("The agent's answer could not be read.", at: at)
+                recordFailure(LT("The agent's answer could not be read."), at: at)
                 break
             }
             let update = session.applyPolled(state, ticket: ticket, at: at)
@@ -369,7 +371,7 @@ public final class HostConnection: Identifiable {
         case let .answer(status, _, _) where status == 401 || status == 403:
             recordRefusal(status: status, at: at)
         case let .answer(status, _, _):
-            recordFailure("The agent answered HTTP \(status).", at: at)
+            recordFailure(LT("The agent answered HTTP \(status)."), at: at)
         case let .unreachable(message):
             recordFailure(message, at: at)
         }
@@ -384,7 +386,7 @@ public final class HostConnection: Identifiable {
             activeAddress = endpoint.host
         }
         activeRoute = endpoint.route
-        lastError = nil
+        lastErrorText = nil
         health.lastSuccessAt = time
         health.consecutiveFailures = 0
         let wasRefused = health.unauthorized
@@ -398,18 +400,18 @@ public final class HostConnection: Identifiable {
         guard !isStreaming(at: time) else { return }
         health.unauthorized = true
         health.consecutiveFailures += 1
-        lastError = "The computer refused this device's key (HTTP \(status)). Pair again from the computer's settings."
+        lastErrorText = LT("The computer refused this device's key (HTTP \(status)). Pair again from the computer's settings.")
         bridge.update()
     }
 
-    private func recordFailure(_ message: String, at time: Date) {
+    private func recordFailure(_ message: LocalizedText, at time: Date) {
         guard !isStreaming(at: time) else { return }
         // The refusal is only known while the agent keeps answering 403; an unreachable host is offline.
         let wasRefused = health.unauthorized
         health.unauthorized = false
         if wasRefused { bridge.update() }
         health.consecutiveFailures += 1
-        lastError = message
+        lastErrorText = message
         wantsFullLoad = true // what changed while it was away is loaded when it answers again
     }
 
@@ -559,28 +561,28 @@ public final class HostConnection: Identifiable {
 
     enum FetchResult {
         case answer(status: Int, body: Data, endpoint: Endpoint)
-        case unreachable(String)
+        case unreachable(LocalizedText)
     }
 
     /// Sends one GET over the cable while it is up, then to the host's addresses from the one that answered last.
     /// Only for GETs: a request that may have reached the agent is never sent again unless it is a read.
     private func fetch(_ path: String) async -> FetchResult {
         let endpoints = endpoints() // taken now: another request may move the preferred address while this one waits
-        guard !endpoints.isEmpty else { return .unreachable("No address stored for this computer.") }
-        var lastFailure = "No answer."
+        guard !endpoints.isEmpty else { return .unreachable(LT("No address stored for this computer.")) }
+        var lastFailure: LocalizedText = LT("No answer.")
         for endpoint in endpoints {
-            if Task.isCancelled { return .unreachable("The request was cancelled.") }
+            if Task.isCancelled { return .unreachable(LT("The request was cancelled.")) }
             guard let request = AgentRequest.get(host: endpoint.host, port: endpoint.port, path: path,
                                                  token: credentials.token, identity: identity) else { continue }
             precondition(request.httpMethod == "GET", "only reads are retried on another address")
-            let place = endpoint.route == .cable ? "the USB cable" : endpoint.host
+            let place = endpoint.route == .cable ? L("the USB cable") : endpoint.host
             do {
                 let (response, body) = try await transport.send(request)
                 return .answer(status: response.statusCode, body: body, endpoint: endpoint)
             } catch let error as TransportError {
                 lastFailure = Self.describe(error, address: place)
             } catch {
-                lastFailure = "No answer from \(place)."
+                lastFailure = LT("No answer from \(place).")
             }
         }
         return .unreachable(lastFailure)
@@ -615,11 +617,11 @@ public final class HostConnection: Identifiable {
     /// Sends `POST /api/bridge/clipboard` once, over the cable while it is up, else to the address that answered last.
     /// Never sent again, also not to another address: the first may have received it.
     func postBridgeClipboard(_ text: String) async -> BridgeSendResult {
-        guard let endpoint = endpoints().first else { return .unreachable("No address stored for this computer.") }
+        guard let endpoint = endpoints().first else { return .unreachable(L("No address stored for this computer.")) }
         let result = await BridgeClipboardSender.send(text, host: endpoint.host, port: endpoint.port, token: credentials.token,
                                                       identity: identity, transport: transport)
         if case .unreachable = result, endpoint.route == .cable {
-            return .unreachable("Could not reach the computer over the USB cable.")
+            return .unreachable(L("Could not reach the computer over the USB cable."))
         }
         return result
     }
@@ -646,18 +648,18 @@ public final class HostConnection: Identifiable {
         }
     }
 
-    nonisolated static func describe(_ error: TransportError, address: String) -> String {
+    nonisolated static func describe(_ error: TransportError, address: String) -> LocalizedText {
         switch error {
         case .certificateMismatch:
-            return "The computer at \(address) has a different certificate than the one paired."
+            return LT("The computer at \(address) has a different certificate than the one paired.")
         case .cannotConnect:
-            return "Could not connect to \(address)."
+            return LT("Could not connect to \(address).")
         case .timedOut:
-            return "\(address) did not answer in time."
+            return LT("\(address) did not answer in time.")
         case .cancelled:
-            return "The request was cancelled."
+            return LT("The request was cancelled.")
         case .other:
-            return "No answer from \(address)."
+            return LT("No answer from \(address).")
         }
     }
 }

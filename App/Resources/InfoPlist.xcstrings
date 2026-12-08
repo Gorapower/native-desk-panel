@@ -1,0 +1,602 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel scans the pairing QR code your computer shows and can light the flash as a night flashlight."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمسح Native Desk Panel رمز QR للإقران الذي يعرضه الكمبيوتر، ويمكنه تشغيل الفلاش كمصباح ليلي."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel skenuje párovací QR kód, který zobrazuje váš počítač, a může rozsvítit blesk jako noční svítilnu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel scannt den Kopplungs-QR-Code, den dein Computer anzeigt, und kann den Blitz als Nacht-Taschenlampe nutzen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Native Desk Panel σαρώνει τον κωδικό QR σύζευξης που δείχνει ο υπολογιστής σου και μπορεί να ανάψει το φλας ως νυχτερινό φακό."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel escanea el código QR de emparejamiento que muestra tu ordenador y puede encender el flash como linterna nocturna."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel scanne le code QR de jumelage affiché par votre ordinateur et peut allumer le flash comme lampe de nuit."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel आपके कंप्यूटर पर दिखने वाला पेयरिंग QR कोड स्कैन करता है और रात में टॉर्च के रूप में फ़्लैश जला सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel memindai kode QR pemasangan yang ditampilkan komputer Anda dan dapat menyalakan lampu kilat sebagai senter malam."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel scansiona il codice QR di abbinamento mostrato dal computer e può accendere il flash come torcia notturna."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel は、コンピュータに表示されるペアリング用 QR コードを読み取り、夜間のフラッシュライトとしてフラッシュを点灯できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel은 컴퓨터에 표시된 페어링 QR 코드를 스캔하고, 플래시를 야간 손전등으로 켤 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel scant de koppel-QR-code die je computer toont en kan de flitser als zaklamp voor 's nachts gebruiken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel skanuje kod QR parowania pokazywany przez komputer i może włączyć lampę błyskową jako nocną latarkę."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Native Desk Panel escaneia o código QR de pareamento que seu computador mostra e pode acender o flash como lanterna noturna."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Native Desk Panel lê o código QR de emparelhamento que o computador mostra e pode acender o flash como lanterna noturna."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel scanează codul QR de asociere afișat de computerul tău și poate aprinde blițul ca lanternă de noapte."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel сканирует QR-код привязки, который показывает компьютер, и может включать вспышку как ночной фонарик."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel สแกนรหัส QR สำหรับจับคู่ที่คอมพิวเตอร์ของคุณแสดง และเปิดแฟลชเป็นไฟฉายตอนกลางคืนได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel, bilgisayarınızın gösterdiği eşleştirme QR kodunu tarar ve flaşı gece feneri olarak yakabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel сканує QR-код спарування, який показує комп’ютер, і може вмикати спалах як нічний ліхтарик."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel quét mã QR ghép nối mà máy tính của bạn hiển thị và có thể bật đèn flash làm đèn pin ban đêm."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel 会扫描电脑显示的配对二维码，并可点亮闪光灯作为夜间手电筒。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel 會掃描電腦顯示的配對 QR 碼，並可點亮閃光燈作為夜間手電筒。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel connects to your paired computers on your local network or Tailscale."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتصل Native Desk Panel بأجهزة الكمبيوتر المقترنة على شبكتك المحلية أو عبر Tailscale."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel se připojuje ke spárovaným počítačům ve vaší místní síti nebo přes Tailscale."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel verbindet sich mit deinen gekoppelten Computern in deinem lokalen Netzwerk oder über Tailscale."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Native Desk Panel συνδέεται στους συζευγμένους υπολογιστές σου στο τοπικό σου δίκτυο ή μέσω Tailscale."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel se conecta a tus ordenadores emparejados en tu red local o por Tailscale."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel se connecte à vos ordinateurs jumelés sur votre réseau local ou via Tailscale."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel आपके लोकल नेटवर्क या Tailscale पर आपके जोड़े गए कंप्यूटरों से कनेक्ट होता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel menyambung ke komputer yang Anda pasangkan di jaringan lokal atau Tailscale."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel si connette ai computer abbinati sulla rete locale o su Tailscale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel は、ローカルネットワークまたは Tailscale 経由でペアリング済みのコンピュータに接続します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel은 로컬 네트워크 또는 Tailscale에서 페어링된 컴퓨터에 연결합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel maakt verbinding met je gekoppelde computers op je lokale netwerk of via Tailscale."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel łączy się ze sparowanymi komputerami w sieci lokalnej lub przez Tailscale."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Native Desk Panel se conecta aos seus computadores pareados na rede local ou no Tailscale."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Native Desk Panel liga-se aos computadores emparelhados na rede local ou no Tailscale."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel se conectează la computerele tale asociate în rețeaua locală sau prin Tailscale."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel подключается к привязанным компьютерам в локальной сети или через Tailscale."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel เชื่อมต่อกับคอมพิวเตอร์ที่จับคู่ไว้ผ่านเครือข่ายภายในหรือ Tailscale"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel, eşleştirilmiş bilgisayarlarınıza yerel ağınızda veya Tailscale üzerinden bağlanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel підключається до спарених комп’ютерів у локальній мережі або через Tailscale."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel kết nối tới các máy tính đã ghép nối trong mạng cục bộ hoặc Tailscale của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel 通过本地网络或 Tailscale 连接你已配对的电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Desk Panel 會透過區域網路或 Tailscale 連線到你已配對的電腦。"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Dictation widget listens after you tap its microphone, so your words can be typed on your computer."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تستمع أداة الإملاء بعد أن تضغط على الميكروفون الخاص بها، لكي تُكتب كلماتك على الكمبيوتر."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget Diktát poslouchá po klepnutí na jeho mikrofon, aby se vaše slova mohla napsat na počítači."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Diktat-Widget hört zu, nachdem du auf sein Mikrofon tippst, damit deine Worte auf deinem Computer getippt werden können."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το widget Υπαγόρευσης ακούει αφού πατήσεις το μικρόφωνό του, ώστε τα λόγια σου να πληκτρολογηθούν στον υπολογιστή σου."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El widget Dictado escucha después de que toques su micrófono para que tus palabras se puedan escribir en tu ordenador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le widget Dictée écoute après que vous avez touché son micro, afin que vos paroles puissent être tapées sur votre ordinateur."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिक्टेशन विजेट उसके माइक्रोफ़ोन पर टैप करने के बाद सुनता है, ताकि आपके शब्द आपके कंप्यूटर पर टाइप हो सकें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget Dikte mendengarkan setelah Anda mengetuk mikrofonnya, agar kata-kata Anda dapat diketik di komputer Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il widget Dettatura ascolta dopo che ne tocchi il microfono, così le tue parole possono essere digitate sul computer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力ウィジェットはマイクをタップすると聞き取りを始め、話した言葉をコンピュータで入力できるようにします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받아쓰기 위젯은 마이크를 탭한 후 듣기 시작하여 말한 내용을 컴퓨터에 입력할 수 있게 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De dicteerwidget luistert nadat je op de microfoon tikt, zodat je woorden op je computer kunnen worden getypt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widżet Dyktowanie słucha po stuknięciu jego mikrofonu, aby twoje słowa mogły zostać wpisane na komputerze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O widget Ditado escuta depois que você toca no microfone dele, para que suas palavras possam ser digitadas no computador."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O widget Ditado ouve depois de tocar no microfone dele, para que as suas palavras possam ser escritas no computador."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgetul Dictare ascultă după ce îi atingi microfonul, ca vorbele tale să poată fi tastate pe computer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виджет «Диктовка» слушает после нажатия на его микрофон, чтобы ваши слова можно было напечатать на компьютере."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิดเจ็ตพูดเพื่อพิมพ์จะฟังหลังจากคุณแตะไมโครโฟน เพื่อให้คำพูดของคุณถูกพิมพ์บนคอมพิวเตอร์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikte widget'ı, mikrofonuna dokunduktan sonra dinler; böylece sözleriniz bilgisayarınızda yazılabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Віджет «Диктування» слухає після торкання його мікрофона, щоб ваші слова можна було надрукувати на комп’ютері."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget Đọc chính tả lắng nghe sau khi bạn chạm vào micrô, để lời nói của bạn được nhập trên máy tính."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点听写小组件的麦克风后它会开始聆听，以便你说的话可以输入到电脑上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下聽寫小工具的麥克風後，它會開始聆聽，讓你說的話可以輸入到電腦上。"
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Dictation widget turns what you say into text, which it types on the computer the widget belongs to."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحوّل أداة الإملاء ما تقوله إلى نص وتكتبه على الكمبيوتر الذي تنتمي إليه الأداة."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget Diktát převádí, co řeknete, na text, který napíše na počítači, ke kterému widget patří."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Diktat-Widget wandelt Gesprochenes in Text um und tippt ihn auf dem Computer, zu dem das Widget gehört."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το widget Υπαγόρευσης μετατρέπει όσα λες σε κείμενο, το οποίο πληκτρολογεί στον υπολογιστή στον οποίο ανήκει το widget."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El widget Dictado convierte lo que dices en texto, que escribe en el ordenador al que pertenece el widget."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le widget Dictée transforme ce que vous dites en texte, qu’il tape sur l’ordinateur auquel le widget appartient."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिक्टेशन विजेट आपकी बात को टेक्स्ट में बदलता है और उसे उस कंप्यूटर पर टाइप करता है जिसका यह विजेट है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget Dikte mengubah ucapan Anda menjadi teks, yang diketiknya di komputer pemilik widget tersebut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il widget Dettatura trasforma ciò che dici in testo, che digita sul computer a cui appartiene il widget."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力ウィジェットは話した内容をテキストに変換し、そのウィジェットが属するコンピュータで入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받아쓰기 위젯은 말한 내용을 텍스트로 바꾸어 위젯이 속한 컴퓨터에 입력합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De dicteerwidget zet wat je zegt om in tekst en typt die op de computer waar de widget bij hoort."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widżet Dyktowanie zamienia to, co mówisz, na tekst, który wpisuje na komputerze, do którego należy widżet."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O widget Ditado transforma o que você diz em texto, que ele digita no computador ao qual o widget pertence."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O widget Ditado transforma o que diz em texto, que escreve no computador a que o widget pertence."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgetul Dictare transformă ce spui în text, pe care îl tastează pe computerul căruia îi aparține widgetul."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виджет «Диктовка» превращает вашу речь в текст и печатает его на компьютере, которому принадлежит виджет."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วิดเจ็ตพูดเพื่อพิมพ์จะแปลงสิ่งที่คุณพูดเป็นข้อความ แล้วพิมพ์บนคอมพิวเตอร์ที่วิดเจ็ตนั้นเป็นของ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikte widget'ı söylediklerinizi metne dönüştürür ve widget'ın ait olduğu bilgisayarda yazar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Віджет «Диктування» перетворює вашу мову на текст і друкує його на комп’ютері, якому належить віджет."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget Đọc chính tả chuyển lời bạn nói thành văn bản và nhập nó trên máy tính mà widget thuộc về."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写小组件会将你说的话转换为文本，并在该小组件所属的电脑上输入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫小工具會將你說的話轉換為文字，並在該小工具所屬的電腦上輸入。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

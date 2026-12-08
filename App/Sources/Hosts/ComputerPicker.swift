@@ -40,7 +40,7 @@ struct ComputerPickerMenu: View {
     }
 
     private func subtitle(_ choice: HostPicker.Choice) -> String {
-        if choice.isPick, !choice.isShown { return "\(choice.phase.title) · your pick" }
+        if choice.isPick, !choice.isShown { return L("\(choice.phase.title) · your pick") }
         return choice.phase.title
     }
 }
@@ -60,14 +60,14 @@ struct FailoverBanner: View {
                     .font(.title3)
                     .foregroundStyle(.orange)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Showing \(shownName)")
+                    Text(L("Showing \(shownName)"))
                         .font(.subheadline.bold())
-                    Text("\(pickName) has not answered for 30 seconds. This window goes back to it as soon as it answers.")
+                    Text(L("\(pickName) has not answered for 30 seconds. This window goes back to it as soon as it answers."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let since = picker.failedOverAt {
-                        Text("Since \(since.formatted(date: .omitted, time: .standard))")
+                        Text(L("Since \(since.formatted(date: .omitted, time: .standard))"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -75,7 +75,7 @@ struct FailoverBanner: View {
                 Spacer(minLength: 8)
                 Button("Stay") { picker.select(shown) }
                     .buttonStyle(.bordered)
-                    .accessibilityHint("Makes \(shownName) your pick")
+                    .accessibilityHint(L("Makes \(shownName) your pick"))
             }
             .padding(12)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
