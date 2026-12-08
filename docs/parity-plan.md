@@ -113,7 +113,7 @@ S0 ─▶ S1 ─┬─▶ S2 ─┬─▶ S3, S4, S5, S6, S7, S8, S9, S11, S16, 
 | INV-3 Wake-on-LAN | S16 | Request the multicast entitlement; until granted, check whether a subnet-directed broadcast fails on device |
 | INV-4 Proximity wake | S13 | Is an "object removed" transition usable as wake, given iOS blanks the screen while covered? iPhone only |
 | INV-5 Torch permission | S13 | Does torch use trigger the camera permission prompt? |
-| INV-6 `phonebox://` scheme | S0 (settled) | Settled by `AGENTS.md`: the app registers its own `nativedeskpanel` scheme and only parses `phonebox://pair` links that are scanned or pasted |
+| INV-6 `phonebox://` scheme | S14 (settled) | **Decision:** the app registers only its own `nativedeskpanel` scheme (`project.yml`) and never `phonebox`, because two apps registering one scheme leaves iOS's choice undefined and the stock PhoneBox app may be installed beside this one. `phonebox://pair?…` and `https://ersinkoc.github.io/phonebox/pair/#…` links are still parsed when scanned or pasted, and `nativedeskpanel://pair?…` opens the app. Consequence: the agent's "Open in PhoneBox" button does not open this app; users scan or paste. Checked by `App/Tests/URLSchemeTests.swift` (only `nativedeskpanel` in the built Info.plist; both link forms parse) |
 | INV-7 Control Center clipboard send | S17 | Can an iOS 18 `ControlWidget` intent read the pasteboard without opening the app? |
 
 Physical-device follow-ups (not merge blockers): USB relay with a real usbmuxd on macOS, Linux and Windows hosts;
