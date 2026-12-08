@@ -131,7 +131,7 @@ public struct FeedbackSettings: Equatable, Sendable {
         let rev: String?
         switch config?["soundRevs"]?["notify"] {
         case let .string(s)?: rev = s.isEmpty ? nil : s
-        case let .number(n)?: rev = n.rounded() == n ? String(Int64(n)) : String(n)
+        case let .number(n)?: rev = JSONValue.number(n).int64Value.map(String.init) ?? String(n)
         default: rev = nil
         }
         self.init(vibrate: display["vibrate"]?.boolValue != false,

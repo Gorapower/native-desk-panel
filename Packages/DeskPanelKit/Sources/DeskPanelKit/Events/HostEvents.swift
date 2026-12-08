@@ -22,8 +22,6 @@ public final class HostEvents {
     public nonisolated let hostID: HostID
     /// This host's notifications on this phone, newest first.
     public private(set) var inbox: NotificationInbox
-    /// Counts the commands routed (for views that want to know something arrived).
-    public private(set) var routedCount = 0
 
     @ObservationIgnored private let deviceID: String
     @ObservationIgnored private let store: HostLocalStore
@@ -69,7 +67,6 @@ public final class HostEvents {
             inbox.add(notification, at: now())
             store.set(inbox, for: NotificationInbox.storeKey)
         }
-        routedCount += 1
         for subscriber in subscribers { subscriber.handler(command) }
     }
 }

@@ -40,6 +40,11 @@ public struct SmartStack: Equatable, Sendable {
         }
     }
 
+    /// Changes when the cards or their timing change (a new layout from the computer): the view starts over then.
+    public var identity: String {
+        cards.map { "\($0.id)=\($0.type)" }.joined(separator: ",") + "|\(interval)"
+    }
+
     /// Parses `options.widgets`: an array of `{id,type,options,enabled}` or type names, or a string (a JSON array,
     /// or names separated by commas or lines). No nested stacks or `command` cards; disabled cards are left out.
     static func cards(_ raw: JSONValue?) -> [Card] {
@@ -84,7 +89,7 @@ public struct SmartStack: Equatable, Sendable {
             let id: String
             switch object["id"] {
             case let .string(s)? where !s.isEmpty: id = s
-            case let .number(n)?: id = n.rounded() == n ? String(Int64(n)) : String(n)
+            case let .number(n)?: id = JSONValue.number(n).int64Value.map(String.init) ?? String(n)
             default: id = "card-\(index)"
             }
             let options = object["options"].flatMap { $0 == .null ? nil : $0 } ?? .object([:])

@@ -193,6 +193,7 @@ struct HostPanelView: View {
     /// Lets this host's events move this panel.
     private func startEvents() {
         events.attach(scene: { scene }, overlayOpen: { overviewShown || statusShown })
+        events.resetIdle = { scene.touch() }
         events.closeOverlays = {
             overviewShown = false
             statusShown = false

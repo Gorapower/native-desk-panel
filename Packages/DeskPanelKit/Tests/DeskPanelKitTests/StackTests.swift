@@ -30,6 +30,9 @@ final class StackTests: XCTestCase {
         XCTAssertEqual(stack.cards[0].options["seconds"], .bool(true))
         XCTAssertEqual(stack.interval, 20)
         XCTAssertTrue(stack.showsDots)
+        XCTAssertEqual(stack.identity, "c1=clock,card-1=weather,card-5=stat,g=gauge|20.0")
+        XCTAssertNotEqual(SmartStack(options: try json(#"{"widgets":["clock"]}"#)).identity,
+                          SmartStack(options: try json(#"{"widgets":["clock","media"]}"#)).identity)
     }
 
     func testCardsFromTextAndDefaults() throws {

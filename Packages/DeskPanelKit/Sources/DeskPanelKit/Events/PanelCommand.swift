@@ -101,7 +101,7 @@ public struct PageRequest: Equatable, Sendable {
         let page: String
         switch data["page"] {
         case let .string(s)?: page = s
-        case let .number(n)?: page = n.rounded() == n ? String(Int64(n)) : String(n)
+        case let .number(n)?: page = JSONValue.number(n).int64Value.map(String.init) ?? String(n)
         default: return nil
         }
         guard !page.isEmpty else { return nil }
@@ -163,7 +163,7 @@ public struct PanelNotification: Equatable, Sendable {
         let page: String?
         switch data["page"] {
         case let .string(s)?: page = s.isEmpty ? nil : s
-        case let .number(n)?: page = n.rounded() == n ? String(Int64(n)) : String(n)
+        case let .number(n)?: page = JSONValue.number(n).int64Value.map(String.init) ?? String(n)
         default: page = nil
         }
         let seconds = data["seconds"]?.lenientDouble ?? 0

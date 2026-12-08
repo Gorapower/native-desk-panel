@@ -74,6 +74,11 @@ final class EventsTests: XCTestCase {
         // A page given as a number, as a webhook may send it.
         let numeric = PanelEvent(seq: 1, kind: "notify", data: .object(["title": .string("n"), "page": .number(2)]))
         XCTAssertEqual(PanelCommand(numeric, deviceID: "a"), .notify(PanelNotification(title: "n", page: "2")))
+        // A webhook body is passed through as sent: a huge number is a page that does not exist, not a crash.
+        let huge = PanelEvent(seq: 2, kind: "goto", data: .object(["page": .number(1e300)]))
+        XCTAssertEqual(PanelCommand(huge, deviceID: "a"), .goto(PageRequest(page: String(1e300))))
+        let hugeNotify = PanelEvent(seq: 3, kind: "notify", data: .object(["title": .string("x"), "page": .number(-1e20)]))
+        XCTAssertEqual(PanelCommand(hugeNotify, deviceID: "a"), .notify(PanelNotification(title: "x", page: String(-1e20))))
     }
 
     func testTargetedGotoReachesOnlyTheNamedPhone() throws {

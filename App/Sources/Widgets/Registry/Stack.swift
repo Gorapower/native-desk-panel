@@ -10,7 +10,10 @@ extension WidgetRegistryGroup {
     static let stackWidgets = WidgetRegistryGroup(slice: .s12, entries: [
         WidgetRegistration("rules") { context in RulesWidget(context: context) },
         // Each card draws its own card (or is bare), so the stack itself has none.
-        WidgetRegistration("stack", bare: true) { context in SmartStackWidget(context: context) },
+        WidgetRegistration("stack", bare: true) { context in
+            // A new card list starts the stack over, so its turn never points past the cards it has now.
+            SmartStackWidget(context: context).id(SmartStack(options: context.options).identity)
+        },
         WidgetRegistration("pagebuttons", bare: true) { context in PageButtonsWidget(context: context) },
     ])
 }

@@ -49,6 +49,10 @@ final class PanelEventsController {
     @ObservationIgnored var perform: (Move) -> Void = { _ in }
     /// Closes the view's sheets and overview; set by the view.
     @ObservationIgnored var closeOverlays: () -> Void = {}
+    /// Starts the view's idle time again; set by the view.
+    @ObservationIgnored var resetIdle: () -> Void = {}
+    /// The agent time (`ts`) of the last state whose rule list was looked at.
+    @ObservationIgnored private var rulesCheckedAt: Int64?
 
     init(connection: HostConnection) {
         self.connection = connection
@@ -97,11 +101,12 @@ final class PanelEventsController {
 
     private func handle(_ command: PanelCommand) {
         let now = Date()
+        // The toast, chime and vibration do not need the pages (they may still be loading).
+        if case let .notify(notification) = command { notify(notification, at: now) }
         guard let scene = currentScene?(), let layout = scene.layout,
               let context = context(scene: scene, overlayOpen: overlayOpen(), now: now) else { return }
         switch command {
         case let .notify(notification):
-            notify(notification, at: now)
             if let request = notification.pageRequest {
                 switcher.request(request, layout: layout, context: context, at: now)
             }
@@ -117,7 +122,7 @@ final class PanelEventsController {
         case .refresh, .reload, .other:
             break // the session already asked for its data again
         }
-        tick(at: now)
+        // Requests that arrive together are looked at together: the next tick (within 250 ms) pumps the queue.
     }
 
     private func notify(_ notification: PanelNotification, at now: Date) {
@@ -169,6 +174,8 @@ final class PanelEventsController {
     func stay(_ request: PageSwitcher.Request) {
         feedback.tap()
         switcher.dismiss(request.id)
+        // Staying when nobody seemed around counts as being around: the idle time starts again.
+        if request.kind == .home { resetIdle() }
         tick(at: Date())
     }
 
@@ -187,7 +194,11 @@ final class PanelEventsController {
             setNotice(nil)
             return
         }
-        switcher.activeRules(connection.state?.rules, at: now)
+        // Only a new state says which rules are active: a list held from before a rule started proves nothing.
+        if let state = connection.state, state.ts != rulesCheckedAt {
+            rulesCheckedAt = state.ts
+            switcher.activeRules(state.rules, at: now)
+        }
         if let until = context.rulesPausedUntil, until > now { switcher.dropRuleRequests() }
         if switcher.idleReturnAllowed(context, at: now) {
             if context.currentID == context.homeID {
