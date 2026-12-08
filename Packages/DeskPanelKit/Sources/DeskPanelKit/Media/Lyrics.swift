@@ -1,3 +1,7 @@
+// Adapted from PhoneBox `android/app/src/main/assets/www/widgets/lyrics.js` (`parseLrc`, `lyricAt`, `parsePlayerOffsets`,
+// `offsetFor`) and `agent/PhoneBox.Agent/LyricsService.cs` (LyricsResult).
+// Copyright (c) 2026 Ersin KOÇ. Licensed under the MIT License; see THIRD-PARTY-NOTICES.md.
+
 import Foundation
 
 /// `LyricsResult` on the agent (`LyricsService.cs`): the answer of `GET /api/lyrics`. `status` is `ok`, `notfound`,

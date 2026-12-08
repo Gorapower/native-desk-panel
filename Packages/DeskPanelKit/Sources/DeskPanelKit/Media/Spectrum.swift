@@ -1,3 +1,6 @@
+// Adapted from PhoneBox `android/app/src/main/assets/www/widgets/spectrum.js` (band merging, fall and peak caps).
+// Copyright (c) 2026 Ersin KOÇ. Licensed under the MIT License; see THIRD-PARTY-NOTICES.md.
+
 import Foundation
 
 /// `GET /api/spectrum`: `shown` is false when no enabled page has the widget (the agent then does not capture),

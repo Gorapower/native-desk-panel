@@ -453,7 +453,12 @@ final class MediaCommandTests: XCTestCase {
 
     func testStreamedSpectrumFramesReachTheSession() async {
         let session = HostSession(hostID: HostID(String(repeating: "c", count: 64)))
-        _ = session.applyStream(SSEFrame(event: "spectrum", data: #"{"b":[1,2,3]}"#), at: Date())
+        let first = Date(timeIntervalSince1970: 100)
+        _ = session.applyStream(SSEFrame(event: "spectrum", data: #"{"b":[1,2,3]}"#), at: first)
         XCTAssertEqual(session.spectrum, [1, 2, 3])
+        XCTAssertEqual(session.spectrumAt, first)
+        // the same bands again (a steady tone) still count as a fresh frame
+        _ = session.applyStream(SSEFrame(event: "spectrum", data: #"{"b":[1,2,3]}"#), at: first.addingTimeInterval(0.05))
+        XCTAssertEqual(session.spectrumAt, first.addingTimeInterval(0.05))
     }
 }

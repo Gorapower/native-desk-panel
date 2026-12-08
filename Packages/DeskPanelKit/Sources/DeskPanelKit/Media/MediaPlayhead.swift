@@ -1,3 +1,6 @@
+// Adapted from PhoneBox `android/app/src/main/assets/www/main.js` (`mediaPosMs`, `mediaFrom`).
+// Copyright (c) 2026 Ersin KOÇ. Licensed under the MIT License; see THIRD-PARTY-NOTICES.md.
+
 import Foundation
 
 /// The song shown and its position, counted on the phone between the agent's samples.

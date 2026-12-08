@@ -243,7 +243,7 @@ other themes). The fake agent generates the wallpaper, page and photo pictures i
 `curl 'localhost:18767/rule/on?id=bedtime'` (and `rule/off`), **Always On** in the overview, `notify?…&wake=1` lifts it
 for 30 s; standby: `kill -USR2 <pid>` and watch **Display › Screen** on the Connection screen. Use `--reusable-code` to pair both simulators with one start.
 
-Media (S5): `--config synthetic/config/media.json` puts every S5 widget on three pages (`music`, `listen`, `bars`);
+Media (S5): `--config synthetic/config/media.json` puts every S5 widget on four pages (`music`, `listen`, `bars`, and `small` at the stock default and minimum sizes);
 players, volumes, lyrics, covers and spectrum frames are simulated per `--os` (`Tools/fake-agent/media_sim.py`: two
 players and per-app volume on Windows, per-app volume on Linux, neither and no analyzer on macOS). Its POSTs only change
 that simulation and appear in `curl localhost:18767/actions`.

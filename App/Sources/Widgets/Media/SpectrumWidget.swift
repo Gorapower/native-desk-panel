@@ -53,8 +53,13 @@ struct SpectrumWidget: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onChange(of: context.session.spectrum) { _, bands in
-            if let bands { frame(bands) }
+        .onChange(of: context.session.spectrumAt) { _, _ in
+            // every frame counts, also one with the same bands as the one before (a steady tone)
+            if let bands = context.session.spectrum { frame(bands) }
+        }
+        .onAppear {
+            if let at = context.session.spectrumAt, Date().timeIntervalSince(at) < MediaPolling.spectrumStale,
+               let bands = context.session.spectrum { frame(bands) }
         }
         .task(id: options.style == .album ? (context.session.state?.playback.media?.artId ?? 0) : -1) {
             guard options.style == .album else { return }

@@ -15,8 +15,6 @@ final class MediaFeed {
     private(set) var busy: Set<String> = []
     /// A volume an answer reported, shown until the state has caught up.
     private(set) var levelAnswer: (level: AudioLevel, perApp: Bool, until: TimeInterval)?
-    /// Whether the last `GET /api/media` failed (the state still carries the song).
-    private(set) var readFailed = false
     @ObservationIgnored private var statusTask: Task<Void, Never>?
 
     init(connection: HostConnection) {
@@ -45,9 +43,8 @@ final class MediaFeed {
     func poll() async -> TimeInterval? {
         do {
             take(try await connection.readMedia())
-            readFailed = false
         } catch {
-            readFailed = true
+            // the state still carries the song; the next read tries again
         }
         return MediaPolling.mediaInterval
     }
@@ -135,16 +132,24 @@ final class AlbumArt {
     private(set) var color: RGBColor?
     @ObservationIgnored private var loadedID: Int64?
 
+    /// Loads the cover for `id` (run as the view's task for that id: cancelled when the id changes). A failed read is
+    /// tried again a few times; only a cover that arrived counts as loaded.
     func load(id: Int64, from connection: HostConnection) async {
         guard id != loadedID else { return }
-        loadedID = id
-        guard id != 0 else { image = nil; color = nil; return }
-        guard let data = try? await connection.albumArt(id: id), loadedID == id, let picture = UIImage(data: data) else {
-            if loadedID == id { image = nil; color = nil }
-            return
+        guard id != 0 else { loadedID = 0; image = nil; color = nil; return }
+        image = nil
+        color = nil
+        for attempt in 0..<4 {
+            if attempt > 0 { try? await Task.sleep(nanoseconds: UInt64(attempt) * 3_000_000_000) }
+            guard !Task.isCancelled else { return }
+            if let data = try? await connection.albumArt(id: id), let picture = UIImage(data: data) {
+                guard !Task.isCancelled else { return }
+                loadedID = id
+                image = picture
+                color = Self.averageColor(picture)
+                return
+            }
         }
-        image = picture
-        color = Self.averageColor(picture)
     }
 
     /// The picture drawn into one pixel.

@@ -63,7 +63,7 @@ struct LyricsWidget: View {
             }
             return next
         }
-        .task(id: trackKey) { await fetch(trackKey) }
+        .task(id: "\(trackKey)|\(options.lookup)") { await fetch(trackKey) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lyrics-widget")
     }
@@ -102,14 +102,16 @@ private struct TimedLyrics: View {
     private var canSeek: Bool { feed.media?.seekable == true }
 
     var body: some View {
+        GeometryReader { box in
+        let small = box.size.height < 110 // a short tile (the stock 3×2 minimum): smaller lines
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                        row(index, line)
+                        row(index, line, small: small)
                     }
                 }
-                .padding(.vertical, 60)
+                .padding(.vertical, small ? 24 : 60)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.15),
@@ -124,15 +126,16 @@ private struct TimedLyrics: View {
             }
             .onChange(of: feed.playhead) { _, _ in update() }
         }
+        }
     }
 
-    private func row(_ index: Int, _ line: LyricLine) -> some View {
+    private func row(_ index: Int, _ line: LyricLine, small: Bool) -> some View {
         let state = index == lit ? 0 : (lit.map { index < $0 } ?? false) ? -1 : 1
         return Group {
             if line.text.isEmpty {
-                Image(systemName: "music.note").font(.title3)
+                Image(systemName: "music.note").font(small ? .callout : .title3)
             } else {
-                Text(line.text).font(state == 0 ? .title3.weight(.bold) : .title3)
+                Text(line.text).font(small ? (state == 0 ? .callout.weight(.bold) : .callout) : (state == 0 ? .title3.weight(.bold) : .title3))
             }
         }
         .foregroundStyle(state == 0 ? AnyShapeStyle(look.accentColor) : AnyShapeStyle(look.text.opacity(state < 0 ? 0.35 : 0.6)))
@@ -167,3 +170,4 @@ private struct TimedLyrics: View {
         Task { await feed.send(.seek(ms: ms), key: "seek") }
     }
 }
+

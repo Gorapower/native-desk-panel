@@ -297,6 +297,95 @@
       "options": null
      }
     ]
+   },
+   {
+    "id": "small",
+    "title": "Small tiles",
+    "icon": "\ud83d\udd08",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "np-min",
+      "type": "media",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "volume": true
+      }
+     },
+     {
+      "id": "vol-default",
+      "type": "volume",
+      "x": 4,
+      "y": 0,
+      "w": 2,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     },
+     {
+      "id": "vol-min",
+      "type": "volume",
+      "x": 6,
+      "y": 0,
+      "w": 2,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     },
+     {
+      "id": "ly-min",
+      "type": "lyrics",
+      "x": 8,
+      "y": 0,
+      "w": 3,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "lookup": true
+      }
+     },
+     {
+      "id": "sp-min",
+      "type": "spectrum",
+      "x": 4,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     },
+     {
+      "id": "np-default",
+      "type": "media",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 4,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     }
+    ]
    }
   ],
   "cameras": [],

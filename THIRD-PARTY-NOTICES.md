@@ -72,8 +72,15 @@ Adapted files:
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/AI/Quotas.swift` ← `main.js` (`paceInfo`, `providersFor`, `quotaWanted`),
   `widgets/basic.js` (`W.quotas`, `W['llama-swap']`), `widgets/pc.js` (`W.quotaring`) and
   `agent/PhoneBox.Agent/QuotaMonitor.cs`, `CodexBar.cs` (records)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Media/MediaPlayhead.swift` ← `android/app/src/main/assets/www/main.js`
+  (`mediaPosMs`, `mediaFrom`: counting the position between samples, easing and the seek hold)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Media/Lyrics.swift` ← `android/app/src/main/assets/www/widgets/lyrics.js`
+  (`parseLrc`, `lyricAt`, `parsePlayerOffsets`, `offsetFor`, the display states) and `agent/PhoneBox.Agent/LyricsService.cs`
+  (LyricsResult)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Media/Spectrum.swift` (band merging, fall and peak caps; the palettes are
+  this project's own) ← `android/app/src/main/assets/www/widgets/spectrum.js`
 
-The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/` and `deck/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
+The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/` and `media/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 
 ```
 MIT License

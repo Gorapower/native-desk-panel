@@ -12,6 +12,8 @@ struct NowPlayingWidget: View {
     @State private var scrub: Double?
     @State private var scrubTrack: String?
     @State private var volumeDrag: Double?
+    /// The player shown when the volume drag began: a level meant for it must not reach another.
+    @State private var volumePlayer: String?
     @State private var swipe: CGFloat = 0
     @State private var switching = false
     @Environment(\.panelLook) private var look
@@ -48,7 +50,39 @@ struct NowPlayingWidget: View {
     @ViewBuilder
     private func content(size: CGSize, wide: Bool, compact: Bool) -> some View {
         let media = feed.media
-        if wide {
+        if compact {
+            // a short tile (the stock 4×2 minimum): a small cover, the title, and one row of buttons and volume
+            HStack(spacing: 10) {
+                if size.width > 260 { cover(media).frame(width: size.height - 20) }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(media.map { $0.title.isEmpty ? "Unknown track" : $0.title } ?? "Nothing playing")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(look.text)
+                            .lineLimit(1)
+                            .accessibilityIdentifier("media-title")
+                        if let media, MediaRules.canSwitchPlayers(media, perApp: options.perApp) {
+                            Button { Task { await select(1) } } label: {
+                                Text(MediaRules.playerCounter(media)).font(.caption2.monospacedDigit().weight(.semibold))
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(look.accentColor)
+                            .disabled(switching)
+                            .accessibilityLabel("Next player, \(MediaRules.playerCounter(media))")
+                        }
+                    }
+                    if let media, media.hasLength {
+                        TimelineView(.periodic(from: .now, by: look.eInk ? 5 : 1)) { _ in
+                            ProgressView(value: feed.playhead?.progress(at: MediaFeed.now) ?? 0)
+                                .tint(look.accentColor)
+                        }
+                        .accessibilityHidden(true)
+                    }
+                    Spacer(minLength: 0)
+                    controls(media, compact: true)
+                }
+            }
+        } else if wide {
             HStack(spacing: 12) {
                 cover(media).frame(width: min(size.height - 20, size.width * 0.4))
                 VStack(alignment: options.centered ? .center : .leading, spacing: 6) {
@@ -147,27 +181,38 @@ struct NowPlayingWidget: View {
     @ViewBuilder
     private func controls(_ media: MediaSnapshot?, compact: Bool) -> some View {
         VStack(spacing: 6) {
-            position(media)
-            HStack(spacing: 18) {
-                transport("prev", .previous, symbol: "backward.fill", label: "Previous track", enabled: media != nil)
-                transport("playpause", .playPause, symbol: media?.playing == true ? "pause.fill" : "play.fill",
-                          label: media?.playing == true ? "Pause" : "Play", enabled: true, prominent: true)
-                transport("next", .next, symbol: "forward.fill", label: "Next track", enabled: media != nil)
+            if !compact { position(media) }
+            if compact {
+                // a short tile (the stock 4×2 minimum): the buttons and the volume share one row
+                HStack(spacing: 8) {
+                    transportButtons(media, small: true)
+                    volumeRow(showValue: false)
+                }
+            } else {
+                HStack(spacing: 18) { transportButtons(media, small: false) }
+                    .frame(maxWidth: .infinity)
+                volumeRow()
             }
-            .frame(maxWidth: .infinity)
-            if !compact { volumeRow() }
             MediaStatusLine(feed: feed)
         }
     }
 
+    @ViewBuilder
+    private func transportButtons(_ media: MediaSnapshot?, small: Bool) -> some View {
+        transport("prev", .previous, symbol: "backward.fill", label: "Previous track", enabled: media != nil, small: small)
+        transport("playpause", .playPause, symbol: media?.playing == true ? "pause.fill" : "play.fill",
+                  label: media?.playing == true ? "Pause" : "Play", enabled: true, prominent: true, small: small)
+        transport("next", .next, symbol: "forward.fill", label: "Next track", enabled: media != nil, small: small)
+    }
+
     private func transport(_ key: String, _ command: MediaCommand, symbol: String, label: String, enabled: Bool,
-                           prominent: Bool = false) -> some View {
+                           prominent: Bool = false, small: Bool = false) -> some View {
         Button {
             Task { await feed.send(command, key: key) }
         } label: {
             Image(systemName: symbol)
-                .font(prominent ? .title : .title3)
-                .frame(width: prominent ? 52 : 40, height: prominent ? 52 : 40)
+                .font(small ? .body : prominent ? .title : .title3)
+                .frame(width: small ? 32 : prominent ? 52 : 40, height: small ? 32 : prominent ? 52 : 40)
                 .background(prominent ? AnyShapeStyle(look.accentColor.opacity(0.22)) : AnyShapeStyle(Color.clear), in: Circle())
                 .contentShape(Circle())
         }
@@ -239,7 +284,7 @@ struct NowPlayingWidget: View {
     }
 
     @ViewBuilder
-    private func volumeRow() -> some View {
+    private func volumeRow(showValue: Bool = true) -> some View {
         let level = feed.level(perApp: options.perApp)
         let usable = level?.canControl == true
         HStack(spacing: 8) {
@@ -256,10 +301,11 @@ struct NowPlayingWidget: View {
             .accessibilityIdentifier("media-mute")
             Slider(value: Binding(get: { volumeDrag ?? Double(level?.volume ?? 0) }, set: { volumeDrag = $0 }),
                    in: 0...100, step: 1) { began in
-                guard !began, let value = volumeDrag else { return }
-                let track = feed.media?.app
+                if began { volumePlayer = feed.media?.app; return }
+                guard let value = volumeDrag else { return }
+                let track = volumePlayer
                 Task {
-                    // bound to the player shown when it moved: a level for Chrome must not reach Spotify
+                    // bound to the player shown when the drag began: a level for Chrome must not reach Spotify
                     if !options.perApp || feed.media?.app == track {
                         await feed.send(.setVolume(level: Int(value.rounded()), perApp: options.perApp), key: "volume")
                     }
@@ -270,10 +316,12 @@ struct NowPlayingWidget: View {
             .tint(look.accentColor)
             .accessibilityLabel(options.perApp ? "App volume" : "Volume")
             .accessibilityIdentifier("media-volume")
-            Text(level.map { String(Int((volumeDrag ?? Double($0.volume)).rounded())) } ?? "n/a")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(minWidth: 26, alignment: .trailing)
+            if showValue {
+                Text(level.map { String(Int((volumeDrag ?? Double($0.volume)).rounded())) } ?? "n/a")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 26, alignment: .trailing)
+            }
         }
         .opacity(usable ? 1 : 0.5)
     }
