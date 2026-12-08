@@ -11,6 +11,7 @@ struct PageView: View {
     var reserved: EdgeInsets = EdgeInsets()
     /// A long press on an empty spot (the overview).
     var onLongPress: () -> Void = {}
+    @Environment(\.panelLook) private var look
 
     var body: some View {
         GeometryReader { proxy in
@@ -27,7 +28,8 @@ struct PageView: View {
     }
 
     private func grid(_ arrangement: PageArrangement) -> some View {
-        PanelGridLayout(cols: arrangement.cols, rows: arrangement.rows, spacing: PageMetrics.spacing) {
+        let appearance = look.page(page.id)
+        return PanelGridLayout(cols: arrangement.cols, rows: arrangement.rows, spacing: look.spacing(appearance)) {
             ForEach(arrangement.items) { item in
                 WidgetView(context: WidgetContext(
                     connection: connection, page: page, widget: item.widget,
@@ -36,7 +38,7 @@ struct PageView: View {
                 .gridPlace(item.rect)
             }
         }
-        .padding(PageMetrics.padding)
+        .padding(look.pagePadding(appearance))
         .padding(reserved)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("page-\(page.id)")

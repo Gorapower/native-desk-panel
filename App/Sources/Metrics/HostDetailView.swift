@@ -5,6 +5,8 @@ import SwiftUI
 /// given, never a shared "current host".
 struct HostDetailView: View {
     let connection: HostConnection
+    /// The panel's display behavior, when this screen was opened from the panel.
+    var display: PanelDisplayController? = nil
     let forget: () -> Void
     @State private var confirmForget = false
 
@@ -17,6 +19,7 @@ struct HostDetailView: View {
                     StatusBanner(connection: connection, phase: phase, now: context.date)
                     AgentUpdateNoticeView(notice: connection.state?.readings.update)
                     BridgeCard(connection: connection)
+                    if let display { DisplayStatusCard(display: display) }
                     if let pc = connection.state?.pc {
                         MetricsGrid(pc: pc, history: connection.history)
                             .opacity(phase == .online ? 1 : 0.55)
