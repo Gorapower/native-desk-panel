@@ -1,0 +1,70 @@
+{
+  "version": 1796712172425,
+  "items": {
+    "temperature": {
+      "data": 21.5,
+      "at": 1796712168225,
+      "expiresAt": null
+    },
+    "build": {
+      "data": {
+        "value": "passed",
+        "sub": "main · 3m 12s",
+        "icon": "🔨"
+      },
+      "at": 1796712169225,
+      "expiresAt": null
+    },
+    "disk": {
+      "data": {
+        "value": 72,
+        "unit": "%",
+        "min": 0,
+        "max": 100,
+        "title": "NAS disk",
+        "level": "warn"
+      },
+      "at": 1796712170225,
+      "expiresAt": null
+    },
+    "deploys": {
+      "data": [
+        {
+          "label": "api",
+          "value": "ok"
+        },
+        {
+          "label": "web",
+          "value": "running"
+        },
+        {
+          "label": "worker",
+          "value": "failed",
+          "level": "error"
+        },
+        "cron: idle"
+      ],
+      "at": 1796712171225,
+      "expiresAt": null
+    },
+    "door": {
+      "data": "open",
+      "at": 1796712172225,
+      "expiresAt": 1796712772225
+    },
+    "onair": {
+      "data": true,
+      "at": 1796712172325,
+      "expiresAt": null
+    },
+    "download": {
+      "data": {
+        "title": "Backup",
+        "value": "42 GB",
+        "progress": 64
+      },
+      "at": 1796712172425,
+      "expiresAt": null
+    }
+  }
+}

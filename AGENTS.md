@@ -37,20 +37,23 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   `HostConnection` owns its `HostApprovals` (`connection.prompts`, `Kit/AI/`), which takes the host's
   `/api/approvals` list into an `ApprovalQueue` and sends each answer once to that host for the card it was shown
   for; the card is `App/Sources/Overlays/ApprovalOverlay.swift`, drawn above the pages by `HostPanelView` through
-  `AIPanelController` (which also sets `promptShown` and shows the session finish toast). The `github` widget stays a
-  placeholder for the integrations work. Time and personal widgets (S4) are in: clocks, calendar,
+  `AIPanelController` (which also sets `promptShown` and shows the session finish toast). The `github` widget moved to S9. Time and personal widgets (S4) are in: clocks, calendar,
   timers, Pomodoro, notes, checklists and the rest of their 20 types (`App/Sources/Widgets/Time/`, `…/Personal/`, logic in
   `Kit/Widgets/`). Their timers live in the host's `HostLocalStore` (they survive a relaunch); each host's panel has a
   `TimeAlertsController` that moves them on and rings their alarms on any page. Note and Checklist write to the computer
   through `WidgetEdits` (`Kit/Widgets/Edits/`): one POST over the loaded config version, never retried, and a 409 reloads.
   Still out of scope until their slice lands: other
-  real widget views (S7, S9, S11, S16), localization (S18), signing/TestFlight.
+  real widget views (S7, S11, S16), localization (S18), signing/TestFlight.
   Discord, OBS, Spotify and Plex (S10) are in: `Kit/Discord/`, `Kit/OBS/`, `Kit/Streaming/` (`ServiceClient` wraps a
   host's `DeckClient` and keeps the agent's reason for a 400; `ServiceFeed` is one host's shared read of one route);
   live services are pending real-host validation.
   The media and audio widgets (S5) are in: Now playing, Synced lyrics, Volume and Spectrum bars read the host's
   `state.playback` (`media`, `audio`, `mediaAudio`) and `session.spectrum`, and their commands and reads
   (`/api/media/…`, `/api/volume`, `/api/art`, `/api/lyrics`, `/api/spectrum`) go through `Kit/Media/`.
+  The agent-fed integrations (S9) are in: `Kit/Integrations/` (Docker, Home Assistant, MQTT, pushed values, Slack,
+  clipboard history, GitHub stars and review requests, websites, printers, camera, photo frame, calendar, Steam) read
+  through `ServiceFeed` and send commands once through `ServiceClient`; the Home Assistant dashboard loads in a web
+  view from `config.homeAssistant`; live services are pending real-host validation.
   The macOS phone bridge (S17) is in:
   each host's `HostConnection` owns a `HostBridge` that follows that host's `/api/bridge/stream` and sets the
   pasteboard only while the app is in front, a `PasteButton` sends to that host, and the Share extension
@@ -238,6 +241,19 @@ Time and personal widgets (S4): `--config synthetic/config/time-personal.json` p
 ```sh
 curl localhost:18767/config/bump   # a new settings version: the phone's next note or checklist write gets a 409
 curl localhost:18767/actions       # the writes the phone sent and their answers
+```
+
+Agent-fed integrations (S9): `--config synthetic/config/agent-fed.json` puts all 21 S9 widgets on eight pages
+(`Tools/fake-agent/agentfed.py`, from `Fixtures/synthetic/<area>/`; `--os windows` for clipboard history; add `--resource work=synthetic/github/work-github.json` for the GitHub widget). Container,
+entity, MQTT, clipboard and game commands change only the simulation and are logged like deck commands. The config's
+`homeAssistant` points at a simulated dashboard on `--control-port + 1`. Switches on the control port:
+
+```sh
+curl 'localhost:18767/push?key=build&value=%7B%22value%22:%22failed%22%7D'   # a pushed value (JSON or text) and its push event
+curl localhost:18767/mqtt/error             # the broker refuses the login (also /mqtt/off, /mqtt/on)
+curl localhost:18767/mqtt/deny              # MQTT actions answer 403: "not allowed on the computer" (/mqtt/allow back)
+curl localhost:18767/docker/control/off     # the agent refuses container commands (…/on back)
+curl localhost:18767/websites/down          # every checked site down (…/up back); also /slack/off|on, /camera/off|on
 ```
 
 Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. For the system widgets use

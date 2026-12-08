@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "printers": [
+    {
+      "name": "Ender 3",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740200000,
+      "job": {
+        "status": "printing",
+        "percent": 42,
+        "remainingSec": 3388,
+        "remainingAt": 1796740200000,
+        "elapsedSec": 2465,
+        "layer": null,
+        "layers": null,
+        "file": "Phone_stand",
+        "message": null,
+        "bed": 60,
+        "bedTarget": 60,
+        "chamber": null,
+        "tools": [
+          { "index": 0, "temp": 204.8, "target": 205, "color": null, "material": null, "active": false }
+        ]
+      }
+    }
+  ]
+}

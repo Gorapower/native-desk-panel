@@ -1,0 +1,25 @@
+{
+  "version": 1796712199260,
+  "items": {
+    "office-temp": {
+      "data": { "value": 21.5, "unit": "°C" },
+      "at": 1796712196412,
+      "expiresAt": null
+    },
+    "desk-lamp-state": {
+      "data": "ON",
+      "at": 1796712100000,
+      "expiresAt": null
+    },
+    "desk-brightness": {
+      "data": 128,
+      "at": 1796712100000,
+      "expiresAt": null
+    },
+    "plug-power": {
+      "data": { "power": 143.8, "voltage": 231.2 },
+      "at": 1796712190000,
+      "expiresAt": null
+    }
+  }
+}

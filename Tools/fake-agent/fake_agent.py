@@ -39,6 +39,10 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
                          stream frames while a panel asks. POSTs are logged like the deck's; nothing plays here.
   GET  /api/wallpaper?v=…[&page=…]   a generated PNG (the wallpaper, or a page's own picture)
   GET  /api/photos, /api/photos/{id} three generated Photo frame pictures, like the stock list and picture routes
+  GET/POST /api/docker…, /api/ha/…, /api/mqtt/…, /api/push, /api/slack…, /api/clipboard…, /api/github-stars,
+           /api/websites, /api/klipper, /api/octoprint, /api/bambu, /api/calendar, /api/camera, /api/steam…
+                         simulated agent-fed integrations (agentfed.py): every POST changes only the simulation and
+                         is recorded like a deck command
   GET/POST /api/obs, /api/controls/obs, /api/discord…, /api/controls/spotify…, /api/controls/plex…,
            /api/widget/{page}/{widget}/discord-favorite
                          simulated Discord, OBS, Spotify and Plex (integrations.py): every POST changes only the
@@ -76,6 +80,8 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
   /bridge/on, /bridge/off   the computer's "Share copied text with the phone" switch (cfgVersion changes)
   /bridge/last       the last text a phone sent (POST /api/bridge/clipboard)
   /actions           the POSTs this agent received (JSON list); /actions/clear empties it
+  /docker/control/on|off, /mqtt/on|off|error, /push?key=&value=, /slack/on|off, /websites/down|up, /camera/on|off
+                     the simulated agent-fed integrations (agentfed.py; serve them with --config synthetic/config/agent-fed.json)
   /obs/off|on, /obs/control/off|on, /discord/off|on, /discord/control/off|on, /discord/ping?title=&body=,
   /spotify/off|on, /spotify/reconnect, /plex/off|on
                      the simulated integrations (integrations.py; serve them with --config synthetic/config/streaming.json)
@@ -112,6 +118,7 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from agentfed import AgentFed
 from integrations import Integrations
 from media_sim import MediaSim
 import widget_edits
@@ -228,6 +235,8 @@ class Agent:
             with open(path if os.path.isabs(path) else os.path.join(FIXTURES, path)) as f:
                 self.resources[name] = shift_times(json.load(f))
             log(f"serving /api/{name} from {path} (times moved to now)")
+        self.overridden = {spec.partition("=")[0] for spec in args.resource or []}
+        self.agentfed = AgentFed(self, picture_png)  # Docker, Home Assistant, MQTT, push, Slack… (S9): agentfed.py
         self.work_version = 0
         self.approvals = {}           # id -> simulated Approval (the stock record's fields)
         self.approval_answers = []    # [{id, decision, value, accepted, at}]
@@ -305,6 +314,8 @@ class Agent:
                                             "copyCodes": False, "supported": self.bridge_supported}
         if name == "push":
             body["version"] = self.push_version
+        if name == "config":
+            self.agentfed.patch_config(body["config"])
         return body
 
     # ---- simulated AI permission prompts (ApprovalStore.cs); nothing reaches a real coding agent
@@ -869,10 +880,10 @@ def make_handler(agent):
             self.end_headers()
             self.wfile.write(data)
 
-        def reply_bytes(self, data, content_type):
+        def reply_bytes(self, data, content_type, cache="private, max-age=86400"):
             self.send_response(200)
             self.send_header("Content-Type", content_type)
-            self.send_header("Cache-Control", "private, max-age=86400")
+            self.send_header("Cache-Control", cache)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -915,6 +926,14 @@ def make_handler(agent):
             if path in ("/api/shortcuts/icon", "/api/controls/radio-logo"):
                 return self.reply(404)
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if path[len("/api/"):] in agent.overridden and path[len("/api/"):] != "push" and agent.agentfed.handles(path):
+                return self.reply(200, agent.resource(path[len("/api/"):]))  # an explicit --resource wins
+            if agent.agentfed.handles(path):
+                q = {k: v[-1] for k, v in query.items()}
+                answer = agent.agentfed.get(path, q, self.headers.get("X-PhoneBox-Device"))
+                if len(answer) == 3 and answer[0] == 200:
+                    return self.reply_bytes(answer[1], answer[2], cache="no-store")
+                return self.reply(answer[0], answer[1])
             if path == "/api/wallpaper":
                 page = query.get("page", [""])[0]
                 return self.reply_bytes(picture_png("page:" + page if page else "wallpaper"), "image/png")
@@ -1172,6 +1191,13 @@ def make_handler(agent):
                 status, answer = widget_edits.post(agent, path, query, log)  # Note and Checklist writes (S4)
                 agent.deck.record(self.command, self.path, status, answer)
                 return self.reply(status, answer)
+            if agent.agentfed.handles(path):
+                if not authorized:
+                    return self.reply(403)
+                query = {k: v[-1] for k, v in urllib.parse.parse_qs(url.query, keep_blank_values=True).items()}
+                status, answer = agent.agentfed.post(path, query, self.headers.get("X-PhoneBox-Device"))
+                agent.deck.record(self.command, self.path, status, answer)
+                return self.reply(status, answer)
             if agent.integrations.handles(path):
                 if not authorized:
                     return self.reply(403)
@@ -1354,6 +1380,8 @@ def control_server(agent, port):
                     self.send_response(404)
                     self.end_headers()
                     return
+            elif agent.agentfed.control(url.path, {k: v[-1] for k, v in query.items()}):
+                log(f"agent-fed: {url.path}")
             else:
                 self.send_response(404)
                 self.end_headers()

@@ -1,0 +1,7 @@
+{
+  "cameras": [
+    { "id": "3f9a1c07b2e4", "fps": 5, "screen": false },
+    { "id": "a81d55e0c39f", "fps": 2, "screen": false },
+    { "id": "d04e7b6a1f28", "fps": 5, "screen": true }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "error": "The broker did not take the message.",
+  "code": "refused"
+}

@@ -1,0 +1,17 @@
+{
+  "snapshot": {
+    "available": true,
+    "error": null,
+    "containers": [
+      { "id": "3f2a9c1d7e44", "name": "grafana", "image": "grafana/grafana:11.3.0", "state": "running", "status": "Up 3 hours", "health": null, "cpu": 0.42, "mem": "92.3MiB", "project": "monitoring" },
+      { "id": "a81c03b5f9d2", "name": "postgres", "image": "postgres:16", "state": "running", "status": "Up 2 days (healthy)", "health": "healthy", "cpu": 1.87, "mem": "214.6MiB", "project": "app" },
+      { "id": "c0ffee12ab34", "name": "prometheus", "image": "prom/prometheus:v2.54.1", "state": "running", "status": "Up 3 hours (health: starting)", "health": "starting", "cpu": null, "mem": null, "project": "monitoring" },
+      { "id": "5d6e7f809a1b", "name": "web", "image": "ghcr.io/example/web:latest", "state": "running", "status": "Up 2 days (unhealthy)", "health": "unhealthy", "cpu": 12.5, "mem": "", "project": "app" },
+      { "id": "9b8a7c6d5e4f", "name": "backup-job", "image": "alpine:3.20", "state": "exited", "status": "Exited (0) 5 hours ago", "health": null, "cpu": 0, "mem": "", "project": null },
+      { "id": "1a2b3c4d5e6f", "name": "redis", "image": "redis:7", "state": "paused", "status": "Up 6 days (Paused)", "health": null, "cpu": 0, "mem": "3.1MiB", "project": "app" },
+      { "id": "77aa88bb99cc", "name": "worker", "image": "ghcr.io/example/worker:1.4", "state": "restarting", "status": "Restarting (1) 12 seconds ago", "health": null, "cpu": null, "mem": null, "project": "app" }
+    ],
+    "updated": 1796712199260
+  },
+  "control": true
+}

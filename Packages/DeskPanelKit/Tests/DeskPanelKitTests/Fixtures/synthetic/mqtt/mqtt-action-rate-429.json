@@ -1,0 +1,4 @@
+{
+  "error": "At most 4 messages a second for one action.",
+  "code": "rate"
+}

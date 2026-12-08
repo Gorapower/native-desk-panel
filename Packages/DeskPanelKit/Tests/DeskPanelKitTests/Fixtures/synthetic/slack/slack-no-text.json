@@ -1,0 +1,27 @@
+{
+  "enabled": true,
+  "snapshot": {
+    "connected": true,
+    "error": null,
+    "updated": 1796712147225,
+    "count": 52,
+    "capped": true,
+    "items": [
+      {
+        "kind": "mention",
+        "sender": "Alex",
+        "conversation": "#general",
+        "at": 1796712047225,
+        "text": null
+      },
+      {
+        "kind": "mention",
+        "sender": "…",
+        "conversation": "#…",
+        "at": 1796711567225,
+        "text": null
+      }
+    ],
+    "checked": 1796712148225
+  }
+}

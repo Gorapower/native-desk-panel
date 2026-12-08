@@ -1,0 +1,61 @@
+{
+  "enabled": true,
+  "printers": [
+    {
+      "name": "A1 mini",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740190000,
+      "job": {
+        "status": "FINISH",
+        "percent": 100,
+        "remainingMin": 0,
+        "remainingAt": 1796738000000,
+        "layer": 120,
+        "layers": 120,
+        "file": "Keychain",
+        "nozzle": 41,
+        "nozzleTarget": 0,
+        "bed": 35.2,
+        "bedTarget": 0,
+        "chamber": null,
+        "errorCode": null
+      }
+    },
+    {
+      "name": "P1S",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740188000,
+      "job": {
+        "status": "FAILED",
+        "percent": 12,
+        "remainingMin": 96,
+        "remainingAt": 1796739000000,
+        "layer": 14,
+        "layers": 254,
+        "file": "Cable_comb",
+        "nozzle": 180.5,
+        "nozzleTarget": 0,
+        "bed": 60.1,
+        "bedTarget": 0,
+        "chamber": null,
+        "errorCode": 50348044
+      }
+    },
+    {
+      "name": "H2D",
+      "state": "error",
+      "errorKind": "pinChanged",
+      "updated": null,
+      "job": null
+    },
+    {
+      "name": "Printer",
+      "state": "connecting",
+      "errorKind": null,
+      "updated": null,
+      "job": null
+    }
+  ]
+}

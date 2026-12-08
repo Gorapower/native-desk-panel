@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "sites": [
+    {
+      "id": "blog",
+      "name": "Blog",
+      "state": "up",
+      "code": 200,
+      "ms": 184,
+      "errorKind": null,
+      "checked": 1796712155225
+    },
+    {
+      "id": "home-server",
+      "name": "Home Server",
+      "state": "up",
+      "code": 301,
+      "ms": 1520,
+      "errorKind": null,
+      "checked": 1796712158225
+    }
+  ]
+}

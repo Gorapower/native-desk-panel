@@ -1,0 +1,12 @@
+{
+  "enabled": false,
+  "snapshot": {
+    "connected": false,
+    "error": null,
+    "updated": null,
+    "count": 0,
+    "capped": false,
+    "items": [],
+    "checked": null
+  }
+}

@@ -1,0 +1,720 @@
+{
+ "version": "639013622834500000",
+ "config": {
+  "weather": {
+   "city": "Tallinn",
+   "lat": 59.437,
+   "lon": 24.745,
+   "unit": "celsius",
+   "model": ""
+  },
+  "codexBar": {
+   "providers": [
+    "claude",
+    "codex",
+    "antigravity",
+    "grok",
+    "vibe"
+   ],
+   "rotate": true,
+   "pageSize": 2,
+   "rotateInterval": 8,
+   "codexLiveQuota": false
+  },
+  "night": {
+   "enabled": true,
+   "start": "00:30",
+   "end": "07:30",
+   "brightness": 0.02,
+   "torch": "off",
+   "torchMin": 5
+  },
+  "display": {
+   "appearance": null,
+   "wallpaper": {
+    "dim": 45,
+    "blur": 0
+   },
+   "language": "auto",
+   "showSeconds": true,
+   "weekStart": "monday",
+   "hour12": false,
+   "idleReturnSec": 90,
+   "vibrate": true,
+   "finishToast": true,
+   "finishToastSec": 3,
+   "finishSound": false,
+   "approvalSound": false,
+   "notifySound": false,
+   "finishTone": "rising",
+   "approvalTone": "beeps",
+   "notifyTone": "beeps",
+   "finishSoundVolume": 70,
+   "volumeKeys": true,
+   "standby": "off",
+   "standbyGraceSec": 30,
+   "orientation": "auto",
+   "tabletRows": false,
+   "theme": "default",
+   "eInk": false,
+   "noShadows": false,
+   "widgetFill": 100,
+   "accent": "#2dd4bf",
+   "artTint": true,
+   "autoBrightness": false,
+   "nightWhenDark": false,
+   "nightWhenUnreachable": false,
+   "unreachableNightDelayMin": 5,
+   "proximityWake": true,
+   "pixelShift": false,
+   "controlsTop": false,
+   "controlsSide": "none",
+   "pageBar": "dots",
+   "pageBarSide": "bottom",
+   "idleDimMin": 0,
+   "pin": false,
+   "homeScreen": false,
+   "keepAwake": true,
+   "openOnConnect": true,
+   "followComputerLock": false,
+   "wakeOnUnlock": false,
+   "lockPhoneWithShortcut": false,
+   "homePage": null,
+   "switchCountdownSec": 3,
+   "touchGraceSec": 20,
+   "minDwellSec": 15,
+   "holdMaxMin": 30,
+   "rotationEnabled": false,
+   "rotationSec": 15,
+   "rotationPages": null
+  },
+  "homePage": "home",
+  "wallpaperRev": null,
+  "soundRevs": {
+   "finish": null,
+   "approval": null,
+   "notify": null
+  },
+  "pages": [
+   {
+    "id": "home",
+    "title": "Home",
+    "icon": "🏠",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "dock",
+      "type": "docker",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Docker",
+       "filter": "",
+       "stopped": true,
+       "control": true
+      }
+     },
+     {
+      "id": "ha",
+      "type": "ha",
+      "x": 4,
+      "y": 0,
+      "w": 5,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Home",
+       "items": [
+        {
+         "id": "light.desk_lamp",
+         "name": "Desk lamp",
+         "control": true
+        },
+        {
+         "id": "switch.coffee_machine",
+         "control": true
+        },
+        {
+         "id": "sensor.office_temperature"
+        },
+        {
+         "id": "binary_sensor.front_door"
+        },
+        {
+         "id": "lock.front_door",
+         "control": true
+        },
+        {
+         "id": "cover.living_room_blinds",
+         "control": true
+        },
+        {
+         "id": "scene.movie_night",
+         "control": true
+        },
+        {
+         "id": "switch.garage_heater",
+         "control": true
+        }
+       ],
+       "control": false
+      }
+     },
+     {
+      "id": "mq",
+      "type": "mqtt",
+      "x": 9,
+      "y": 0,
+      "w": 3,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "MQTT",
+       "keys": "office-temp,plug-power",
+       "actions": "desk-lamp,garage-door,desk-dim",
+       "control": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "pushed",
+    "title": "Pushed",
+    "icon": "📥",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "build",
+      "type": "push",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "key": "build",
+       "style": "auto"
+      }
+     },
+     {
+      "id": "disk",
+      "type": "push",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "key": "disk",
+       "style": "gauge"
+      }
+     },
+     {
+      "id": "deploys",
+      "type": "push",
+      "x": 0,
+      "y": 3,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "key": "deploys",
+       "style": "auto"
+      }
+     },
+     {
+      "id": "dl",
+      "type": "push",
+      "x": 4,
+      "y": 3,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "key": "download"
+      }
+     },
+     {
+      "id": "inbox",
+      "type": "inbox",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {}
+     }
+    ]
+   },
+   {
+    "id": "work",
+    "title": "Work",
+    "icon": "💼",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "slack",
+      "type": "slack",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "text": true
+      }
+     },
+     {
+      "id": "sites",
+      "type": "websites",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "sites": "",
+       "times": true,
+       "autoHide": false
+      }
+     },
+     {
+      "id": "clip",
+      "type": "clipboard",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Clipboard",
+       "record": true,
+       "paste": false
+      }
+     }
+    ]
+   },
+   {
+    "id": "github",
+    "title": "GitHub",
+    "icon": "🐙",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "gh",
+      "type": "github",
+      "x": 0,
+      "y": 0,
+      "w": 7,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "notifications": true
+      }
+     },
+     {
+      "id": "stars",
+      "type": "github-stars",
+      "x": 7,
+      "y": 0,
+      "w": 5,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "repos": [
+        "example-org/desk-tools",
+        "example-org/tiny-lib",
+        "example-org/private-thing",
+        "not a repo"
+       ],
+       "changes": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "printers",
+    "title": "Printers",
+    "icon": "🖨",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "klipper",
+      "type": "klipper",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "printer": "",
+       "file": true,
+       "temps": true
+      }
+     },
+     {
+      "id": "octo",
+      "type": "octoprint",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "printer": "",
+       "file": true,
+       "temps": true
+      }
+     },
+     {
+      "id": "bambu",
+      "type": "bambu",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "printer": "",
+       "file": true,
+       "temps": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "cameras",
+    "title": "Cameras",
+    "icon": "📷",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "cam",
+      "type": "camera",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "camera": "3f9a1c07b2e4",
+       "fit": "cover",
+       "caption": "Front door"
+      }
+     },
+     {
+      "id": "cam2",
+      "type": "camera",
+      "x": 0,
+      "y": 3,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "camera": "",
+       "fit": "cover",
+       "caption": ""
+      }
+     },
+     {
+      "id": "frame",
+      "type": "photos",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "interval": 8,
+       "fit": "cover",
+       "shuffle": false,
+       "filename": true
+      }
+     },
+     {
+      "id": "dash",
+      "type": "hadash",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "dashboard": "",
+       "kiosk": true,
+       "address": "",
+       "transparent": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "calendar",
+    "title": "Calendar",
+    "icon": "📅",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "next",
+      "type": "nextup",
+      "x": 0,
+      "y": 0,
+      "w": 5,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Next up",
+       "calendars": ""
+      }
+     },
+     {
+      "id": "work-next",
+      "type": "nextup",
+      "x": 0,
+      "y": 3,
+      "w": 5,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Personal",
+       "calendars": "Personal"
+      }
+     },
+     {
+      "id": "agenda",
+      "type": "agenda",
+      "x": 5,
+      "y": 0,
+      "w": 7,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Agenda",
+       "days": 7,
+       "calendars": "",
+       "location": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "steam",
+    "title": "Steam",
+    "icon": "🎮",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "friends",
+      "type": "steam",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "offline": true
+      }
+     },
+     {
+      "id": "activity",
+      "type": "steam-activity",
+      "x": 4,
+      "y": 0,
+      "w": 3,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {}
+     },
+     {
+      "id": "games",
+      "type": "steam-library",
+      "x": 7,
+      "y": 0,
+      "w": 5,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "favorites": [
+        "2215430"
+       ],
+       "limit": 8,
+       "allowLaunch": true,
+       "allowLaunchOthers": false,
+       "confirm": true
+      }
+     }
+    ]
+   }
+  ],
+  "cameras": [
+   {
+    "id": "3f9a1c07b2e4",
+    "fps": 5,
+    "screen": false
+   },
+   {
+    "id": "a81d55e0c39f",
+    "fps": 2,
+    "screen": false
+   },
+   {
+    "id": "d04e7b6a1f28",
+    "fps": 5,
+    "screen": true
+   }
+  ],
+  "shortcuts": [],
+  "rules": [],
+  "charge": {
+   "enabled": false,
+   "min": 50,
+   "max": 80,
+   "reminders": false,
+   "reminderAutoDismiss": false
+  },
+  "opencode": {
+   "alwaysCountdownSec": 10
+  },
+  "workBuddy": {
+   "phoneApprovals": false,
+   "sessions": false,
+   "onlyWhenAway": false,
+   "showProgress": false,
+   "shareSessionTitles": false,
+   "alwaysCountdownSec": 10,
+   "progressDetail": "off"
+  },
+  "bridge": {
+   "clipboard": false,
+   "notifications": false,
+   "copyCodes": false,
+   "supported": false
+  },
+  "homeAssistant": null,
+  "mqttActions": [
+   {
+    "id": "garage-door",
+    "name": "Garage door",
+    "kind": "button",
+    "askFirst": true,
+    "stateKey": null,
+    "range": null
+   },
+   {
+    "id": "desk-lamp",
+    "name": "Desk lamp",
+    "kind": "toggle",
+    "askFirst": false,
+    "stateKey": "desk-lamp-state",
+    "range": null
+   },
+   {
+    "id": "desk-dim",
+    "name": "Desk brightness",
+    "kind": "slider",
+    "askFirst": true,
+    "stateKey": "desk-brightness",
+    "range": {
+     "min": 0,
+     "max": 255,
+     "step": 5
+    }
+   }
+  ]
+ }
+}

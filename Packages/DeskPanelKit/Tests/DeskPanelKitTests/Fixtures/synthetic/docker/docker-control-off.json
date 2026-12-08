@@ -1,0 +1,12 @@
+{
+  "snapshot": {
+    "available": true,
+    "error": null,
+    "containers": [
+      { "id": "a81c03b5f9d2", "name": "postgres", "image": "postgres:16", "state": "running", "status": "Up 2 days (healthy)", "health": "healthy", "cpu": 1.87, "mem": "214.6MiB", "project": "app" },
+      { "id": "9b8a7c6d5e4f", "name": "backup-job", "image": "alpine:3.20", "state": "exited", "status": "Exited (0) 5 hours ago", "health": null, "cpu": null, "mem": null, "project": null }
+    ],
+    "updated": 1796712199260
+  },
+  "control": false
+}

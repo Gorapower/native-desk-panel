@@ -1,0 +1,47 @@
+{
+  "enabled": true,
+  "printers": [
+    {
+      "name": "X1 Carbon",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740199000,
+      "job": {
+        "status": "RUNNING",
+        "percent": 37,
+        "remainingMin": 84,
+        "remainingAt": 1796740140000,
+        "layer": 61,
+        "layers": 245,
+        "file": "Planter_v3",
+        "nozzle": 219.8,
+        "nozzleTarget": 220,
+        "bed": 55,
+        "bedTarget": 55,
+        "chamber": 34,
+        "errorCode": null
+      }
+    },
+    {
+      "name": "P1S",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740195000,
+      "job": {
+        "status": "PAUSE",
+        "percent": 71,
+        "remainingMin": 22.47,
+        "remainingAt": 1796739800000,
+        "layer": 180,
+        "layers": 254,
+        "file": "Cable_comb",
+        "nozzle": 218,
+        "nozzleTarget": 220,
+        "bed": 64.9,
+        "bedTarget": 65,
+        "chamber": null,
+        "errorCode": null
+      }
+    }
+  ]
+}
