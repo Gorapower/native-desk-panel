@@ -33,7 +33,7 @@ struct ComputersWidget: View {
         let options = ComputerSwitchOptions(context.options)
         // the stock minimum is 2 × 1: in small cells a single menu button takes the list's place
         Group {
-            if ComputerSwitchOptions.isCompact(context.place) { compact } else { full(options) }
+            if ComputerSwitchOptions.isCompact(context.place) { compact(options) } else { full(options) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(8)
@@ -56,9 +56,10 @@ struct ComputersWidget: View {
         }
     }
 
-    /// One button: a menu of the computers (the shown one checked), or Pair with a single computer.
+    /// One button: a menu of the computers (the shown one checked), or Pair with a single computer. A title the
+    /// computer's editor set stays above the shown computer's name; the standard "Computers" is left out for room.
     @ViewBuilder
-    private var compact: some View {
+    private func compact(_ options: ComputerSwitchOptions) -> some View {
         if let computerSwitch {
             let choices = computerSwitch.picker.choices(in: computerSwitch.registry, at: .now)
             if ComputerSwitchOptions.offersSwitching(choices) {
@@ -73,11 +74,16 @@ struct ComputersWidget: View {
                         }
                     }
                 } label: {
-                    Label { Text(verbatim: choices.first(where: \.isShown)?.name ?? "") } icon: { Image(systemName: "desktopcomputer") }
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    VStack(spacing: 1) {
+                        if case let .custom(title) = options.title {
+                            Text(verbatim: title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                        Label { Text(verbatim: choices.first(where: \.isShown)?.name ?? "") } icon: { Image(systemName: "desktopcomputer") }
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .accessibilityIdentifier("computers-menu")
             } else {
