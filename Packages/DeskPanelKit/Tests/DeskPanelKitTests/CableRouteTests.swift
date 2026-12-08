@@ -200,6 +200,42 @@ final class CableRouteTests: XCTestCase {
         connection.stop()
     }
 
+    func testACableStreamThatEndsBeforeAnyStateFallsBackToWiFi() async {
+        let agent = ScriptedAgent()
+        let wifi = ScriptedStream(), wifiAfterCable = ScriptedStream()
+        agent.queue(wifi)
+        agent.queue(wifiAfterCable)
+        var policy = fast
+        policy.cableRetryInterval = 60
+        let transport = FakeTransport(pin: Fixture.stockFingerprint, handler: { try agent.handle($0) }, streamHandler: { request in
+            // The cable answers 200 but its stream closes at once (a pipe that dies after the headers).
+            if request.url?.host == "127.0.0.1" {
+                let ended = ScriptedStream()
+                ended.end()
+                return (200, ended.body)
+            }
+            return try agent.openStream(request)
+        })
+        let cables = FakeCableFactory()
+        let connection = HostConnection(credentials: credentials(token: "FIXTURE-TOKEN-cable"),
+                                        makeTransport: { _, _ in transport }, makeCableLink: cables.factory,
+                                        identity: .test, policy: policy)
+        func cableStreams() -> Int { transport.streamRequests.filter { $0.url?.host == "127.0.0.1" }.count }
+        connection.start()
+        pumps.append(agent.pump(wifi))
+        await waitUntil("streaming over Wi-Fi") { connection.isStreaming(at: Date()) }
+
+        cables.links[0].plug(50_007)
+        pumps.append(agent.pump(wifiAfterCable))
+        await waitUntil("the same attempt moved on to Wi-Fi") {
+            cableStreams() == 1 && transport.streamRequests.last?.url?.host == "192.168.1.20" && connection.isStreaming(at: Date())
+        }
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertEqual(cableStreams(), 1, "the cable is not tried again before cableRetryInterval")
+        XCTAssertTrue(connection.isStreaming(at: Date()))
+        connection.stop()
+    }
+
     func testACableThatKeepsFailingIsTriedLessOften() {
         let policy = RetryPolicy(cableRetryInterval: 10)
         XCTAssertEqual(policy.cableRetryDelay(afterFailures: 0), 10)

@@ -356,7 +356,7 @@ public final class HostConnection: Identifiable {
             do {
                 (response, body) = try await transport.openStream(request)
             } catch {
-                if endpoint.route == .cable { cableStreamFailures += 1 }
+                if endpoint.route == .cable, !Task.isCancelled { cableStreamFailures += 1 }
                 continue // the next address; the poll reports the failure
             }
             guard !Task.isCancelled else { return false }
@@ -383,6 +383,11 @@ public final class HostConnection: Identifiable {
             streamStatus = .closed
             streamRoute = nil
             lastStreamStateAt = nil
+            if !delivered, endpoint.route == .cable {
+                // The cable answered but its stream ended before any state: count it and try Wi-Fi now.
+                cableStreamFailures += 1
+                continue
+            }
             return delivered
         }
         // A cancelled attempt must not reset the state of the stream that replaced it.
