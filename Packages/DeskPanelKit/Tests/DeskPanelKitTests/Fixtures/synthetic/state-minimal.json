@@ -1,0 +1,17 @@
+{
+  "ts": 1796709907361,
+  "host": "old-agent",
+  "pc": {
+    "cpu": 12.5,
+    "ramUsedGb": 3.1,
+    "ramTotalGb": 8,
+    "netDownBps": 100,
+    "netUpBps": 50,
+    "disks": [],
+    "uptimeSec": 60,
+    "futureField": {
+      "x": 1
+    }
+  },
+  "somethingNew": true
+}

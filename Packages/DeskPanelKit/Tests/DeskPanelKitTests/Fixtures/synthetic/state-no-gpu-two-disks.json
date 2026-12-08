@@ -1,0 +1,59 @@
+{
+  "update": null,
+  "ts": 1796709907361,
+  "host": "fixture-linux-pc",
+  "os": "windows",
+  "cfgVersion": "639323066924310430",
+  "pushVersion": 1796709892831,
+  "evSeq": 0,
+  "events": [],
+  "pc": {
+    "cpu": 1.8,
+    "cpuTemp": null,
+    "cpuName": "AMD Ryzen 5 3600 6-Core Processor",
+    "ramUsedGb": 8.5,
+    "ramTotalGb": 30.3,
+    "gpu": null,
+    "netDownBps": 24783,
+    "netUpBps": 46481,
+    "disks": [
+      {
+        "name": "C:",
+        "usedGb": 412.5,
+        "totalGb": 930.9
+      },
+      {
+        "name": "D:",
+        "usedGb": 1203,
+        "totalGb": 1863
+      }
+    ],
+    "uptimeSec": 549103,
+    "gpus": [],
+    "cpuPower": null,
+    "seq": 14,
+    "runId": "98f09cee9da74c009af3f4d2f753b17a",
+    "cpuCores": null,
+    "cpuCoreMaxLoad": null,
+    "cpuCoreVoltage": null,
+    "cpuCoresPower": null,
+    "swapUsedGb": null,
+    "swapTotalGb": null
+  },
+  "media": null,
+  "audio": null,
+  "mediaAudio": null,
+  "ping": {
+    "host": "1.1.1.1",
+    "ms": 7,
+    "avgMs": 7,
+    "lossPct": 0
+  },
+  "rules": [],
+  "rulesPaused": null,
+  "privacy": null,
+  "obs": null,
+  "toggles": null,
+  "cycles": null,
+  "phoneMic": null
+}

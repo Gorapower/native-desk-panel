@@ -1,0 +1,5 @@
+{
+  "link": "https://ersinkoc.github.io/phonebox/pair/#v=1&pc=fixture-linux-pc&fp=27da41730243c57fe9fec875a6743228be25af9272a2e5a94876da5b7daaa910&port=18766&h=192.168.1.20&c=s4KNrhfi6PTg4qsgtYeXtw",
+  "check": "27DA 4173",
+  "note": "Shape of POST /api/pair/start 'link' from agent 0.10.19; code already used and expired."
+}
