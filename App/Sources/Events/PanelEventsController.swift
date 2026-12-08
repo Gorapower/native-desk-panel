@@ -51,8 +51,8 @@ final class PanelEventsController {
     @ObservationIgnored var closeOverlays: () -> Void = {}
     /// Starts the view's idle time again; set by the view.
     @ObservationIgnored var resetIdle: () -> Void = {}
-    /// The last state whose rule list was looked at.
-    @ObservationIgnored private var rulesChecked: AgentState?
+    /// When the host last answered with a state whose rule list was looked at.
+    @ObservationIgnored private var rulesCheckedAt: Date?
     /// Requests that arrive together are looked at together: the queue waits this long after the first one.
     @ObservationIgnored private var batchUntil: Date?
 
@@ -107,7 +107,11 @@ final class PanelEventsController {
         if case let .notify(notification) = command { notify(notification, at: now) }
         guard let scene = currentScene?(), let layout = scene.layout,
               let context = context(scene: scene, overlayOpen: overlayOpen(), now: now) else { return }
-        if switcher.queue.isEmpty, batchUntil == nil { batchUntil = now.addingTimeInterval(0.25) }
+        let wasEmpty = switcher.queue.isEmpty
+        defer {
+            // The first request in an empty queue opens the window; the ones that follow within it join it.
+            if wasEmpty, !switcher.queue.isEmpty, batchUntil == nil { batchUntil = now.addingTimeInterval(0.25) }
+        }
         switch command {
         case let .notify(notification):
             if let request = notification.pageRequest {
@@ -198,8 +202,8 @@ final class PanelEventsController {
             return
         }
         // Only a new state says which rules are active: a list held from before a rule started proves nothing.
-        if let state = connection.state, state != rulesChecked {
-            rulesChecked = state
+        if let state = connection.state, let answered = connection.health.lastSuccessAt, answered != rulesCheckedAt {
+            rulesCheckedAt = answered
             switcher.activeRules(state.rules, at: now)
         }
         if let until = context.rulesPausedUntil, until > now { switcher.dropRuleRequests() }
