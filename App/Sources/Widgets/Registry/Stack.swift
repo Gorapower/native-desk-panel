@@ -8,6 +8,9 @@ import SwiftUI
 
 extension WidgetRegistryGroup {
     static let stackWidgets = WidgetRegistryGroup(slice: .s12, entries: [
-        // WidgetRegistration("type") { context in MyWidgetView(context: context) },
+        WidgetRegistration("rules") { context in RulesWidget(context: context) },
+        // Each card draws its own card (or is bare), so the stack itself has none.
+        WidgetRegistration("stack", bare: true) { context in SmartStackWidget(context: context) },
+        WidgetRegistration("pagebuttons", bare: true) { context in PageButtonsWidget(context: context) },
     ])
 }

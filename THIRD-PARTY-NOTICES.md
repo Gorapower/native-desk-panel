@@ -27,6 +27,15 @@ Adapted files:
   return) and `agent/PhoneBox.Agent/Config.cs` (page and widget fields)
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Layout/WidgetCatalog.swift` ← `agent/PhoneBox.Agent/widgets.json`
   (widget type ids, names and categories)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Events/PageSwitcher.swift` ← `android/app/src/main/assets/www/main.js`
+  (calm page switching queue, holds and `back`, idle return request, automatic rotation, page pause)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Events/PanelCommand.swift`, `NotificationInbox.swift` and
+  `NotifyFeedback.swift` ← `android/app/src/main/assets/www/main.js` (handleEvent, handleNotify, buzz patterns,
+  chime window), `www/tones.js` (tone notes) and `agent/PhoneBox.Agent/PushStore.cs` (targeted `goto`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Stack/SmartStack.swift` ← `android/app/src/main/assets/www/widgets/stack.js`
+  (card list, interval, rotation, swipe) and `www/widgets/basic.js` (`pagebuttons` list and columns)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Rules/RuleList.swift` ← `android/app/src/main/assets/www/widgets/pc.js`
+  (`rules` widget order) and `agent/PhoneBox.Agent/Config.cs` (RuleConfig)
 
 The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/` and `config/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 

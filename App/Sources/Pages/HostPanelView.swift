@@ -15,6 +15,8 @@ struct HostPanelView: View {
     /// `auto` page bar: open until this time.
     @State private var barOpenUntil: Date?
     @State private var flash: Flash?
+    /// This host's events on this panel: page switches, toasts, rotation, the page pause.
+    @State private var events: PanelEventsController
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private struct Flash: Equatable {
@@ -27,6 +29,7 @@ struct HostPanelView: View {
         self.forget = forget
         self.showComputers = showComputers
         _scene = State(initialValue: PanelScene(hostID: connection.id))
+        _events = State(initialValue: PanelEventsController(connection: connection))
     }
 
     var body: some View {
@@ -52,6 +55,11 @@ struct HostPanelView: View {
                                  showComputers: {
                                      closeOverviewByUser()
                                      showComputers()
+                                 },
+                                 pagePaused: events.isPagePaused,
+                                 togglePagePause: {
+                                     closeOverviewByUser()
+                                     events.togglePagePause()
                                  })
                     .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in noteTouch() })
                 }
@@ -98,10 +106,19 @@ struct HostPanelView: View {
         }
         .onAppear(perform: applyLayout)
         .onChange(of: connection.session.layout) { applyLayout() }
+        .onChange(of: scene.pageID) { events.pageShown(scene.pageID) }
         .task(id: connection.id) {
+            startEvents()
+            defer { events.stop() }
+            var last = Date.distantPast
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
-                tick(Date())
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                let now = Date()
+                events.tick(at: now)
+                if now.timeIntervalSince(last) >= 1 {
+                    last = now
+                    tick(now)
+                }
             }
         }
         .accessibilityIdentifier("panel-view")
@@ -126,6 +143,7 @@ struct HostPanelView: View {
                 PageView(connection: connection, page: layout.pages[index], tabletRows: display.tabletRows,
                          reserved: showsBar ? edge.reserved(expanded: display.pageBar == .bar) : EdgeInsets(),
                          onLongPress: showOverview)
+                    .environment(\.panelNavigation, PanelNavigation(current: scene.pageIndex, go: { go(to: $0) }))
             }
             if showsBar {
                 PageBar(pages: layout.pages, current: scene.pageIndex, expanded: expanded, edge: edge,
@@ -151,6 +169,9 @@ struct HostPanelView: View {
                     .allowsHitTesting(false)
             }
         }
+        .overlay {
+            EventOverlays(controller: events, layout: layout)
+        }
         .overlay(alignment: .topTrailing) {
             ConnectionPill(connection: connection).padding(8)
         }
@@ -163,9 +184,35 @@ struct HostPanelView: View {
     }
 
     private func go(to index: Int) {
+        events.touched()
         guard index != scene.pageIndex else { return }
         scene.show(page: index)
         flashTitle(index)
+    }
+
+    /// Lets this host's events move this panel.
+    private func startEvents() {
+        events.attach(scene: { scene }, overlayOpen: { overviewShown || statusShown })
+        events.closeOverlays = {
+            overviewShown = false
+            statusShown = false
+        }
+        events.perform = { move in
+            let now = Date()
+            switch move {
+            case let .automatic(index):
+                // Not a touch, but the idle time counts from the switch.
+                scene.show(page: index, byUser: false, at: now)
+                scene.touch(at: now)
+                flashTitle(index)
+            case .home:
+                if scene.returnHome(at: now) { flashTitle(scene.pageIndex) }
+            case let .step(index):
+                scene.show(page: index, byUser: true, at: now)
+                flashTitle(index)
+            }
+        }
+        events.start()
     }
 
     private func flashTitle(_ index: Int) {
@@ -205,15 +252,13 @@ struct HostPanelView: View {
     /// calls `scene.touch()` directly so its moment is exact).
     private func noteTouch() {
         let now = Date()
+        events.touched(at: now)
         if now.timeIntervalSince(scene.lastTouch) >= 1 { scene.touch(at: now) }
     }
 
+    /// The idle return, the page pause and rotation run in `events.tick`.
     private func tick(_ now: Date) {
         if let until = barOpenUntil, until <= now { barOpenUntil = nil }
-        guard scene.idleReturnDue(at: now, overlayOpen: overviewShown || statusShown) else { return }
-        overviewShown = false
-        statusShown = false
-        if scene.returnHome(at: now) { flashTitle(scene.pageIndex) }
     }
 }
 

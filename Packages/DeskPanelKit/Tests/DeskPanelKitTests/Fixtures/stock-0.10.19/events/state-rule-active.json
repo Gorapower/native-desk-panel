@@ -1,0 +1,103 @@
+{
+  "update": null,
+  "ts": 1796721248989,
+  "host": "Fixture-PC",
+  "os": "linux",
+  "cfgVersion": "639323180091102358",
+  "pushVersion": 1796721245966,
+  "evSeq": 17,
+  "events": [],
+  "pc": {
+    "cpu": 52.5,
+    "cpuTemp": 58.1,
+    "cpuName": "AMD Ryzen 5 3600 6-Core Processor",
+    "ramUsedGb": 20.2,
+    "ramTotalGb": 30.3,
+    "gpu": {
+      "name": "AMD Radeon RX 5600 OEM/5600 XT / 5700/5700 XT",
+      "util": 0,
+      "temp": 32,
+      "power": 12,
+      "powerLimit": 160,
+      "vramUsed": 0.5419578552246094,
+      "vramTotal": 5.984375,
+      "fan": 29,
+      "clock": 800,
+      "vendor": "amd",
+      "source": "sysfs",
+      "integrated": false,
+      "hotSpot": 33,
+      "memTemp": 34,
+      "memClock": 100,
+      "sharedUsed": 0.12049102783203125,
+      "sharedTotal": 15.13168716430664,
+      "powerPct": null,
+      "fanRpm": 1031,
+      "tempMax": 100,
+      "driver": null
+    },
+    "netDownBps": 5980884,
+    "netUpBps": 113824,
+    "disks": [
+      {
+        "name": "/",
+        "usedGb": 182,
+        "totalGb": 288
+      }
+    ],
+    "uptimeSec": 560444,
+    "gpus": [
+      {
+        "name": "AMD Radeon RX 5600 OEM/5600 XT / 5700/5700 XT",
+        "util": 0,
+        "temp": 32,
+        "power": 12,
+        "powerLimit": 160,
+        "vramUsed": 0.5419578552246094,
+        "vramTotal": 5.984375,
+        "fan": 29,
+        "clock": 800,
+        "vendor": "amd",
+        "source": "sysfs",
+        "integrated": false,
+        "hotSpot": 33,
+        "memTemp": 34,
+        "memClock": 100,
+        "sharedUsed": 0.12049102783203125,
+        "sharedTotal": 15.13168716430664,
+        "powerPct": null,
+        "fanRpm": 1031,
+        "tempMax": 100,
+        "driver": null
+      }
+    ],
+    "cpuPower": null,
+    "seq": 39,
+    "runId": "d84b9153c82640288ab1007f57b61a6c",
+    "cpuCores": null,
+    "cpuCoreMaxLoad": null,
+    "cpuCoreVoltage": null,
+    "cpuCoresPower": null,
+    "swapUsedGb": 8,
+    "swapTotalGb": 8
+  },
+  "media": null,
+  "audio": null,
+  "mediaAudio": null,
+  "ping": {
+    "host": "1.1.1.1",
+    "ms": 7,
+    "avgMs": 7.6,
+    "lossPct": 0
+  },
+  "rules": [
+    "focus",
+    "alert"
+  ],
+  "rulesPaused": null,
+  "privacy": null,
+  "obs": null,
+  "toggles": null,
+  "cycles": null,
+  "phoneMic": null
+}

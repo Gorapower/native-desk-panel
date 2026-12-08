@@ -35,6 +35,8 @@ public final class HostSession {
     /// Called for each delivered event, after the session's own handling. For features that react to events
     /// (notifications, page switches); set by whoever shows this host.
     @ObservationIgnored public var onEvent: (@MainActor (PanelEvent) -> Void)?
+    /// The host's event router (`HostConnection.events`), called for each delivered event before `onEvent`.
+    @ObservationIgnored var route: (@MainActor (PanelEvent) -> Void)?
 
     @ObservationIgnored public private(set) var sequencer = EventSequencer()
     @ObservationIgnored private var lastSampleIdentity: String?
@@ -147,6 +149,7 @@ public final class HostSession {
             default:
                 break
             }
+            route?(event)
             onEvent?(event)
         }
     }

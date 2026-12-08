@@ -1,0 +1,54 @@
+event: state
+data: {"update":null,"ts":1796721227200,"host":"Fixture-PC","os":"linux","cfgVersion":"639323180091102358","pushVersion":1796721209513,"evSeq":1,"events":[],"pc":{"cpu":15.8,"cpuTemp":58.8,"cpuName":"AMD Ryzen 5 3600 6-Core Processor","ramUsedGb":19.4,"ramTotalGb":30.3,"gpu":{"name":"AMD Radeon RX 5600 OEM/5600 XT / 5700/5700 XT","util":0,"temp":33,"power":11,"powerLimit":160,"vramUsed":0.5419578552246094,"vramTotal":5.984375,"fan":30,"clock":800,"vendor":"amd","source":"sysfs","integrated":false,"hotSpot":33,"memTemp":34,"memClock":100,"sharedUsed":0.12049102783203125,"sharedTotal":15.13168716430664,"powerPct":null,"fanRpm":1035,"tempMax":100,"driver":null},"netDownBps":9499859,"netUpBps":76897,"disks":[{"name":"/","usedGb":182,"totalGb":288}],"uptimeSec":560422,"gpus":[{"name":"AMD Radeon RX 5600 OEM/5600 XT / 5700/5700 XT","util":0,"temp":33,"power":11,"powerLimit":160,"vramUsed":0.5419578552246094,"vramTotal":5.984375,"fan":30,"clock":800,"vendor":"amd","source":"sysfs","integrated":false,"hotSpot":33,"memTemp":34,"memClock":100,"sharedUsed":0.12049102783203125,"sharedTotal":15.13168716430664,"powerPct":null,"fanRpm":1035,"tempMax":100,"driver":null}],"cpuPower":null,"seq":17,"runId":"d84b9153c82640288ab1007f57b61a6c","cpuCores":null,"cpuCoreMaxLoad":null,"cpuCoreVoltage":null,"cpuCoresPower":null,"swapUsedGb":7.98,"swapTotalGb":8},"media":null,"audio":null,"mediaAudio":null,"ping":{"host":"1.1.1.1","ms":11,"avgMs":8.2,"lossPct":0},"rules":[],"rulesPaused":null,"privacy":null,"obs":null,"toggles":null,"cycles":null,"phoneMic":null}
+
+event: event
+data: {"seq":2,"kind":"notify","data":{"title":"Backup done","text":"412 files","level":"ok"},"at":1796721229196}
+
+event: event
+data: {"seq":3,"kind":"notify","data":{"title":"Disk almost full","text":"C: 95%","level":"warn","sound":true,"vibrate":false,"page":"system","countdown":5},"at":1796721229205}
+
+event: event
+data: {"seq":4,"kind":"goto","data":{"page":"music","countdown":4},"at":1796721229219}
+
+event: event
+data: {"seq":5,"kind":"goto","data":{"page":"ai","countdown":null,"devices":["phoneA1"]},"at":1796721229229}
+
+event: event
+data: {"seq":6,"kind":"goto","data":{"step":"next"},"at":1796721229237}
+
+event: event
+data: {"seq":7,"kind":"goto","data":{"step":"prev"},"at":1796721229247}
+
+event: event
+data: {"seq":8,"kind":"refresh","data":null,"at":1796721229255}
+
+event: event
+data: {"seq":9,"kind":"reload","data":null,"at":1796721229262}
+
+event: event
+data: {"seq":10,"kind":"push","data":{"baseVersion":1796721209513,"version":1796721229273,"key":"focus","item":{"data":true,"at":1796721229273,"expiresAt":null}},"at":1796721229277}
+
+event: event
+data: {"seq":11,"kind":"goto","data":{"page":"world","rule":"focus","hold":true,"name":"Focus mode","detail":"True","priority":7,"countdown":2},"at":1796721229647}
+
+event: event
+data: {"seq":12,"kind":"push","data":{"baseVersion":1796721229273,"version":1796721232331,"key":"alert","item":{"data":true,"at":1796721232331,"expiresAt":null}},"at":1796721232331}
+
+event: event
+data: {"seq":13,"kind":"notify","data":{"title":"Build broke","text":"CI failed on main","level":"error","wake":true,"sound":true},"at":1796721232650}
+
+event: event
+data: {"seq":14,"kind":"push","data":{"baseVersion":1796721232331,"version":1796721234344,"key":"focus","item":null},"at":1796721234345}
+
+event: event
+data: {"seq":16,"kind":"push","data":{"baseVersion":1796721234344,"version":1796721245966,"key":"focus","item":{"data":true,"at":1796721245966,"expiresAt":null}},"at":1796721245966}
+
+event: event
+data: {"seq":17,"kind":"goto","data":{"page":"world","rule":"focus","hold":true,"name":"Focus mode","detail":"True","priority":7,"countdown":2},"at":1796721246655}
+
+event: event
+data: {"seq":18,"kind":"push","data":{"baseVersion":1796721245966,"version":1796721249032,"key":"focus","item":null},"at":1796721249032}
+
+event: event
+data: {"seq":19,"kind":"back","data":{"rule":"focus"},"at":1796721253660}
+
