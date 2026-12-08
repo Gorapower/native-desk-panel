@@ -50,6 +50,7 @@ struct PlaylistsWidget: View {
         DeckHaptics.tap()
         do {
             try await service.client.deckAction(path, slow: true)
+            deck.show("Started \(item.name).")  // replaces an earlier error
         } catch let error as ServiceError {
             deck.show(error.message, error: true)
             DeckHaptics.failure()
