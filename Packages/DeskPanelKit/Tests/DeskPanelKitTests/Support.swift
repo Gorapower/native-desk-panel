@@ -1,6 +1,10 @@
 import Foundation
 @testable import DeskPanelKit
 
+extension ClientIdentity {
+    static let test = ClientIdentity(appVersion: "0.0.0-test", deviceID: "00000000-0000-0000-0000-000000000000", model: "test")
+}
+
 enum Fixture {
     static func data(_ path: String) throws -> Data {
         let parts = path.split(separator: "/").map(String.init)

@@ -71,7 +71,7 @@ final class MetricsHistoryTests: XCTestCase {
         let pc = PCSnapshot(cpu: 50, ramUsedGb: 4, ramTotalGb: 16, gpus: [GPUInfo(name: "a", util: 10), GPUInfo(name: "b", util: 70)], netDownBps: 1, netUpBps: 2)
         let point = MetricPoint(date: Date(timeIntervalSince1970: 0), snapshot: pc)
         XCTAssertEqual(point.cpu, 50)
-        XCTAssertEqual(point.gpu, 70, "the busiest GPU")
+        XCTAssertEqual(point.gpu, 10, "the first GPU, the one the first GPU card shows")
         XCTAssertEqual(point.memory, 25)
         XCTAssertEqual(point.netDownBps, 1)
     }
@@ -148,6 +148,21 @@ final class HostConnectionTests: XCTestCase {
         let delay = await connection.pollOnce()
         XCTAssertEqual(connection.phase(at: clock.now), .unauthorized)
         XCTAssertEqual(delay, RetryPolicy.standard.maxBackoff)
+    }
+
+    func testRefusedHostThatStopsAnsweringGoesOffline() async {
+        let clock = TestClock()
+        let refuse = Flag(true)
+        let (connection, _) = makeConnection(clock: clock) { _ in
+            if refuse.value { return (403, Data()) }
+            throw TransportError.cannotConnect
+        }
+        await connection.pollOnce()
+        XCTAssertEqual(connection.phase(at: clock.now), .unauthorized)
+        refuse.value = false
+        for _ in 0..<3 { clock.advance(1); await connection.pollOnce() }
+        XCTAssertEqual(connection.phase(at: clock.now), .offline)
+        XCTAssertEqual(connection.lastError, "Could not connect to 192.168.1.20.")
     }
 
     func testTriesTheNextAddressAndRemembersIt() async {

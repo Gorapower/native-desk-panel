@@ -12,7 +12,7 @@ import Security
 /// The agent's certificate is self-signed, so host-name and CA checks can never pass. Identity is the certificate
 /// from the pairing link: if the leaf certificate's SHA-256 does not match the pin, the handshake is cancelled
 /// before any request body or token is sent. There is no fallback to the system trust store.
-final class PinnedTrustDelegate: NSObject, URLSessionDelegate, @unchecked Sendable {
+final class PinnedTrustDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let pin: String
     private let lock = NSLock()
     private var mismatches = 0
@@ -50,6 +50,17 @@ final class PinnedTrustDelegate: NSObject, URLSessionDelegate, @unchecked Sendab
         completionHandler(.useCredential, URLCredential(trust: trust))
     }
 
+    /// The agent's API has no redirects; following one could leave the pinned connection (or HTTPS altogether).
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
+    }
+
     /// SHA-256 over the certificate's DER encoding, lower-case hex — the value the agent puts in the QR code.
     static func sha256Hex(of certificate: SecCertificate) -> String {
         let der = SecCertificateCopyData(certificate) as Data
@@ -63,7 +74,9 @@ public final class PinnedSession: AgentTransport, @unchecked Sendable {
     private let delegate: PinnedTrustDelegate
     private let session: URLSession
 
-    public init(pin: String, timeout: TimeInterval) {
+    /// `waitsForConnectivity`: wait (up to the resource timeout) instead of failing at once while the network path is
+    /// unsatisfied, e.g. while iOS asks for Local Network access on the first pairing.
+    public init(pin: String, timeout: TimeInterval, waitsForConnectivity: Bool = false) {
         let delegate = PinnedTrustDelegate(pin: pin)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = timeout
@@ -72,14 +85,19 @@ public final class PinnedSession: AgentTransport, @unchecked Sendable {
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
         configuration.urlCache = nil
-        configuration.waitsForConnectivity = false
+        configuration.waitsForConnectivity = waitsForConnectivity
         self.delegate = delegate
         self.session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
     }
 
     public static let factory: TransportFactory = { pin, timeout in PinnedSession(pin: pin, timeout: timeout) }
+    /// For pairing: the first request to the local network may have to wait for the user's permission.
+    public static let pairingFactory: TransportFactory = { pin, timeout in
+        PinnedSession(pin: pin, timeout: timeout, waitsForConnectivity: true)
+    }
 
     public func send(_ request: URLRequest) async throws -> (HTTPURLResponse, Data) {
+        guard request.url?.scheme?.lowercased() == "https" else { throw TransportError.other("not HTTPS") }
         let before = delegate.mismatchCount
         do {
             let (data, response) = try await session.data(for: request)

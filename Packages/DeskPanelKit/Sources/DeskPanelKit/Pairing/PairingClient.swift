@@ -87,6 +87,7 @@ public struct PairingClient: Sendable {
 
         var failure = PairingError.unreachable(computer: link.computerName, hosts: link.hosts)
         for host in link.hosts {
+            try Task.checkCancellation()
             guard let request = AgentRequest.claim(host: host, port: link.port, code: link.code, identity: identity) else { continue }
             let response: HTTPURLResponse
             let body: Data

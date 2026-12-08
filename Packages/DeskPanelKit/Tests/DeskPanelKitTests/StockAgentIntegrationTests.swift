@@ -14,7 +14,7 @@ final class StockAgentIntegrationTests: XCTestCase {
         let link = try XCTUnwrap(PairLink(urlString: raw), "not a pairing link")
         let identity = ClientIdentity(appVersion: "0.1.0-integration", deviceID: "ndp-integration-test", model: "integration")
 
-        let creds = try await PairingClient(makeTransport: PinnedSession.factory, identity: identity).claim(link)
+        let creds = try await PairingClient(makeTransport: PinnedSession.pairingFactory, identity: identity).claim(link)
         XCTAssertEqual(creds.fingerprint, link.fingerprint)
         XCTAssertFalse(creds.token.isEmpty)
 

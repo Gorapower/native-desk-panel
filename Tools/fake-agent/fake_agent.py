@@ -75,6 +75,7 @@ class Agent:
         self.code_expires = time.time() + CODE_LIFETIME
         self.token = args.token or load_or_make_token(args.state_dir)
         self.frozen_state = None
+        self.cached_seq, self.cached_sample = None, None
         self.dropping = False
         self.started = time.time()
         self.run_id = secrets.token_hex(16)
@@ -104,10 +105,21 @@ class Agent:
             }
 
     def state(self):
+        """One answer: a new `pc` sample once a second (cached by seq, like the stock sampler), `ts` per answer."""
         with self.lock:
-            if self.frozen_state is not None:
-                return self.frozen_state
-        t = time.time() - self.started
+            sample = self.frozen_state
+        if sample is None:
+            seq = int(time.time() - self.started)
+            with self.lock:
+                if self.cached_seq != seq:
+                    self.cached_seq, self.cached_sample = seq, self.sample(seq)
+                sample = self.cached_sample
+        s = json.loads(json.dumps(sample))
+        s["ts"] = int(time.time() * 1000)
+        return s
+
+    def sample(self, seq):
+        t = float(seq)
         wave = lambda period, phase=0: (math.sin(2 * math.pi * t / period + phase) + 1) / 2
         s = json.loads(json.dumps(self.template))
         s["ts"] = int(time.time() * 1000)
@@ -121,7 +133,7 @@ class Agent:
         pc["netDownBps"] = int(2_500_000 * wave(17, 2) + random.uniform(0, 300_000))
         pc["netUpBps"] = int(420_000 * wave(29, 4) + random.uniform(0, 60_000))
         pc["uptimeSec"] = 3 * 86400 + 5 * 3600 + int(t)
-        pc["seq"] = int(t)  # the stock agent samples once a second
+        pc["seq"] = seq  # the stock agent samples once a second
         pc["runId"] = self.run_id
         pc["disks"] = [{"name": "/", "usedGb": 412.0, "totalGb": 931.0},
                        {"name": "/home", "usedGb": 1490.0, "totalGb": 1863.0}]

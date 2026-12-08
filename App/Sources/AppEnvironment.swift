@@ -15,7 +15,7 @@ enum AppEnvironment {
     }
 
     static var pairingClient: PairingClient {
-        PairingClient(makeTransport: PinnedSession.factory, identity: identity)
+        PairingClient(makeTransport: PinnedSession.pairingFactory, identity: identity)
     }
 
     static let identity = ClientIdentity(appVersion: appVersion, deviceID: deviceID, model: model)

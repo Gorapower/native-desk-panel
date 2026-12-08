@@ -15,6 +15,8 @@ struct PairingSheet: View {
     @State private var scanning = false
     @State private var pairing = false
     @State private var error: String?
+    /// The running claim; cancelled when the sheet goes away so a late answer is never saved.
+    @State private var claimTask: Task<Void, Never>?
     @FocusState private var linkFieldFocused: Bool
 
     init(initialLink: PairLink?, save: @escaping (HostCredentials) -> String?) {
@@ -46,6 +48,7 @@ struct PairingSheet: View {
             }
         }
         .interactiveDismissDisabled(pairing)
+        .onDisappear { claimTask?.cancel() }
     }
 
     // MARK: - Link entry
@@ -179,7 +182,7 @@ struct PairingSheet: View {
 
             Section {
                 Button {
-                    Task { await pair(link) }
+                    claimTask = Task { await pair(link) }
                 } label: {
                     HStack {
                         Spacer()
@@ -210,12 +213,15 @@ struct PairingSheet: View {
         defer { pairing = false }
         do {
             let credentials = try await AppEnvironment.pairingClient.claim(link)
+            // Cancelled meanwhile: the user left the sheet, so nothing is saved or selected.
+            guard !Task.isCancelled else { return }
             if let saveError = save(credentials) {
                 error = saveError
             } else {
                 dismiss()
             }
         } catch {
+            guard !Task.isCancelled else { return }
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }

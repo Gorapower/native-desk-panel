@@ -13,7 +13,6 @@ public struct ClientIdentity: Sendable, Equatable {
         self.model = model
     }
 
-    public static let test = ClientIdentity(appVersion: "0.0.0-test", deviceID: "00000000-0000-0000-0000-000000000000", model: "test")
 }
 
 /// Builds the agent requests this app sends. Only GET and the pairing POST exist so far; requests never carry an

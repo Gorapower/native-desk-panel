@@ -125,6 +125,7 @@ public final class HostConnection: Identifiable {
         for offset in 0..<addresses.count {
             let index = (preferredAddressIndex + offset) % addresses.count
             let address = addresses[index]
+            if Task.isCancelled { return .failure("The request was cancelled.") }
             guard let request = AgentRequest.state(host: address, port: credentials.port, token: credentials.token, identity: identity) else { continue }
             do {
                 let (response, body) = try await transport.send(request)
@@ -174,6 +175,8 @@ public final class HostConnection: Identifiable {
             health.consecutiveFailures += 1
             lastError = "The computer refused this device's key (HTTP \(status)). Pair again from the computer's settings."
         case let .failure(message):
+            // The refusal is only known while the agent keeps answering 403; an unreachable host is offline.
+            health.unauthorized = false
             health.consecutiveFailures += 1
             lastError = message
         }

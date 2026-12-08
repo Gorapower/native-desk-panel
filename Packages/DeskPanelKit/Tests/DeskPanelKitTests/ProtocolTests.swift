@@ -88,6 +88,21 @@ final class AgentRequestTests: XCTestCase {
     }
 }
 
+#if canImport(Security)
+final class PinnedSessionTests: XCTestCase {
+    func testRefusesPlainHTTP() async {
+        let session = PinnedSession(pin: Fixture.stockFingerprint, timeout: 1)
+        defer { session.invalidate() }
+        do {
+            _ = try await session.send(URLRequest(url: URL(string: "http://192.168.1.20:18766/api/state")!))
+            XCTFail("plain HTTP must not be sent")
+        } catch {
+            XCTAssertEqual(error as? TransportError, .other("not HTTPS"))
+        }
+    }
+}
+#endif
+
 final class ClaimAnswerTests: XCTestCase {
     let link = PairLink(computerName: "fixture-linux-pc", fingerprint: Fixture.stockFingerprint, port: 18766, hosts: ["192.168.1.20"], code: "s4KNrhfi6PTg4qsgtYeXtw")
 
@@ -172,6 +187,21 @@ final class PairingClientTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? PairingError, .unreachable(computer: "PC", hosts: ["10.0.0.1", "192.168.1.20"]))
         }
+    }
+
+    func testCancelledClaimStopsWithoutTryingOtherAddresses() async {
+        let factory = FakeTransportFactory { _ in { _ in throw TransportError.cannotConnect } }
+        let client = PairingClient(makeTransport: factory.factory, identity: .test)
+        let link = self.link
+        let task = Task { try await client.claim(link) }
+        task.cancel()
+        do {
+            _ = try await task.value
+            XCTFail("expected cancellation")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "\(error)")
+        }
+        XCTAssertEqual(factory.transports.first?.sentRequests.count ?? 0, 0)
     }
 
     func testMalformedAnswer() async {

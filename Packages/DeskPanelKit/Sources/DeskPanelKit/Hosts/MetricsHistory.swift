@@ -25,7 +25,7 @@ public struct MetricPoint: Equatable, Sendable, Identifiable {
         self.init(
             date: date,
             cpu: snapshot.cpu,
-            gpu: snapshot.allGPUs.compactMap(\.util).max(),
+            gpu: snapshot.allGPUs.first?.util,
             memory: snapshot.memoryFraction.map { $0 * 100 },
             netDownBps: snapshot.netDownBps,
             netUpBps: snapshot.netUpBps
