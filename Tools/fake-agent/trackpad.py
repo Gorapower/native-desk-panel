@@ -9,6 +9,7 @@ It follows the stock agent's TrackpadHandler (agent 0.10.19, A/TrackpadHandler.c
 - a POST with a body is one payload and answers 200 with no body; any other method answers 405.
 Each payload is printed as "TRACKPAD ws|post …", recorded (the last 2000, with the transport, the time and the
 headers' `Origin`), appended to <state-dir>/trackpad.log, and listed by the control port's `/trackpad/frames`.
+`/trackpad/socket/off` closes open sockets and answers upgrades with 503 (the phone falls back to POST; …/on back).
 """
 
 import base64
@@ -30,6 +31,8 @@ class TrackpadSim:
         self.frames = []          # [{n, via, at, payload}]
         self.count = 0
         self.refusing = False     # /trackpad/control/off
+        self.no_upgrade = False   # /trackpad/socket/off: upgrades answer 503, so the phone falls back to POST
+        self.connections = set()  # open sockets' TCP connections (closed by /trackpad/socket/off)
         self.sockets = 0          # open WebSockets
         self.opened = 0           # WebSockets accepted since start
         self.closed = []          # [{at, reason}] the last 20 socket ends
@@ -85,6 +88,9 @@ class TrackpadSim:
             return handler.reply(403)
         upgrade = (handler.headers.get("Upgrade") or "").lower() == "websocket"
         if method == "GET" and upgrade:
+            if self.no_upgrade:
+                print("TRACKPAD upgrade refused (503): socket switch off", flush=True)
+                return handler.reply(503)
             return self.websocket(handler)
         if method == "POST":
             length = int(handler.headers.get("Content-Length") or 0)
@@ -109,6 +115,7 @@ class TrackpadSim:
         with self.lock:
             self.sockets += 1
             self.opened += 1
+            self.connections.add(handler.connection)
         print(f"TRACKPAD socket open (Origin: {handler.headers.get('Origin') or 'none'})", flush=True)
         reason = "closed by the phone"
         try:
@@ -118,6 +125,7 @@ class TrackpadSim:
         finally:
             with self.lock:
                 self.sockets -= 1
+                self.connections.discard(handler.connection)
                 self.closed = (self.closed + [{"at": round(time.time(), 3), "reason": reason,
                                                "origin": handler.headers.get("Origin"),
                                                "device": handler.headers.get("X-PhoneBox-Device")}])[-20:]
@@ -182,6 +190,18 @@ class TrackpadSim:
         if path == "/trackpad/clear":
             self.clear()
             return {"ok": True}
+        if path in ("/trackpad/socket/off", "/trackpad/socket/on"):
+            self.no_upgrade = path.endswith("/off")
+            if self.no_upgrade:
+                with self.lock:
+                    open_now = list(self.connections)
+                for connection in open_now:
+                    try:
+                        connection.shutdown(2)
+                    except OSError:
+                        pass
+            print(f"TRACKPAD sockets {'refused (POST only)' if self.no_upgrade else 'accepted'}", flush=True)
+            return {"noUpgrade": self.no_upgrade, "closed": len(open_now) if self.no_upgrade else 0}
         if path in ("/trackpad/control/off", "/trackpad/control/on"):
             self.refusing = path.endswith("/off")
             print(f"TRACKPAD control {'refused' if self.refusing else 'as configured'}", flush=True)

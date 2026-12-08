@@ -31,6 +31,7 @@ struct TrackpadWidget: View {
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(look.text.opacity(0.85))
+            .padding(.horizontal, 6)
 
             pad(options)
         }
@@ -140,6 +141,8 @@ private struct TrackpadStatusChip: View {
             .labelStyle(.titleAndIcon)
             .font(.caption2)
             .foregroundStyle(status == .socket ? Color.green : Color.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .accessibilityIdentifier("trackpad-status")
     }
 }

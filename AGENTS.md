@@ -340,6 +340,7 @@ trackpad with control on) and records every message; nothing moves a pointer:
 curl localhost:18767/trackpad/frames          # messages received (via ws or post), open sockets, how sockets ended
 curl localhost:18767/trackpad/clear           # empty the record
 curl localhost:18767/trackpad/control/off     # refuse with 403 as if control were off on the computer (…/on back)
+curl localhost:18767/trackpad/socket/off      # close sockets and refuse upgrades (503): input goes by POST (…/on back)
 ```
 
 Media (S5): `--config synthetic/config/media.json` puts every S5 widget on four pages (`music`, `listen`, `bars`, and `small` at the stock default and minimum sizes);

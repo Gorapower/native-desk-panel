@@ -323,9 +323,10 @@ final class TrackpadLinkTests: XCTestCase {
         var closed: Bool { lock.lock(); defer { lock.unlock() }; return _closed }
 
         func send(_ text: String) async throws {
-            lock.lock(); defer { lock.unlock() }
-            if _closed || failSends { throw TransportError.cannotConnect }
-            _sent.append(text)
+            try lock.withLock {
+                if _closed || failSends { throw TransportError.cannotConnect }
+                _sent.append(text)
+            }
         }
 
         func ping() async throws {
@@ -533,12 +534,12 @@ final class TrackpadHostTests: XCTestCase {
         var status = 200
 
         func send(_ request: URLRequest) async throws -> (HTTPURLResponse, Data) {
-            lock.lock(); requests.append(request); let status = status; lock.unlock()
+            let status = lock.withLock { requests.append(request); return self.status }
             return (HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!, Data())
         }
 
         func openWebSocket(_ request: URLRequest) async throws -> any AgentWebSocket {
-            lock.lock(); socketRequests.append(request); lock.unlock()
+            lock.withLock { socketRequests.append(request) }
             throw WebSocketOpenError.refused(status: 403)
         }
 

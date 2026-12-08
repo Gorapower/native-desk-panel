@@ -94,6 +94,7 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
                      the simulated agent-fed integrations (agentfed.py; serve them with --config synthetic/config/agent-fed.json)
   /trackpad/frames   the trackpad messages received (WebSocket and POST), open sockets and how sockets ended;
   /trackpad/clear    empties it; /trackpad/control/off refuses /api/trackpad with 403 (…/on back to the config)
+  /trackpad/socket/off  closes trackpad sockets and answers upgrades with 503: the phone falls back to POST (…/on)
   /obs/off|on, /obs/control/off|on, /discord/off|on, /discord/control/off|on, /discord/ping?title=&body=,
   /spotify/off|on, /spotify/reconnect, /plex/off|on
                      the simulated integrations (integrations.py; serve them with --config synthetic/config/streaming.json)
