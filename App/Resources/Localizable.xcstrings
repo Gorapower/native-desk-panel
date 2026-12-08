@@ -179615,139 +179615,139 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "فعّل التحكم بالفأرة من إعدادات الأداة"
+            "value" : "شغّل التحكم في لوحة اللمس هذه من إعدادات الأداة على الكمبيوتر"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zapněte ovládání myši v nastavení widgetu"
+            "value" : "Zapněte ovládání tohoto touchpadu v nastavení widgetu na počítači"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maussteuerung in den Widget-Einstellungen aktivieren"
+            "value" : "Schalte die Steuerung für dieses Trackpad in den Widget-Einstellungen am Computer ein"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ενεργοποιήστε τον έλεγχο ποντικιού στις ρυθμίσεις του widget"
+            "value" : "Ενεργοποιήστε τον έλεγχο για αυτό το trackpad στις ρυθμίσεις του widget στον υπολογιστή"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa el control del ratón en los ajustes del widget"
+            "value" : "Activa el control de este trackpad en los ajustes del widget en el ordenador"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez le contrôle de la souris dans les réglages du widget"
+            "value" : "Activez le contrôle de ce trackpad dans les réglages du widget sur l’ordinateur"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "विजेट सेटिंग में माउस नियंत्रण चालू करें"
+            "value" : "कंप्यूटर पर विजेट सेटिंग में इस ट्रैकपैड का नियंत्रण चालू करें"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktifkan kontrol mouse di pengaturan widget"
+            "value" : "Aktifkan kontrol untuk trackpad ini di pengaturan widget di komputer"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva il controllo del mouse nelle impostazioni del widget"
+            "value" : "Attiva il controllo per questo trackpad nelle impostazioni del widget sul computer"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ウィジェット設定でマウス操作を有効にしてください"
+            "value" : "コンピュータのウィジェット設定で、このトラックパッドの操作をオンにしてください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "위젯 설정에서 마우스 제어를 켜세요"
+            "value" : "컴퓨터의 위젯 설정에서 이 트랙패드의 제어를 켜세요"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schakel muisbediening in bij de widgetinstellingen"
+            "value" : "Zet de bediening voor dit trackpad aan in de widgetinstellingen op de computer"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Włącz sterowanie myszą w ustawieniach widżetu"
+            "value" : "Włącz sterowanie tym gładzikiem w ustawieniach widżetu na komputerze"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative o controle do mouse nas opções do widget"
+            "value" : "Ative o controle deste trackpad nas opções do widget no computador"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative o controlo do rato nas definições do widget"
+            "value" : "Ative o controlo deste trackpad nas definições do widget no computador"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activează controlul mouse-ului în setările widgetului"
+            "value" : "Activează controlul pentru acest trackpad în setările widgetului de pe computer"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите управление мышью в настройках виджета"
+            "value" : "Включите управление этим трекпадом в настройках виджета на компьютере"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิดการควบคุมเมาส์ในการตั้งค่าวิดเจ็ต"
+            "value" : "เปิดการควบคุมแทร็กแพดนี้ในการตั้งค่าวิดเจ็ตบนคอมพิวเตอร์"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fare denetimini widget ayarlarından açın"
+            "value" : "Bu izleme dörtgeni için denetimi bilgisayardaki bileşen ayarlarından açın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Увімкніть керування мишею в налаштуваннях віджета"
+            "value" : "Увімкніть керування цим трекпадом у налаштуваннях віджета на комп’ютері"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bật điều khiển chuột trong cài đặt widget"
+            "value" : "Bật điều khiển cho trackpad này trong cài đặt widget trên máy tính"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在小组件设置中启用鼠标控制"
+            "value" : "请在电脑上的小组件设置中为此触控板开启控制"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在小工具設定中啟用滑鼠控制"
+            "value" : "請在電腦上的小工具設定中為此觸控板開啟控制"
           }
         }
       }
@@ -179758,139 +179758,139 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "رفض الكمبيوتر لوحة اللمس هذه. فعّل التحكم بالفأرة من إعدادات الأداة"
+            "value" : "رفض الكمبيوتر لوحة اللمس هذه. اسمح بالتحكم في الماوس لها من إعدادات الأداة على الكمبيوتر."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Počítač tento touchpad odmítl. Zapněte ovládání myši v nastavení widgetu"
+            "value" : "Počítač tento touchpad odmítl. Povolte pro něj ovládání myši v nastavení widgetu na počítači."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Computer hat dieses Trackpad abgelehnt. Maussteuerung in den Widget-Einstellungen aktivieren"
+            "value" : "Der Computer hat dieses Trackpad abgelehnt. Erlaube die Maussteuerung dafür in den Widget-Einstellungen am Computer."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ο υπολογιστής απέρριψε αυτό το trackpad. Ενεργοποιήστε τον έλεγχο ποντικιού στις ρυθμίσεις του widget"
+            "value" : "Ο υπολογιστής απέρριψε αυτό το trackpad. Επιτρέψτε τον έλεγχο ποντικιού για αυτό στις ρυθμίσεις του widget στον υπολογιστή."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El ordenador rechazó este trackpad. Activa el control del ratón en los ajustes del widget"
+            "value" : "El ordenador rechazó este trackpad. Permite el control del ratón para él en los ajustes del widget en el ordenador."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’ordinateur a refusé ce trackpad. Activez le contrôle de la souris dans les réglages du widget"
+            "value" : "L’ordinateur a refusé ce trackpad. Autorisez le contrôle de la souris pour lui dans les réglages du widget sur l’ordinateur."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कंप्यूटर ने यह ट्रैकपैड अस्वीकार कर दिया। विजेट सेटिंग में माउस नियंत्रण चालू करें"
+            "value" : "कंप्यूटर ने यह ट्रैकपैड अस्वीकार कर दिया। कंप्यूटर पर विजेट सेटिंग में इसके लिए माउस नियंत्रण की अनुमति दें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputer menolak trackpad ini. Aktifkan kontrol mouse di pengaturan widget"
+            "value" : "Komputer menolak trackpad ini. Izinkan kontrol mouse untuknya di pengaturan widget di komputer."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il computer ha rifiutato questo trackpad. Attiva il controllo del mouse nelle impostazioni del widget"
+            "value" : "Il computer ha rifiutato questo trackpad. Consenti il controllo del mouse per esso nelle impostazioni del widget sul computer."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コンピュータがこのトラックパッドを拒否しました。 ウィジェット設定でマウス操作を有効にしてください"
+            "value" : "コンピュータがこのトラックパッドを拒否しました。コンピュータのウィジェット設定で、このトラックパッドのマウス操作を許可してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컴퓨터가 이 트랙패드를 거부했습니다. 위젯 설정에서 마우스 제어를 켜세요"
+            "value" : "컴퓨터가 이 트랙패드를 거부했습니다. 컴퓨터의 위젯 설정에서 이 트랙패드의 마우스 제어를 허용하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De computer heeft dit trackpad geweigerd. Schakel muisbediening in bij de widgetinstellingen"
+            "value" : "De computer heeft dit trackpad geweigerd. Sta muisbediening ervoor toe in de widgetinstellingen op de computer."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputer odrzucił ten gładzik. Włącz sterowanie myszą w ustawieniach widżetu"
+            "value" : "Komputer odrzucił ten gładzik. Zezwól na sterowanie myszą dla niego w ustawieniach widżetu na komputerze."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O computador recusou este trackpad. Ative o controle do mouse nas opções do widget"
+            "value" : "O computador recusou este trackpad. Permita o controle do mouse para ele nas opções do widget no computador."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O computador recusou este trackpad. Ative o controlo do rato nas definições do widget"
+            "value" : "O computador recusou este trackpad. Permita o controlo do rato para ele nas definições do widget no computador."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computerul a refuzat acest trackpad. Activează controlul mouse-ului în setările widgetului"
+            "value" : "Computerul a refuzat acest trackpad. Permite controlul mouse-ului pentru el în setările widgetului de pe computer."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Компьютер отклонил этот трекпад. Включите управление мышью в настройках виджета"
+            "value" : "Компьютер отклонил этот трекпад. Разрешите для него управление мышью в настройках виджета на компьютере."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คอมพิวเตอร์ปฏิเสธแทร็กแพดนี้ เปิดการควบคุมเมาส์ในการตั้งค่าวิดเจ็ต"
+            "value" : "คอมพิวเตอร์ปฏิเสธแทร็กแพดนี้ อนุญาตการควบคุมเมาส์สำหรับแทร็กแพดนี้ในการตั้งค่าวิดเจ็ตบนคอมพิวเตอร์"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bilgisayar bu izleme dörtgenini reddetti. Fare denetimini widget ayarlarından açın"
+            "value" : "Bilgisayar bu izleme dörtgenini reddetti. Bilgisayardaki bileşen ayarlarından bunun için fare denetimine izin verin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Комп’ютер відхилив цей трекпад. Увімкніть керування мишею в налаштуваннях віджета"
+            "value" : "Комп’ютер відхилив цей трекпад. Дозвольте для нього керування мишею в налаштуваннях віджета на комп’ютері."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Máy tính đã từ chối trackpad này. Bật điều khiển chuột trong cài đặt widget"
+            "value" : "Máy tính đã từ chối trackpad này. Cho phép điều khiển chuột cho nó trong cài đặt widget trên máy tính."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电脑拒绝了此触控板。 请在小组件设置中启用鼠标控制"
+            "value" : "电脑拒绝了此触控板。请在电脑上的小组件设置中允许它控制鼠标。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "電腦拒絕了此觸控板。 請在小工具設定中啟用滑鼠控制"
+            "value" : "電腦拒絕了此觸控板。請在電腦上的小工具設定中允許它控制滑鼠。"
           }
         }
       }

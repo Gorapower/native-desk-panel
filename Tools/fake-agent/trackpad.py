@@ -113,9 +113,14 @@ class TrackpadSim:
         handler.wfile.flush()
         handler.close_connection = True
         with self.lock:
-            self.sockets += 1
-            self.opened += 1
-            self.connections.add(handler.connection)
+            refused_now = self.no_upgrade  # switched off since the check above: close instead of registering
+            if not refused_now:
+                self.sockets += 1
+                self.opened += 1
+                self.connections.add(handler.connection)
+        if refused_now:
+            handler.connection.shutdown(2)
+            return
         print(f"TRACKPAD socket open (Origin: {handler.headers.get('Origin') or 'none'})", flush=True)
         reason = "closed by the phone"
         try:
@@ -191,10 +196,10 @@ class TrackpadSim:
             self.clear()
             return {"ok": True}
         if path in ("/trackpad/socket/off", "/trackpad/socket/on"):
-            self.no_upgrade = path.endswith("/off")
+            with self.lock:
+                self.no_upgrade = path.endswith("/off")
+                open_now = list(self.connections) if self.no_upgrade else []
             if self.no_upgrade:
-                with self.lock:
-                    open_now = list(self.connections)
                 for connection in open_now:
                     try:
                         connection.shutdown(2)
