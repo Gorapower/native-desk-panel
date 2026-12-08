@@ -63,12 +63,30 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
 
+  NativeDeskPanelTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: App/Tests
+    dependencies:
+      - target: NativeDeskPanel
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.gorapower.nativedeskpanel.tests
+        SWIFT_VERSION: "5.0"
+
 schemes:
   NativeDeskPanel:
     build:
       targets:
         NativeDeskPanel: all
+        NativeDeskPanelTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - NativeDeskPanelTests
     archive:
       config: Release

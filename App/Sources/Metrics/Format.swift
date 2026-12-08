@@ -19,6 +19,7 @@ enum Format {
         formatter.countStyle = .decimal
         formatter.allowedUnits = [.useKB, .useMB, .useGB]
         formatter.zeroPadsFractionDigits = false
+        formatter.allowsNonnumericFormatting = false
         return formatter.string(fromByteCount: Int64(max(bytesPerSecond, 0))) + "/s"
     }
 

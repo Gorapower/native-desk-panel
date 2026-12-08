@@ -3,10 +3,11 @@
 #
 #   Tools/mac-remote.sh sync        rsync this checkout to the Mac
 #   Tools/mac-remote.sh kit-test    swift test for DeskPanelKit on macOS (no simulator)
-#   Tools/mac-remote.sh sim-test    xcodebuild test for DeskPanelKit on the iPhone Simulator (adds the Keychain tests)
+#   Tools/mac-remote.sh sim-test    xcodebuild test for DeskPanelKit on the iPhone Simulator
+#   Tools/mac-remote.sh app-test    xcodebuild test for the app-hosted tests (Keychain) on the iPhone Simulator
 #   Tools/mac-remote.sh build       xcodegen + xcodebuild the app for the Simulator
 #   Tools/mac-remote.sh install     install the built app on both proof simulators (boots them headless)
-#   Tools/mac-remote.sh all         sync, kit-test, sim-test, build
+#   Tools/mac-remote.sh all         sync, kit-test, sim-test, app-test, build
 #
 # Environment: MAC_HOST (default gora-macmini), REMOTE_DIR (default ~/.t3/remote-builds/native-desk-panel/<branch>),
 # IPHONE_SIM / IPAD_SIM (simulator UDIDs), NDP_STOCK_PAIR_LINK (passed to kit-test for the stock agent test).
@@ -26,7 +27,8 @@ remote() {
 }
 
 ensure_idle() {
-  if ssh -o BatchMode=yes "$MAC_HOST" 'pgrep -x xcodebuild >/dev/null'; then
+  # The T3 Device tools keep their own XCTest runner (AgentDeviceRunner) alive; that one does not count.
+  if ssh -o BatchMode=yes "$MAC_HOST" 'pgrep -fl xcodebuild | grep -v AgentDeviceRunner | grep -q .'; then
     echo "error: another xcodebuild is running on $MAC_HOST; try again later" >&2
     exit 75
   fi
@@ -52,6 +54,12 @@ sim_test() {
     -destination 'platform=iOS Simulator,id=$IPHONE_SIM' -derivedDataPath ../../build/kit 2>&1 | tail -n 80"
 }
 
+app_test() {
+  ensure_idle
+  remote "xcodegen generate --quiet && xcodebuild test -quiet -project NativeDeskPanel.xcodeproj -scheme NativeDeskPanel \
+    -destination 'platform=iOS Simulator,id=$IPHONE_SIM' -derivedDataPath build/app 2>&1 | tail -n 80"
+}
+
 build() {
   ensure_idle
   remote "xcodegen generate --quiet && xcodebuild build -quiet -project NativeDeskPanel.xcodeproj -scheme NativeDeskPanel \
@@ -68,8 +76,9 @@ case "${1:-}" in
   sync) sync ;;
   kit-test) kit_test ;;
   sim-test) sim_test ;;
+  app-test) app_test ;;
   build) build ;;
   install) install ;;
-  all) sync; kit_test; sim_test; build ;;
+  all) sync; kit_test; sim_test; app_test; build ;;
   *) sed -n '2,15p' "$0"; exit 64 ;;
 esac

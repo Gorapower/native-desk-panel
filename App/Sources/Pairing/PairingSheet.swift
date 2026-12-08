@@ -15,6 +15,7 @@ struct PairingSheet: View {
     @State private var scanning = false
     @State private var pairing = false
     @State private var error: String?
+    @FocusState private var linkFieldFocused: Bool
 
     init(initialLink: PairLink?, save: @escaping (HostCredentials) -> String?) {
         self.save = save
@@ -79,7 +80,13 @@ struct PairingSheet: View {
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
                     .font(.callout.monospaced())
+                    .focused($linkFieldFocused)
                     .accessibilityIdentifier("pair-link-field")
+                    .onChange(of: linkText) { old, text in
+                        // A pasted link goes straight to the confirmation step, which the user still has to accept.
+                        // Typed text waits for Continue: a link being typed is already "valid" before its code ends.
+                        if text.count - old.count > 1, PairLink(urlString: text) != nil { accept(text) }
+                    }
                 Button {
                     if let text = UIPasteboard.general.string { linkText = text }
                 } label: {
@@ -106,10 +113,18 @@ struct PairingSheet: View {
                 .accessibilityIdentifier("pair-continue")
             }
         }
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { linkFieldFocused = false }
+            }
+        }
     }
 
     private func accept(_ text: String) {
         if let parsed = PairLink(urlString: text) {
+            linkFieldFocused = false
             error = nil
             link = parsed
         } else {
