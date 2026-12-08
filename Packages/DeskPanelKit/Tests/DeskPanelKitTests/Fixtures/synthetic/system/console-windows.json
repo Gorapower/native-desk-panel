@@ -1,0 +1,10 @@
+{
+  "supported": true,
+  "control": true,
+  "profile": {
+    "id": "photo",
+    "label": "Photo editor",
+    "keys": ["Brush", "Eraser", "Undo", "Redo"],
+    "dial": { "left": true, "right": true, "press": false }
+  }
+}

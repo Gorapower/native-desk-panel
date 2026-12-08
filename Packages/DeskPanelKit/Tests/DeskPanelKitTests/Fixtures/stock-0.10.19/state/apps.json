@@ -1,0 +1,42 @@
+{
+  "supported": true,
+  "canOpen": true,
+  "apps": [
+    {
+      "id": "60bbb4f1c4730887",
+      "name": "Calculator"
+    },
+    {
+      "id": "1e2fd9a7aa693f90",
+      "name": "Files"
+    },
+    {
+      "id": "ec2df1b30c1bd0a5",
+      "name": "Firefox"
+    },
+    {
+      "id": "abbccd64ac75dab3",
+      "name": "Logs"
+    },
+    {
+      "id": "119549b81b1d09d1",
+      "name": "Resources"
+    },
+    {
+      "id": "e48c0d4f45d3fdb9",
+      "name": "Sysprof"
+    },
+    {
+      "id": "dec2bf8615c3a0a6",
+      "name": "Terminal"
+    },
+    {
+      "id": "d0ce8fb7a3597821",
+      "name": "Text Editor"
+    },
+    {
+      "id": "0ecee1c4df2fa813",
+      "name": "Visual Studio Code"
+    }
+  ]
+}

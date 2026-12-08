@@ -1,0 +1,15 @@
+{
+  "ts": 1796722645786,
+  "host": "fixture-old",
+  "os": "linux",
+  "pc": {
+    "cpu": 5,
+    "cpuName": "Some CPU",
+    "ramUsedGb": 4,
+    "ramTotalGb": 8,
+    "netDownBps": 100,
+    "netUpBps": 50,
+    "disks": [],
+    "uptimeSec": 60
+  }
+}

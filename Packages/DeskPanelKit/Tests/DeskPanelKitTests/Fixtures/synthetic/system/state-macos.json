@@ -1,0 +1,102 @@
+{
+  "update": null,
+  "ts": 1796722645786,
+  "host": "fixture-mac",
+  "os": "macos",
+  "cfgVersion": "639323194210603629",
+  "pushVersion": 1796722621426,
+  "evSeq": 0,
+  "events": [],
+  "pc": {
+    "cpu": 12.4,
+    "cpuTemp": 48.3,
+    "cpuName": "Apple M2 Pro",
+    "ramUsedGb": 19.8,
+    "ramTotalGb": 32,
+    "gpu": {
+      "name": "Apple M2 Pro",
+      "util": 18,
+      "temp": null,
+      "power": null,
+      "powerLimit": null,
+      "vramUsed": 3.4,
+      "vramTotal": 32,
+      "fan": null,
+      "clock": null,
+      "vendor": "apple",
+      "source": "ioreg",
+      "integrated": true,
+      "hotSpot": null,
+      "memTemp": null,
+      "memClock": null,
+      "sharedUsed": null,
+      "sharedTotal": null,
+      "powerPct": null,
+      "fanRpm": null,
+      "tempMax": null,
+      "driver": null
+    },
+    "netDownBps": 13850,
+    "netUpBps": 57099,
+    "disks": [
+      {
+        "name": "/",
+        "usedGb": 601.2,
+        "totalGb": 994.7
+      }
+    ],
+    "uptimeSec": 561841,
+    "gpus": [
+      {
+        "name": "Apple M2 Pro",
+        "util": 18,
+        "temp": null,
+        "power": null,
+        "powerLimit": null,
+        "vramUsed": 3.4,
+        "vramTotal": 32,
+        "fan": null,
+        "clock": null,
+        "vendor": "apple",
+        "source": "ioreg",
+        "integrated": true,
+        "hotSpot": null,
+        "memTemp": null,
+        "memClock": null,
+        "sharedUsed": null,
+        "sharedTotal": null,
+        "powerPct": null,
+        "fanRpm": null,
+        "tempMax": null,
+        "driver": null
+      }
+    ],
+    "cpuPower": null,
+    "seq": 24,
+    "runId": "1b0dc3ab2fb74d62a7f8cd2f66773409",
+    "cpuCores": null,
+    "cpuCoreMaxLoad": null,
+    "cpuCoreVoltage": null,
+    "cpuCoresPower": null,
+    "swapUsedGb": 0.5,
+    "swapTotalGb": 2
+  },
+  "media": null,
+  "audio": null,
+  "mediaAudio": null,
+  "ping": null,
+  "rules": [],
+  "rulesPaused": null,
+  "privacy": {
+    "mic": false,
+    "camera": true,
+    "micApps": [],
+    "cameraApps": [
+      "FaceTime"
+    ]
+  },
+  "obs": null,
+  "toggles": null,
+  "cycles": null,
+  "phoneMic": null
+}

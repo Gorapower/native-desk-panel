@@ -1,0 +1,188 @@
+{
+  "update": null,
+  "ts": 1796722645786,
+  "host": "fixture-windows-pc",
+  "os": "windows",
+  "cfgVersion": "639323194210603629",
+  "pushVersion": 1796722621426,
+  "evSeq": 0,
+  "events": [],
+  "pc": {
+    "cpu": 37.5,
+    "cpuTemp": 71.25,
+    "cpuName": "Intel(R) Core(TM) i7-13700K",
+    "ramUsedGb": 21.6,
+    "ramTotalGb": 31.8,
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4070",
+      "util": 63,
+      "temp": 67,
+      "power": 148.3,
+      "powerLimit": 200,
+      "vramUsed": 7.42,
+      "vramTotal": 12,
+      "fan": 48,
+      "clock": 2610,
+      "vendor": "nvidia",
+      "source": "nvidia-smi+lhm",
+      "integrated": false,
+      "hotSpot": 79.5,
+      "memTemp": 70,
+      "memClock": 10501,
+      "sharedUsed": 0.31,
+      "sharedTotal": 15.9,
+      "powerPct": null,
+      "fanRpm": 1420,
+      "tempMax": 90,
+      "driver": "566.36"
+    },
+    "netDownBps": 13850,
+    "netUpBps": 57099,
+    "disks": [
+      {
+        "name": "C:",
+        "usedGb": 412.5,
+        "totalGb": 930.9
+      },
+      {
+        "name": "D:",
+        "usedGb": 1203,
+        "totalGb": 1863
+      }
+    ],
+    "uptimeSec": 561841,
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 4070",
+        "util": 63,
+        "temp": 67,
+        "power": 148.3,
+        "powerLimit": 200,
+        "vramUsed": 7.42,
+        "vramTotal": 12,
+        "fan": 48,
+        "clock": 2610,
+        "vendor": "nvidia",
+        "source": "nvidia-smi+lhm",
+        "integrated": false,
+        "hotSpot": 79.5,
+        "memTemp": 70,
+        "memClock": 10501,
+        "sharedUsed": 0.31,
+        "sharedTotal": 15.9,
+        "powerPct": null,
+        "fanRpm": 1420,
+        "tempMax": 90,
+        "driver": "566.36"
+      },
+      {
+        "name": "Intel(R) UHD Graphics 770",
+        "util": 4,
+        "temp": null,
+        "power": null,
+        "powerLimit": null,
+        "vramUsed": 0.12,
+        "vramTotal": 0.13,
+        "fan": null,
+        "clock": null,
+        "vendor": "intel",
+        "source": "windows",
+        "integrated": true,
+        "hotSpot": null,
+        "memTemp": null,
+        "memClock": null,
+        "sharedUsed": 0.9,
+        "sharedTotal": 15.9,
+        "powerPct": null,
+        "fanRpm": null,
+        "tempMax": null,
+        "driver": null
+      }
+    ],
+    "cpuPower": 88.4,
+    "seq": 24,
+    "runId": "1b0dc3ab2fb74d62a7f8cd2f66773409",
+    "cpuCores": [
+      {
+        "number": 0,
+        "temperature": 60,
+        "clockMhz": 5300,
+        "load": 72
+      },
+      {
+        "number": 1,
+        "temperature": 61,
+        "clockMhz": 5260,
+        "load": 15
+      },
+      {
+        "number": 2,
+        "temperature": 62,
+        "clockMhz": 5220,
+        "load": 40
+      },
+      {
+        "number": 3,
+        "temperature": 63,
+        "clockMhz": 5180,
+        "load": 8
+      },
+      {
+        "number": 4,
+        "temperature": 64,
+        "clockMhz": 5140,
+        "load": 91
+      },
+      {
+        "number": 5,
+        "temperature": 65,
+        "clockMhz": 5100,
+        "load": 22
+      },
+      {
+        "number": 6,
+        "temperature": 66,
+        "clockMhz": 5060,
+        "load": 5
+      },
+      {
+        "number": 7,
+        "temperature": 67,
+        "clockMhz": 5020,
+        "load": 33
+      }
+    ],
+    "cpuCoreMaxLoad": 91,
+    "cpuCoreVoltage": 1.27,
+    "cpuCoresPower": 71.2,
+    "swapUsedGb": 1.2,
+    "swapTotalGb": 4.75
+  },
+  "media": null,
+  "audio": null,
+  "mediaAudio": null,
+  "ping": {
+    "host": "1.1.1.1",
+    "ms": 12,
+    "avgMs": 13.4,
+    "lossPct": 2
+  },
+  "rules": [],
+  "rulesPaused": null,
+  "privacy": {
+    "mic": true,
+    "camera": false,
+    "micApps": [
+      "Teams"
+    ],
+    "cameraApps": []
+  },
+  "obs": {
+    "streaming": false,
+    "recording": true,
+    "recordPaused": false
+  },
+  "toggles": null,
+  "cycles": null,
+  "phoneMic": null
+}

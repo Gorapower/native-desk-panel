@@ -1,0 +1,78 @@
+{
+  "total": 664,
+  "groupCount": 430,
+  "groups": [
+    {
+      "name": "PhoneBoxAgent",
+      "title": "PhoneBoxAgent",
+      "count": 1,
+      "cpu": 0.5,
+      "memMb": 148,
+      "locked": true,
+      "hasIcon": true
+    },
+    {
+      "name": "python3",
+      "title": "python3",
+      "count": 6,
+      "cpu": 0.1,
+      "memMb": 109,
+      "locked": false,
+      "hasIcon": true
+    },
+    {
+      "name": "gnome-shell",
+      "title": "gnome-shell",
+      "count": 5,
+      "cpu": 0,
+      "memMb": 556,
+      "locked": true,
+      "hasIcon": false
+    },
+    {
+      "name": "Xwayland",
+      "title": "Xwayland",
+      "count": 2,
+      "cpu": 0,
+      "memMb": 103,
+      "locked": true,
+      "hasIcon": true
+    },
+    {
+      "name": "bash",
+      "title": "bash",
+      "count": 11,
+      "cpu": 0,
+      "memMb": 55,
+      "locked": false,
+      "hasIcon": true
+    },
+    {
+      "name": "systemd",
+      "title": "systemd",
+      "count": 5,
+      "cpu": 0,
+      "memMb": 49,
+      "locked": true,
+      "hasIcon": false
+    },
+    {
+      "name": "pipewire",
+      "title": "pipewire",
+      "count": 8,
+      "cpu": 0,
+      "memMb": 19,
+      "locked": true,
+      "hasIcon": true
+    },
+    {
+      "name": "ndp-throwaway-sleep",
+      "title": "ndp-throwaway-sleep",
+      "count": 1,
+      "cpu": 0,
+      "memMb": 8,
+      "locked": false,
+      "hasIcon": true
+    }
+  ]
+}

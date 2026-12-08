@@ -9,7 +9,11 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
                          ?ev=<seq> adds the events after <seq> (at most a minute old)
   GET  /api/stream       server-sent events: `state` every whole second, `event` at once, `work` when it changes
   GET  /api/<name>       any other read: the recorded stock answer Fixtures/stock-0.10.19/state/<name>.json
-                         (config, push, work, approvals, quotas…; add a fixture file to serve a new route)
+                         (config, push, work, approvals, quotas…; add a fixture file to serve a new route; a path
+                         with slashes is a file in a subfolder: /api/procs/detail -> state/procs/detail.json);
+                         Fixtures/synthetic/system/<name>-<os>.json, when present, answers for that --os instead
+  POST /api/procs/kill, /api/apps/open, /api/console/…   system widget actions: logged, nothing is ended or opened;
+                         answered like the stock agent's success (Fixtures/stock-0.10.19/system/kill-pid-200.json)
   GET  /api/bridge/stream    macOS phone bridge (`--os macos`): `id:`/`event: clipboard` frames, `: ping` every 15 s,
                              Last-Event-ID replay of the last 20 copies younger than 2 min; 403 while the clipboard
                              switch is off, 501 on another --os (A/BridgeApi.cs)
@@ -120,15 +124,17 @@ class Agent:
         self.dropping = False
         self.started = time.monotonic()
         self.run_id = secrets.token_hex(16)
-        with open(os.path.join(FIXTURES, "stock-0.10.19", "state-200.json")) as f:
+        with open(os.path.join(FIXTURES, args.state_template or os.path.join("stock-0.10.19", "state-200.json"))) as f:
             self.template = json.load(f)
         self.resources = {}
         state_dir = os.path.join(FIXTURES, "stock-0.10.19", "state")
-        for file in sorted(os.listdir(state_dir)):
-            name, ext = os.path.splitext(file)
-            if ext == ".json" and not name.startswith("state"):
-                with open(os.path.join(state_dir, file)) as f:
-                    self.resources[name] = json.load(f)
+        for root, _, files in os.walk(state_dir):
+            for file in sorted(files):
+                name, ext = os.path.splitext(os.path.relpath(os.path.join(root, file), state_dir))
+                name = name.replace(os.sep, "/")
+                if ext == ".json" and not (root == state_dir and name.startswith("state")):
+                    with open(os.path.join(root, file)) as f:
+                        self.resources[name] = json.load(f)
         if args.config:
             self.use_config(args.config)
         self.cfg_version = str(int(time.time() * 1000))
@@ -283,9 +289,10 @@ class Agent:
         pc["uptimeSec"] = 3 * 86400 + 5 * 3600 + int(t)
         pc["seq"] = seq  # the stock agent samples once a second
         pc["runId"] = self.run_id
-        pc["disks"] = [{"name": "/", "usedGb": 412.0, "totalGb": 931.0},
-                       {"name": "/home", "usedGb": 1490.0, "totalGb": 1863.0}]
-        for gpu in pc.get("gpus") or []:
+        if not self.args.state_template:
+            pc["disks"] = [{"name": "/", "usedGb": 412.0, "totalGb": 931.0},
+                           {"name": "/home", "usedGb": 1490.0, "totalGb": 1863.0}]
+        for gpu in (pc.get("gpus") or [])[:1]:
             gpu["util"] = round(8 + 70 * wave(31, 3), 1)
             gpu["temp"] = round(40 + 25 * wave(31, 3), 1)
             gpu["power"] = round(20 + 120 * wave(31, 3), 1)
@@ -699,6 +706,17 @@ def make_handler(agent):
             if path in ("/api/shortcuts/icon", "/api/controls/radio-logo"):
                 return self.reply(404)
             name = path[len("/api/"):] if path.startswith("/api/") else ""
+            if name == "procs/detail" and name in agent.resources:
+                # the recorded detail, for whichever app was asked about (one instance, like the stock answer)
+                asked = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("name", [""])[0]
+                body = agent.resource(name)
+                body["name"] = body["title"] = asked
+                return self.reply(200, body)
+            own = os.path.join(FIXTURES, "synthetic", "system", f"{name}-{agent.args.os}.json")
+            if "/" not in name and os.path.isfile(own):
+                # this --os's own answer where the stock Linux one would mislead (Windows console, apps, batteries)
+                with open(own) as f:
+                    return self.reply(200, json.load(f))
             if name in agent.resources:
                 return self.reply(200, agent.resource(name))
             return self.reply(404)
@@ -855,6 +873,14 @@ def make_handler(agent):
             url = urllib.parse.urlsplit(self.path)
             path = url.path
             length = int(self.headers.get("Content-Length") or 0)
+            if path in ("/api/procs/kill", "/api/apps/open") or path.startswith("/api/console/"):
+                authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
+                if not authorized:
+                    return self.reply(403, {"error": "not allowed here"})
+                log("system action (nothing done): POST " + self.path)
+                if path == "/api/procs/kill":
+                    return self.reply(200, {"killed": 1, "failed": 0, "error": None})
+                return self.reply(200, {"ok": True})
             if path == "/api/bridge/clipboard":
                 authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
                 if not authorized:
@@ -1030,6 +1056,9 @@ def main():
     parser.add_argument("--control-port", type=int, default=18767, help="local scenario switches (0 = off)")
     parser.add_argument("--config", default=None,
                         help="/api/config fixture to serve (path under Fixtures/, default stock-0.10.19/state/config.json)")
+    parser.add_argument("--state-template", default=None,
+                        help="/api/state fixture the live samples start from (path under Fixtures/, default "
+                             "stock-0.10.19/state-200.json; e.g. synthetic/system/state-windows.json with --os windows)")
     parser.add_argument("--bridge-off", action="store_true", help="start with the bridge clipboard switch off (--os macos)")
     parser.add_argument("--deck", default=None, choices=["windows", "linux", "macos"],
                         help="Control Deck state to simulate (default: --os)")
