@@ -8,6 +8,8 @@ struct PagePager<Page: View>: UIViewControllerRepresentable {
     /// Identifies the pages; a change rebuilds the shown page.
     let pageIDs: [String]
     let index: Int
+    /// Turns to another page with the slide (off with e-ink).
+    var animates = true
     let onSwipe: (Int) -> Void
     let onTouch: () -> Void
     @ViewBuilder let page: (Int) -> Page
@@ -47,7 +49,7 @@ struct PagePager<Page: View>: UIViewControllerRepresentable {
         } else {
             forward = true
         }
-        let animated = sameLayout && shown != nil && !UIAccessibility.isReduceMotionEnabled
+        let animated = animates && sameLayout && shown != nil && !UIAccessibility.isReduceMotionEnabled
         controller.setViewControllers([coordinator.makePage(index)], direction: forward ? .forward : .reverse,
                                       animated: animated)
     }

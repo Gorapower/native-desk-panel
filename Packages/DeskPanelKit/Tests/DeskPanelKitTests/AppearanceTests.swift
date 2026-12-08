@@ -473,8 +473,10 @@ final class ThemeTests: XCTestCase {
         let a = ResolvedAppearance.resolve(.object([
             "radius": .number(99), "gap": .number(-4), "padding": .number(12.6), "pagePadding": .number(40),
             "fontScale": .number(300), "font": .string("comic"), "style": .string("neon"),
-            "controlFill": .number(150), "border": .string("yes"),
+            "controlFill": .number(150), "border": .string("yes"), "sliderFill": .number(1e20),
         ]))
+        XCTAssertEqual(a.sliderFill, 100)
+        XCTAssertEqual(DisplaySettings(config: .object(["display": .object(["idleDimMin": .number(1e20)])])).idleDimMin, 1440)
         XCTAssertEqual(a.radius, 32)
         XCTAssertEqual(a.gap, 0)
         XCTAssertEqual(a.padding, 13)

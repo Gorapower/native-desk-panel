@@ -182,7 +182,7 @@ struct HostPanelView: View {
         // The bar goes on its own side; the dots follow the controls' side.
         let edge = expanded ? options.pageBarSide : (options.controlsSide ?? .bottom)
         ZStack(alignment: edge.alignment) {
-            PagePager(pageIDs: layout.pages.map(\.id), index: scene.pageIndex,
+            PagePager(pageIDs: layout.pages.map(\.id), index: scene.pageIndex, animates: !display.look.eInk,
                       onSwipe: { index in
                           scene.show(page: index)
                           flashTitle(index)
@@ -192,6 +192,8 @@ struct HostPanelView: View {
                          reserved: showsBar ? edge.reserved(expanded: options.pageBar == .bar) : EdgeInsets(),
                          onLongPress: showOverview)
                     .environment(\.panelNavigation, PanelNavigation(current: scene.pageIndex, go: { go(to: $0) }))
+                    // Each page is its own hosting controller: hand the theme over explicitly.
+                    .environment(\.panelLook, display.look)
             }
             if showsBar {
                 PageBar(pages: layout.pages, current: scene.pageIndex, expanded: expanded, edge: edge,
@@ -250,7 +252,8 @@ struct HostPanelView: View {
                     last = now
                     tick(now)
                     display.tick(at: now)
-                    backdrop.tick(pageID: scene.pageID, look: display.look, nightOn: display.nightOn, at: now)
+                    backdrop.tick(pageID: scene.pageID, look: display.look, settings: display.settings,
+                                  nightOn: display.nightOn, at: now)
                 }
             }
         }

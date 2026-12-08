@@ -222,7 +222,7 @@ public struct DisplaySettings: Equatable, Sendable {
         unreachableNightDelayMin = min(30, max(1, delay == 0 ? 5 : delay))
         proximityWake = d["proximityWake"]?.boolValue != false
         pixelShift = d["pixelShift"]?.boolValue == true
-        idleDimMin = max(0, Int((d["idleDimMin"]?.lenientDouble ?? 0).rounded(.down)))
+        idleDimMin = Int(min(24 * 60, max(0, (d["idleDimMin"]?.lenientDouble ?? 0).rounded(.down))))
         eInk = d["eInk"]?.boolValue == true
         orientation = d["orientation"]?.stringValue.flatMap(PanelOrientation.init(rawValue:)) ?? .landscape
         pin = d["pin"]?.boolValue == true

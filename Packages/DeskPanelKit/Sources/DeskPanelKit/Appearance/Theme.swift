@@ -228,11 +228,11 @@ public struct ResolvedAppearance: Equatable, Sendable {
             }
             if let font = layer["font"]?.stringValue.flatMap(AppearanceFont.init(rawValue:)) { r.font = font }
             if let scale = layer["fontScale"]?.doubleValue, scale.isFinite {
-                r.fontScale = min(200, max(50, Int(scale.rounded())))
+                r.fontScale = Int(min(200, max(50, scale.rounded())))
             }
             func bounded(_ key: String, _ maxValue: Int) -> Int? {
                 guard let v = layer[key]?.doubleValue, v.isFinite else { return nil }
-                return min(maxValue, max(0, Int(v.rounded())))
+                return Int(min(Double(maxValue), max(0, v.rounded())))
             }
             if let v = bounded("radius", 32) { r.radius = v }
             if let v = bounded("gap", 24) { r.gap = v }

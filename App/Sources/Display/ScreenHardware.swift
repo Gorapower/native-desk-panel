@@ -13,6 +13,8 @@ final class ScreenHardware {
     /// The brightness found before the panel changed it; put back when the panel lets go.
     private var savedBrightness: CGFloat?
     private var torchLit = false
+    /// Single App Mode was started by this app (`requestPinning`).
+    private var appPinned = false
     /// The panel that drives the hardware now.
     private var owner: ObjectIdentifier?
     private var proximityObserver: NSObjectProtocol?
@@ -37,6 +39,7 @@ final class ScreenHardware {
         setTorch(false)
         setProximity(nil)
         setOrientation(.auto)
+        releasePinning()
         PanelChrome.shared.statusBarHidden = false
     }
 
@@ -155,8 +158,18 @@ final class ScreenHardware {
     /// everywhere else the answer is no, and the user starts Guided Access themselves.
     func requestPinning(completion: @escaping (Bool) -> Void) {
         UIAccessibility.requestGuidedAccessSession(enabled: true) { ok in
-            Task { @MainActor in completion(ok) }
+            Task { @MainActor in
+                if ok { self.appPinned = true }
+                completion(ok)
+            }
         }
+    }
+
+    /// Ends the Single App Mode this app started (never a Guided Access session the user started).
+    func releasePinning() {
+        guard appPinned else { return }
+        appPinned = false
+        UIAccessibility.requestGuidedAccessSession(enabled: false) { _ in }
     }
 
     var isPinned: Bool { UIAccessibility.isGuidedAccessEnabled }

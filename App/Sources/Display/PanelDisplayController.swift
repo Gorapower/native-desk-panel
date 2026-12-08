@@ -86,6 +86,7 @@ final class PanelDisplayController {
         torchState.turnOff()
         torch = nil
         hardware.release(id)
+        pinningAsked = false
     }
 
     private func applyHardware() {
@@ -112,7 +113,14 @@ final class PanelDisplayController {
 
     private func askPinningIfNeeded() {
         guidedAccessRefresh()
-        guard settings.pin, !guidedAccessOn, !pinningAsked else { return }
+        if !settings.pin {
+            // The computer turned pinning off: end the Single App Mode it started, and ask again when it is back on.
+            pinningAsked = false
+            pinningRefused = false
+            hardware.releasePinning()
+            return
+        }
+        guard !guidedAccessOn, !pinningAsked else { return }
         pinningAsked = true
         hardware.requestPinning { [weak self] ok in
             guard let self else { return }

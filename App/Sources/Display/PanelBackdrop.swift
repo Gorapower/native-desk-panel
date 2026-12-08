@@ -49,8 +49,13 @@ final class PanelBackdropModel {
         }
     }
 
-    /// Runs the photo rotation of the page shown, about once a second.
-    func tick(pageID: String?, look: PanelLook, nightOn: Bool, at now: Date) {
+    /// Runs the photo rotation of the page shown and asks again for a wanted picture whose retry time has come,
+    /// about once a second.
+    func tick(pageID: String?, look: PanelLook, settings: DisplaySettings, nightOn: Bool, at now: Date) {
+        if let path = settings.wallpaperPath { _ = image(path) }
+        if let pageID, case let .picture(revision)? = look.pagePhotos[pageID]?.source {
+            _ = image(DisplaySettings.pagePicturePath(pageID: pageID, revision: revision))
+        }
         for (id, bg) in look.pagePhotos where bg.source == .photos {
             var rotation = rotations[id] ?? PhotoRotation()
             let action = rotation.next(visible: id == pageID && !nightOn, at: now)
@@ -93,6 +98,10 @@ struct PanelBackdropView: View {
     var body: some View {
         ZStack {
             look.background
+            // The wallpaper stays under a page's own picture or photos, so it shows while they load or fail.
+            if let path = settings.wallpaperPath {
+                picture(model.image(path), bg: PagePhotoBackground(source: .photos, look: settings.wallpaper))
+            }
             if let pageID, let bg = look.pagePhotos[pageID] {
                 switch bg.source {
                 case let .picture(revision):
@@ -101,8 +110,6 @@ struct PanelBackdropView: View {
                     picture(model.photoShown[pageID], bg: bg)
                         .animation(look.eInk ? nil : .easeInOut(duration: 1), value: model.photoShown[pageID])
                 }
-            } else if let path = settings.wallpaperPath {
-                picture(model.image(path), bg: PagePhotoBackground(source: .photos, look: settings.wallpaper))
             }
         }
         .ignoresSafeArea()
