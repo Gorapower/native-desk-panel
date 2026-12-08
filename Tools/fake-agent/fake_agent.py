@@ -5,7 +5,11 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
 (Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19):
 
   POST /api/pair/claim   {"code": "..."} -> token, fingerprint, port, hosts (403 for a wrong, used or expired code)
-  GET  /api/state        Authorization: Bearer <token>, no Origin -> live state built from the fixture (403 otherwise)
+  GET  /api/state        Authorization: Bearer <token>, no Origin -> live state built from the fixture (403 otherwise);
+                         ?ev=<seq> adds the events after <seq> (at most a minute old)
+  GET  /api/stream       server-sent events: `state` every whole second, `event` at once, `work` when it changes
+  GET  /api/<name>       any other read: the recorded stock answer Fixtures/stock-0.10.19/state/<name>.json
+                         (config, push, work, approvals, quotas…; add a fixture file to serve a new route)
 
 TLS uses a self-signed certificate kept in --state-dir, so its SHA-256 pin stays the same across restarts.
 On start it prints a pairing link (the stock https form and this app's nativedeskpanel:// form) and writes it to
@@ -15,6 +19,14 @@ Scenarios while running:
   kill -USR1 <pid>   freeze the sampler: /api/state keeps answering with the same sample (the app shows "Stale")
   kill -USR2 <pid>   drop every request without an answer (the app shows "Offline"); send again to recover
   kill <pid>         stop (the app shows "Offline" and keeps retrying with backoff)
+
+Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl localhost:18767/stream/off`:
+  /stream/off        close every open stream and refuse new ones (503): the app falls back to polling
+  /stream/on         accept streams again: the app returns to streaming
+  /notify?title=…    queue a notification event
+  /config/bump       change cfgVersion (the app reloads /api/config)
+  /restart           simulate an agent restart: events start again at seq 1 with one queued notification, and
+                     open streams close (the app replays ?ev=0 to get it)
 """
 
 import argparse
@@ -81,6 +93,59 @@ class Agent:
         self.run_id = secrets.token_hex(16)
         with open(os.path.join(FIXTURES, "stock-0.10.19", "state-200.json")) as f:
             self.template = json.load(f)
+        self.resources = {}
+        state_dir = os.path.join(FIXTURES, "stock-0.10.19", "state")
+        for file in sorted(os.listdir(state_dir)):
+            name, ext = os.path.splitext(file)
+            if ext == ".json" and not name.startswith("state"):
+                with open(os.path.join(state_dir, file)) as f:
+                    self.resources[name] = json.load(f)
+        self.cfg_version = str(int(time.time() * 1000))
+        self.push_version = self.resources.get("push", {}).get("version", 1)
+        self.events = []          # [{seq, kind, data, at}], the last 50
+        self.ev_seq = 0
+        self.streams_on = True
+        self.stream_gen = 0       # bumped to close every open stream
+        self.changed = threading.Condition(self.lock)
+
+    def emit(self, kind, data=None):
+        with self.lock:
+            self.ev_seq += 1
+            event = {"seq": self.ev_seq, "kind": kind, "data": data, "at": int(time.time() * 1000)}
+            self.events = (self.events + [event])[-50:]
+            self.changed.notify_all()
+            return event
+
+    def events_since(self, seq):
+        cutoff = int(time.time() * 1000) - 60_000
+        with self.lock:
+            return [e for e in self.events if e["seq"] > seq and e["at"] > cutoff]
+
+    def restart(self):
+        with self.lock:
+            self.events, self.ev_seq = [], 0
+            self.run_id = secrets.token_hex(16)
+            self.started = time.monotonic()
+            self.stream_gen += 1
+            self.changed.notify_all()
+        self.emit("notify", {"title": "Agent restarted", "text": "Queued before the phone reconnected", "level": "info"})
+        log("restarted: evSeq back to 1, open streams closed")
+
+    def set_streams(self, on):
+        with self.lock:
+            self.streams_on = on
+            if not on:
+                self.stream_gen += 1
+            self.changed.notify_all()
+        log("streams on" if on else "streams off: open streams closed, new ones refused")
+
+    def resource(self, name):
+        body = json.loads(json.dumps(self.resources[name]))
+        if name == "config":
+            body["version"] = self.cfg_version
+        if name == "push":
+            body["version"] = self.push_version
+        return body
 
     def link(self):
         q = urllib.parse.quote
@@ -116,6 +181,9 @@ class Agent:
                 sample = self.cached_sample
         s = json.loads(json.dumps(sample))
         s["ts"] = int(time.time() * 1000)
+        with self.lock:
+            s["cfgVersion"], s["pushVersion"], s["evSeq"] = self.cfg_version, self.push_version, self.ev_seq
+        s["events"] = []
         return s
 
     def sample(self, seq):
@@ -209,9 +277,67 @@ def make_handler(agent):
             path = urllib.parse.urlsplit(self.path).path
             # Like the stock agent's Wi-Fi gate: the phone's key, and no browser Origin.
             authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
-            if path == "/api/state" and authorized:
-                return self.reply(200, agent.state())
-            return self.reply(403 if not authorized else 404)
+            if not authorized:
+                return self.reply(403)
+            if path == "/api/state":
+                state = agent.state()
+                ev = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("ev")
+                if ev:
+                    try:
+                        state["events"] = agent.events_since(int(ev[0]))
+                    except ValueError:
+                        pass
+                return self.reply(200, state)
+            if path == "/api/stream":
+                return self.stream()
+            name = path[len("/api/"):] if path.startswith("/api/") else ""
+            if name in agent.resources:
+                return self.reply(200, agent.resource(name))
+            return self.reply(404)
+
+        def stream(self):
+            with agent.lock:
+                if not agent.streams_on:
+                    refuse = True
+                else:
+                    refuse, gen, seq = False, agent.stream_gen, agent.ev_seq
+            if refuse:
+                return self.reply(503)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.close_connection = True
+            log("stream opened")
+
+            def send(name, data):
+                frame = f"event: {name}\ndata: {json.dumps(data, separators=(',', ':'))}\n\n".encode()
+                self.wfile.write(b"%x\r\n%s\r\n" % (len(frame), frame))
+                self.wfile.flush()
+
+            try:
+                send("work", agent.resource("work"))
+                next_tick = 0.0
+                while True:
+                    for event in agent.events_since(seq):
+                        send("event", event)
+                        seq = event["seq"]
+                    if time.time() >= next_tick:
+                        if agent.dropping:
+                            return
+                        send("state", agent.state())
+                        next_tick = math.floor(time.time()) + 1
+                    with agent.lock:
+                        if agent.stream_gen != gen:
+                            return
+                        agent.changed.wait(timeout=max(0.01, next_tick - time.time()))
+                        if agent.stream_gen != gen:
+                            return
+            except (BrokenPipeError, ConnectionResetError, ssl.SSLError, OSError):
+                pass
+            finally:
+                log("stream closed")
 
         def do_POST(self):
             if self.dropped():
@@ -235,6 +361,43 @@ def make_handler(agent):
     return Handler
 
 
+def control_server(agent, port):
+    """Scenario switches on 127.0.0.1 (plain HTTP, local only)."""
+    class Control(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            url = urllib.parse.urlsplit(self.path)
+            query = urllib.parse.parse_qs(url.query)
+            if url.path == "/stream/off":
+                agent.set_streams(False)
+            elif url.path == "/stream/on":
+                agent.set_streams(True)
+            elif url.path == "/notify":
+                event = agent.emit("notify", {"title": query.get("title", ["Hello from the computer"])[0],
+                                              "text": query.get("text", [""])[0], "level": "info"})
+                log(f"queued notification seq {event['seq']}")
+            elif url.path == "/config/bump":
+                with agent.lock:
+                    agent.cfg_version = str(int(time.time() * 1000))
+                log("cfgVersion changed")
+            elif url.path == "/restart":
+                agent.restart()
+            else:
+                self.send_response(404)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Length", "3")
+            self.end_headers()
+            self.wfile.write(b"ok\n")
+
+    server = ThreadingHTTPServer(("127.0.0.1", port), Control)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--name", default="Studio PC", help="computer name in the pairing link and state")
@@ -246,6 +409,7 @@ def main():
     parser.add_argument("--code", default=None, help="fixed pairing code (16-64 base64url characters)")
     parser.add_argument("--reusable-code", action="store_true", help="let the code pair more than once (tests)")
     parser.add_argument("--token", default=None)
+    parser.add_argument("--control-port", type=int, default=18767, help="local scenario switches (0 = off)")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     args.advertise = args.advertise or local_address()
@@ -261,6 +425,8 @@ def main():
     server.daemon_threads = True
     server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
 
+    if args.control_port:
+        control_server(agent, args.control_port)
     signal.signal(signal.SIGUSR1, agent.toggle_freeze)
     signal.signal(signal.SIGUSR2, agent.toggle_drop)
 

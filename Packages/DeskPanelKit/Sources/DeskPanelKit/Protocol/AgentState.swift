@@ -10,15 +10,49 @@ public struct AgentState: Decodable, Equatable, Sendable {
     public var host: String?
     /// "windows", "linux" or "macos".
     public var os: String?
+    /// Changes whenever the layout or settings change on the computer: reload `/api/config`.
+    public var cfgVersion: String?
+    /// Changes whenever a pushed value changes: reload `/api/push`.
+    public var pushVersion: Int64?
+    /// The newest event sequence number. Lower than before means the agent restarted.
+    public var evSeq: Int64?
+    /// Events after `?ev=<seq>` (at most a minute old). Always empty in stream frames and without `?ev=`.
+    public var events: [PanelEvent]
     /// The latest system sample; null for the first second after the agent starts.
     public var pc: PCSnapshot?
 
-    public init(ts: Int64? = nil, host: String? = nil, os: String? = nil, pc: PCSnapshot? = nil) {
+    public init(ts: Int64? = nil, host: String? = nil, os: String? = nil, cfgVersion: String? = nil,
+                pushVersion: Int64? = nil, evSeq: Int64? = nil, events: [PanelEvent] = [], pc: PCSnapshot? = nil) {
         self.ts = ts
         self.host = host
         self.os = os
+        self.cfgVersion = cfgVersion
+        self.pushVersion = pushVersion
+        self.evSeq = evSeq
+        self.events = events
         self.pc = pc
     }
+
+    enum CodingKeys: String, CodingKey { case ts, host, os, cfgVersion, pushVersion, evSeq, events, pc }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ts = try c.decodeLenientInt64(forKey: .ts)
+        host = try c.decodeIfPresent(String.self, forKey: .host)
+        os = try c.decodeIfPresent(String.self, forKey: .os)
+        cfgVersion = try c.decodeLenientString(forKey: .cfgVersion)
+        pushVersion = try c.decodeLenientInt64(forKey: .pushVersion)
+        evSeq = try c.decodeLenientInt64(forKey: .evSeq)
+        // One malformed event must not cost the whole state (and with it the heartbeat).
+        events = (try c.decodeIfPresent([Lossy<PanelEvent>].self, forKey: .events) ?? []).compactMap(\.value)
+        pc = try c.decodeIfPresent(PCSnapshot.self, forKey: .pc)
+    }
+}
+
+/// Decodes an element if it can, or nil, without failing the array around it.
+struct Lossy<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
 }
 
 /// `SystemMonitor.PcSnapshot` on the agent: one sample a second.
@@ -152,5 +186,9 @@ public struct DiskInfo: Decodable, Equatable, Sendable, Identifiable {
 public enum AgentStateDecoder {
     public static func decode(_ data: Data) throws -> AgentState {
         try JSONDecoder().decode(AgentState.self, from: data)
+    }
+
+    public static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        try JSONDecoder().decode(type, from: data)
     }
 }

@@ -1,27 +1,61 @@
 import Foundation
 
 /// When a host is asked again. Each host has its own schedule: a failing computer backs off without slowing the
-/// others down.
+/// others down. The defaults follow the stock panel (`www/main.js`): poll every second while the stream is down,
+/// 2/4/8/10 s after failures.
 public struct RetryPolicy: Equatable, Sendable {
-    /// Between successful polls.
+    /// Between successful polls, and how often a live stream is checked.
     public var pollInterval: TimeInterval
     /// After the first failure; doubles with each further failure.
     public var initialBackoff: TimeInterval
     public var maxBackoff: TimeInterval
+    /// Whether to use `GET /api/stream` at all (polling only when false).
+    public var streamEnabled: Bool
+    /// The stream counts as live while its last `state` frame is younger than this; otherwise polling takes over.
+    public var streamLiveWindow: TimeInterval
+    /// Before reconnecting a stream that delivered.
+    public var streamReopenDelay: TimeInterval
+    /// After a failed stream attempt; doubles per failure in a row up to `streamMaxBackoff`.
+    public var streamInitialBackoff: TimeInterval
+    public var streamMaxBackoff: TimeInterval
+    /// How often each resource is loaded while the host answers (besides version changes and events).
+    public var refreshIntervals: [HostResource: TimeInterval]
 
-    public init(pollInterval: TimeInterval = 2, initialBackoff: TimeInterval = 1, maxBackoff: TimeInterval = 30) {
+    public init(pollInterval: TimeInterval = 1, initialBackoff: TimeInterval = 2, maxBackoff: TimeInterval = 10,
+                streamEnabled: Bool = true, streamLiveWindow: TimeInterval = 3, streamReopenDelay: TimeInterval = 0.3,
+                streamInitialBackoff: TimeInterval = 2, streamMaxBackoff: TimeInterval = 30,
+                refreshIntervals: [HostResource: TimeInterval] = RetryPolicy.standardRefreshIntervals) {
         self.pollInterval = pollInterval
         self.initialBackoff = initialBackoff
         self.maxBackoff = maxBackoff
+        self.streamEnabled = streamEnabled
+        self.streamLiveWindow = streamLiveWindow
+        self.streamReopenDelay = streamReopenDelay
+        self.streamInitialBackoff = streamInitialBackoff
+        self.streamMaxBackoff = streamMaxBackoff
+        self.refreshIntervals = refreshIntervals
     }
 
     public static let standard = RetryPolicy()
 
-    /// Delay before the next request, given how many requests in a row have failed (0 = the last one worked).
+    /// Config every 60 s, approvals 5 s, quotas 30 s, work 3 s (only without a live stream, which carries it).
+    /// Pushed values reload on `pushVersion` changes only.
+    public static let standardRefreshIntervals: [HostResource: TimeInterval] = [
+        .config: 60, .approvals: 5, .quotas: 30, .work: 3,
+    ]
+
+    /// Delay before the next poll, given how many polls in a row have failed (0 = the last one worked).
     public func delay(afterConsecutiveFailures failures: Int) -> TimeInterval {
         guard failures > 0 else { return pollInterval }
         let exponent = Double(min(failures - 1, 16))
         return min(initialBackoff * pow(2, exponent), maxBackoff)
+    }
+
+    /// Delay before the next stream attempt (0 failures = the last stream delivered and then ended).
+    public func streamDelay(afterConsecutiveFailures failures: Int) -> TimeInterval {
+        guard failures > 0 else { return streamReopenDelay }
+        let exponent = Double(min(failures - 1, 16))
+        return min(streamInitialBackoff * pow(2, exponent), streamMaxBackoff)
     }
 }
 

@@ -19,11 +19,15 @@ The app speaks the stock agent's Wi-Fi protocol:
 - pairing links from the agent's QR code (`https://ersinkoc.github.io/phonebox/pair/#v=1…`), `phonebox://pair?…`
   links, and this app's own `nativedeskpanel://pair?…` scheme;
 - `POST /api/pair/claim` over TLS pinned to the certificate fingerprint in the link, with the one-time code;
-- `GET /api/state` with the agent's Wi-Fi key as a Bearer token (the `pc` system sample).
+- `GET /api/stream` (server-sent events: `state` every second, `event`, `work`, `spectrum`) with the agent's Wi-Fi
+  key as a Bearer token, falling back to `GET /api/state?ev=<seq>` every second while the stream is down and
+  replaying `?ev=0` after an agent restart;
+- `GET /api/config` (reloaded when `cfgVersion` changes and every 60 s), `/api/push`, `/api/work`, `/api/approvals`
+  and `/api/quotas`, kept per computer in its own `HostSession`.
 
 | Agent version | How it was checked |
 | --- | --- |
-| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent; live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused) |
+| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent (`stock-0.10.19/state/`, `sse/`: live stream with events, config change, restart and `?ev=0` replay); live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused, `/api/stream` over the pinned session, config matching `cfgVersion`, a notification delivered live) |
 | 0.10.13 | Research reference for the protocol; not run |
 
 To pair, turn on **Wi-Fi & Tailscale** in the agent's settings and choose **Pair a phone over Wi-Fi**, then scan

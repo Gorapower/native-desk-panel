@@ -1,6 +1,7 @@
 // Adapted from PhoneBox (https://github.com/ersinkoc/phonebox), ios/PhoneBox/PhoneBox/Networking/PinnedSession.swift
 // Copyright (c) 2026 Ersin KOÇ. Licensed under the MIT License; see THIRD-PARTY-NOTICES.md.
-// Changes: conforms to AgentTransport, reports a pin mismatch as TransportError.certificateMismatch per request.
+// Changes: conforms to AgentTransport, reports a pin mismatch as TransportError.certificateMismatch per request,
+// answers the trust challenge at task level too (streamed requests), adds openStream for /api/stream.
 
 #if canImport(Security) && canImport(CryptoKit)
 import CryptoKit
@@ -31,6 +32,23 @@ final class PinnedTrustDelegate: NSObject, URLSessionTaskDelegate, @unchecked Se
     func urlSession(
         _ session: URLSession,
         didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        evaluate(challenge, completionHandler: completionHandler)
+    }
+
+    /// Streamed requests (`bytes(for:)`) ask the task's delegate rather than the session's: the same pin check.
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        evaluate(challenge, completionHandler: completionHandler)
+    }
+
+    private func evaluate(
+        _ challenge: URLAuthenticationChallenge,
         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
@@ -73,6 +91,9 @@ final class PinnedTrustDelegate: NSObject, URLSessionTaskDelegate, @unchecked Se
 public final class PinnedSession: AgentTransport, @unchecked Sendable {
     private let delegate: PinnedTrustDelegate
     private let session: URLSession
+    /// For `/api/stream`: same pin, no overall deadline (the stream lasts as long as the app is in front), and the
+    /// request timeout as the longest silence allowed between bytes.
+    private let streamSession: URLSession
 
     /// `waitsForConnectivity`: wait (up to the resource timeout) instead of failing at once while the network path is
     /// unsatisfied, e.g. while iOS asks for Local Network access on the first pairing.
@@ -88,6 +109,10 @@ public final class PinnedSession: AgentTransport, @unchecked Sendable {
         configuration.waitsForConnectivity = waitsForConnectivity
         self.delegate = delegate
         self.session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
+        let streaming = configuration.copy() as! URLSessionConfiguration
+        streaming.timeoutIntervalForResource = 7 * 24 * 3600
+        streaming.waitsForConnectivity = false
+        self.streamSession = URLSession(configuration: streaming, delegate: delegate, delegateQueue: nil)
     }
 
     public static let factory: TransportFactory = { pin, timeout in PinnedSession(pin: pin, timeout: timeout) }
@@ -109,8 +134,55 @@ public final class PinnedSession: AgentTransport, @unchecked Sendable {
         }
     }
 
+    public func openStream(_ request: URLRequest) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>) {
+        guard request.url?.scheme?.lowercased() == "https" else { throw TransportError.other("not HTTPS") }
+        let before = delegate.mismatchCount
+        let bytes: URLSession.AsyncBytes
+        let response: URLResponse
+        do {
+            (bytes, response) = try await streamSession.bytes(for: request, delegate: delegate)
+        } catch {
+            if delegate.mismatchCount != before { throw TransportError.certificateMismatch }
+            throw TransportError.from(error)
+        }
+        guard let http = response as? HTTPURLResponse else {
+            bytes.task.cancel()
+            throw TransportError.other("not HTTP")
+        }
+        guard http.statusCode == 200 else {
+            bytes.task.cancel()
+            return (http, AsyncThrowingStream { $0.finish() })
+        }
+        let body = AsyncThrowingStream<Data, Error> { continuation in
+            let reader = Task {
+                var chunk = Data()
+                chunk.reserveCapacity(4096)
+                do {
+                    // Handed on per line: a frame is complete as soon as its blank line arrives.
+                    for try await byte in bytes {
+                        chunk.append(byte)
+                        if byte == 0x0A || chunk.count >= 16_384 {
+                            continuation.yield(chunk)
+                            chunk.removeAll(keepingCapacity: true)
+                        }
+                    }
+                    if !chunk.isEmpty { continuation.yield(chunk) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: TransportError.from(error))
+                }
+            }
+            continuation.onTermination = { _ in
+                reader.cancel()
+                bytes.task.cancel()
+            }
+        }
+        return (http, body)
+    }
+
     public func invalidate() {
         session.invalidateAndCancel()
+        streamSession.invalidateAndCancel()
     }
 }
 #endif

@@ -2,6 +2,14 @@ import XCTest
 @testable import DeskPanelKit
 
 final class RetryPolicyTests: XCTestCase {
+    func testStandardMatchesTheStockPanel() {
+        let policy = RetryPolicy.standard
+        XCTAssertEqual((0...5).map { policy.delay(afterConsecutiveFailures: $0) }, [1, 2, 4, 8, 10, 10])
+        XCTAssertEqual((0...6).map { policy.streamDelay(afterConsecutiveFailures: $0) }, [0.3, 2, 4, 8, 16, 30, 30])
+        XCTAssertEqual(policy.streamLiveWindow, 3)
+        XCTAssertEqual(policy.refreshIntervals[.config], 60)
+    }
+
     func testBacksOffExponentiallyUpToTheCap() {
         let policy = RetryPolicy(pollInterval: 2, initialBackoff: 1, maxBackoff: 30)
         XCTAssertEqual((0...7).map { policy.delay(afterConsecutiveFailures: $0) }, [2, 1, 2, 4, 8, 16, 30, 30])
@@ -129,7 +137,7 @@ final class HostConnectionTests: XCTestCase {
         up.value = false
         var delays: [TimeInterval] = []
         for _ in 0..<4 { clock.advance(1); delays.append(await connection.pollOnce()) }
-        XCTAssertEqual(delays, [1, 2, 4, 8])
+        XCTAssertEqual(delays, [2, 4, 8, 10], "1 s polls back off to 2/4/8/10 s like the stock panel")
         XCTAssertEqual(connection.phase(at: clock.now), .offline)
         XCTAssertEqual(connection.lastError, "Could not connect to 192.168.1.20.")
         XCTAssertNotNil(connection.state, "the last data is kept while offline")
@@ -137,7 +145,7 @@ final class HostConnectionTests: XCTestCase {
         up.value = true
         clock.advance(1)
         let recovered = await connection.pollOnce()
-        XCTAssertEqual(recovered, 2)
+        XCTAssertEqual(recovered, 1)
         XCTAssertEqual(connection.phase(at: clock.now), .online)
         XCTAssertNil(connection.lastError)
     }

@@ -1,9 +1,12 @@
 import XCTest
 @testable import DeskPanelKit
 
-/// Pairs with a real, stock PhoneBox agent and reads `/api/state` through the production `PinnedSession`.
+/// Pairs with a real, stock PhoneBox agent, reads `/api/state` through the production `PinnedSession`, then runs the
+/// live connection: `/api/stream` over the pinned session, config, push, approvals and quotas.
 /// Skipped unless `NDP_STOCK_PAIR_LINK` holds a fresh pairing link (the agent's `POST /api/pair/start` "link";
-/// codes expire after five minutes and work once). See AGENTS.md › Proof › Stock agent.
+/// codes expire after five minutes and work once). With `NDP_STOCK_EVENT_TITLE`, it also waits for a notification
+/// with that title to arrive (send it from the agent's machine with `POST /api/notify` while the test runs).
+/// See AGENTS.md › Proof › Stock agent.
 final class StockAgentIntegrationTests: XCTestCase {
     func testPairsAndReadsStateFromStockAgent() async throws {
         #if canImport(Security)
@@ -12,7 +15,7 @@ final class StockAgentIntegrationTests: XCTestCase {
             throw XCTSkip("NDP_STOCK_PAIR_LINK is not set")
         }
         let link = try XCTUnwrap(PairLink(urlString: raw), "not a pairing link")
-        let identity = ClientIdentity(appVersion: "0.1.0-integration", deviceID: "ndp-integration-test", model: "integration")
+        let identity = ClientIdentity(appVersion: "0.1.0-integration", deviceID: "ndpintegrationtest", model: "integration")
 
         let creds = try await PairingClient(makeTransport: PinnedSession.pairingFactory, identity: identity).claim(link)
         XCTAssertEqual(creds.fingerprint, link.fingerprint)
@@ -49,11 +52,59 @@ final class StockAgentIntegrationTests: XCTestCase {
         _ = await refused.pollOnce()
         let refusedPhase = await refused.phase(at: Date())
         XCTAssertEqual(refusedPhase, .unauthorized)
-        await connection.invalidate()
         await refused.invalidate()
         print("STOCK-AGENT host=\(state?.host ?? "?") os=\(state?.os ?? "?") cpu=\(pc.cpu ?? -1) seq=\(pc.seq ?? -1)")
+
+        // The raw stream through the pinned session: a state frame arrives within two seconds.
+        let streamRequest = try XCTUnwrap(AgentRequest.stream(host: creds.hosts[0], port: creds.port, token: creds.token, identity: identity))
+        let transport = PinnedSession(pin: creds.fingerprint, timeout: AgentRequest.stateTimeout)
+        do {
+            let (response, body) = try await transport.openStream(streamRequest)
+            XCTAssertEqual(response.statusCode, 200)
+            var parser = SSEParser()
+            var names: [String] = []
+            for try await chunk in body {
+                names += parser.feed(chunk).map(\.event)
+                if names.contains("state") { break }
+            }
+            XCTAssertTrue(names.contains("state"), "frames: \(names)")
+        } catch {
+            XCTFail("stream: \(error)")
+        }
+        transport.invalidate()
+
+        try await checkLiveConnection(connection, eventTitle: env["NDP_STOCK_EVENT_TITLE"] ?? env["TEST_RUNNER_NDP_STOCK_EVENT_TITLE"])
+        await connection.invalidate()
         #else
         throw XCTSkip("needs Security")
         #endif
+    }
+
+    @MainActor
+    private func checkLiveConnection(_ connection: HostConnection, eventTitle: String?) async throws {
+        connection.start()
+        defer { connection.stop() }
+        let deadline = Date().addingTimeInterval(eventTitle == nil ? 10 : 40)
+        func done() -> Bool {
+            let streaming = connection.isStreaming(at: Date())
+            let loaded = connection.session.config != nil && connection.session.push != nil
+                && connection.session.approvals != nil && connection.session.quotas != nil
+            let event = eventTitle.map { title in connection.session.recentEvents.contains { $0.data?["title"]?.stringValue == title } } ?? true
+            return streaming && loaded && event
+        }
+        while !done(), Date() < deadline { try await Task.sleep(nanoseconds: 100_000_000) }
+        XCTAssertEqual(connection.streamStatus, .open, connection.lastError ?? "")
+        XCTAssertTrue(connection.isStreaming(at: Date()), "state frames arrive on the stream")
+        XCTAssertEqual(connection.session.config?.version, connection.session.state?.cfgVersion, "config matches cfgVersion")
+        XCTAssertEqual(connection.session.push?.version, connection.session.state?.pushVersion)
+        XCTAssertNotNil(connection.session.approvals)
+        XCTAssertNotNil(connection.session.quotas)
+        if let eventTitle {
+            XCTAssertTrue(connection.session.recentEvents.contains { $0.data?["title"]?.stringValue == eventTitle },
+                          "the notification arrived")
+        }
+        print("STOCK-AGENT-STREAM status=\(connection.streamStatus.rawValue) cfgVersion=\(connection.session.config?.version ?? "-") "
+              + "pushVersion=\(connection.session.push?.version ?? -1) events=\(connection.session.recentEvents.map(\.kind)) "
+              + "samples=\(connection.history.points.count)")
     }
 }

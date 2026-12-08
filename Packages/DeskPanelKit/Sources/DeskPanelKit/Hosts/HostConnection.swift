@@ -1,25 +1,44 @@
 import Foundation
 import Observation
 
-/// The live connection to one paired computer: its own credentials, its own pinned transport, its own poll and
-/// retry schedule, health and metrics history. Nothing here is shared between hosts, and nothing refers to a
-/// "current" host: every view and control is handed the connection it acts on.
+/// The live connection to one paired computer: its own credentials, its own pinned transport, its own event stream,
+/// poll fallback and retry schedule, and health. The data it receives goes into its own `HostSession`. Nothing here
+/// is shared between hosts, and nothing refers to a "current" host: every view and control is handed the connection
+/// it acts on.
+///
+/// While running, two loops work side by side:
+/// - the **stream** keeps `GET /api/stream` open and applies each frame; after it drops it reconnects (at once after
+///   a stream that delivered, with backoff after failed attempts);
+/// - the **poll** asks `GET /api/state?ev=<seq>` every second whenever the stream is not live (no `state` frame for
+///   `RetryPolicy.streamLiveWindow`), backing off on failure, and also while a `?ev=0` replay is armed after an agent
+///   restart or a catch-up is due after a reconnect, even if a new stream is live. Each tick also loads the
+///   session's resources that are due.
+///
+/// Only GETs are sent, and a GET may be tried on the next address. This type never sends a POST.
 @MainActor
 @Observable
 public final class HostConnection: Identifiable {
+    public enum StreamStatus: String, Equatable, Sendable {
+        case closed
+        case connecting
+        case open
+    }
+
     public nonisolated let id: HostID
     public private(set) var credentials: HostCredentials
-    /// The newest decoded `/api/state` answer.
-    public private(set) var state: AgentState?
+    /// This host's live data.
+    public let session: HostSession
     public private(set) var health: HostHealth
-    public private(set) var history: MetricsHistory
     /// A short description of the last failure, for the offline banner. Never contains the token.
     public private(set) var lastError: String?
-    /// When the next request is due (nil while one is running or the connection is stopped).
+    /// When the next poll is due (nil while one is running or the connection is stopped).
     public private(set) var nextAttemptAt: Date?
     public private(set) var isRunning = false
     /// The address that answered last.
     public private(set) var activeAddress: String?
+    public private(set) var streamStatus: StreamStatus = .closed
+    /// When the open stream last delivered a `state` frame.
+    public private(set) var lastStreamStateAt: Date?
 
     @ObservationIgnored public let policy: RetryPolicy
     @ObservationIgnored public let thresholds: HealthThresholds
@@ -27,8 +46,13 @@ public final class HostConnection: Identifiable {
     @ObservationIgnored private let identity: ClientIdentity
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
-    @ObservationIgnored private var loop: Task<Void, Never>?
-    @ObservationIgnored private var lastSampleIdentity: String?
+    @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private var streamTask: Task<Void, Never>?
+    @ObservationIgnored private var loads: [HostResource: (id: Int, task: Task<Void, Never>)] = [:]
+    @ObservationIgnored private var loadCounter = 0
+    @ObservationIgnored private var reloadAfterLoad: Set<HostResource> = []
+    @ObservationIgnored private var lastLoadStartedAt: [HostResource: Date] = [:]
+    @ObservationIgnored private var wantsFullLoad = true
     @ObservationIgnored private var preferredAddressIndex = 0
 
     public init(
@@ -43,11 +67,11 @@ public final class HostConnection: Identifiable {
     ) {
         self.id = credentials.id
         self.credentials = credentials
+        self.session = HostSession(hostID: credentials.id, history: history)
         self.transport = makeTransport(credentials.fingerprint, AgentRequest.stateTimeout)
         self.identity = identity
         self.policy = policy
         self.thresholds = thresholds
-        self.history = history
         self.now = now
         self.sleep = sleep
         self.health = HostHealth(startedAt: now())
@@ -57,35 +81,53 @@ public final class HostConnection: Identifiable {
         try await Task.sleep(nanoseconds: UInt64(max(seconds, 0) * 1_000_000_000))
     }
 
+    /// The newest state (same as `session.state`).
+    public var state: AgentState? { session.state }
+    /// The charted samples (same as `session.history`).
+    public var history: MetricsHistory { session.history }
+
     public func phase(at date: Date) -> HostPhase { health.phase(at: date, thresholds: thresholds) }
 
-    // MARK: - Schedule
+    /// Whether the stream is open and delivered a state within `streamLiveWindow`; polling pauses meanwhile.
+    public func isStreaming(at date: Date) -> Bool {
+        guard streamStatus == .open, let last = lastStreamStateAt else { return false }
+        return date.timeIntervalSince(last) < policy.streamLiveWindow
+    }
 
-    /// Starts polling this host. Does nothing while already running.
+    // MARK: - Lifecycle
+
+    /// Starts the stream and the poll fallback (the app came to the foreground, or the host was paired). The first
+    /// answer then reloads the config, pushed values, approvals, quotas and work, which may have changed meanwhile.
+    /// Does nothing while already running.
     public func start() {
-        guard loop == nil else { return }
+        guard !isRunning else { return }
         isRunning = true
+        wantsFullLoad = true
+        lastLoadStartedAt = [:]
+        session.clearUnavailable()
         if health.lastSuccessAt == nil { health.startedAt = now() }
-        loop = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                let delay = await self.pollOnce()
-                guard !Task.isCancelled else { return }
-                self.nextAttemptAt = self.now().addingTimeInterval(delay)
-                do { try await self.sleep(delay) } catch { return }
-            }
+        pollTask = Task { [weak self] in await self?.runPolling() }
+        if policy.streamEnabled {
+            streamTask = Task { [weak self] in await self?.runStream() }
         }
     }
 
-    /// Stops polling (app in the background, host forgotten). Keeps the last data.
+    /// Stops streaming, polling and loading (app in the background, host forgotten). Keeps the last data.
     public func stop() {
-        loop?.cancel()
-        loop = nil
+        pollTask?.cancel()
+        streamTask?.cancel()
+        for load in loads.values { load.task.cancel() }
+        pollTask = nil
+        streamTask = nil
+        loads = [:]
+        reloadAfterLoad = []
         isRunning = false
         nextAttemptAt = nil
+        streamStatus = .closed
+        lastStreamStateAt = nil
     }
 
-    /// Asks the host now instead of waiting for the scheduled request (the "Retry now" button).
+    /// Asks the host now instead of waiting (the "Retry now" button); reconnects the stream.
     public func refreshNow() {
         stop()
         start()
@@ -97,89 +139,241 @@ public final class HostConnection: Identifiable {
         transport.invalidate()
     }
 
-    // MARK: - One request
+    // MARK: - Polling
 
-    /// Sends one `GET /api/state`, applies the result, and returns the delay before the next request.
+    private func runPolling() async {
+        while !Task.isCancelled {
+            let delay: TimeInterval
+            if !isStreaming(at: now()) || session.sequencer.needsPoll {
+                delay = await pollOnce()
+            } else {
+                delay = policy.pollInterval // the live stream answers
+            }
+            guard !Task.isCancelled else { return }
+            loadDueResources(at: now())
+            nextAttemptAt = now().addingTimeInterval(delay)
+            do { try await sleep(delay) } catch { return }
+        }
+    }
+
+    /// Sends one `GET /api/state` (with `?ev=` for events, `?ev=0` while a replay is armed), applies the answer, and
+    /// returns the delay before the next poll.
     @discardableResult
     public func pollOnce() async -> TimeInterval {
         nextAttemptAt = nil
-        let outcome = await fetchState()
+        let ticket = session.pollTicket
+        let path = ticket.ev.map { "/api/state?ev=\($0)" } ?? "/api/state"
+        let result = await fetch(path)
         // A request cut short by stop()/refreshNow() says nothing about the host.
         if Task.isCancelled { return policy.pollInterval }
-        apply(outcome, at: now())
+        let at = now()
+        switch result {
+        case let .answer(200, body, address, index):
+            guard let state = try? AgentStateDecoder.decode(body) else {
+                recordFailure("The agent's answer could not be read.", at: at)
+                break
+            }
+            let update = session.applyPolled(state, ticket: ticket, at: at)
+            recordAnswer(address: address, index: index, at: at, newSample: update.newSample)
+            handle(update)
+        case let .answer(status, _, _, _) where status == 401 || status == 403:
+            recordRefusal(status: status, at: at)
+        case let .answer(status, _, _, _):
+            recordFailure("The agent answered HTTP \(status).", at: at)
+        case let .unreachable(message):
+            recordFailure(message, at: at)
+        }
         if health.unauthorized { return policy.maxBackoff }
         return policy.delay(afterConsecutiveFailures: health.consecutiveFailures)
     }
 
-    enum Outcome {
-        case success(AgentState, address: String, index: Int)
-        case unauthorized(status: Int)
-        case failure(String)
+    private func recordAnswer(address: String, index: Int, at time: Date, newSample: Bool) {
+        preferredAddressIndex = index
+        activeAddress = address
+        lastError = nil
+        health.lastSuccessAt = time
+        health.consecutiveFailures = 0
+        health.unauthorized = false
+        if newSample { health.lastFreshSampleAt = time }
     }
 
-    /// Tries the host's addresses, starting with the one that answered last. A GET is safe to send to another address.
-    private func fetchState() async -> Outcome {
+    private func recordRefusal(status: Int, at time: Date) {
+        // While a stream is live the host answers; a failed replay poll stays armed and is simply retried.
+        guard !isStreaming(at: time) else { return }
+        health.unauthorized = true
+        health.consecutiveFailures += 1
+        lastError = "The computer refused this device's key (HTTP \(status)). Pair again from the computer's settings."
+    }
+
+    private func recordFailure(_ message: String, at time: Date) {
+        guard !isStreaming(at: time) else { return }
+        // The refusal is only known while the agent keeps answering 403; an unreachable host is offline.
+        health.unauthorized = false
+        health.consecutiveFailures += 1
+        lastError = message
+        wantsFullLoad = true // what changed while it was away is loaded when it answers again
+    }
+
+    // MARK: - Stream
+
+    private func runStream() async {
+        var failures = 0
+        while !Task.isCancelled {
+            let delivered = await streamOnce()
+            guard !Task.isCancelled else { return }
+            failures = delivered ? 0 : failures + 1
+            do { try await sleep(policy.streamDelay(afterConsecutiveFailures: failures)) } catch { return }
+        }
+    }
+
+    /// Opens the stream on the first address that accepts it and reads it until it ends. Returns whether it
+    /// delivered a state.
+    private func streamOnce() async -> Bool {
         let addresses = credentials.hosts
-        guard !addresses.isEmpty else { return .failure("No address stored for this computer.") }
-        var lastFailure = "No answer."
+        guard !addresses.isEmpty else { return false }
+        let start = preferredAddressIndex // another request may move it while this one waits
         for offset in 0..<addresses.count {
-            let index = (preferredAddressIndex + offset) % addresses.count
+            let index = (start + offset) % addresses.count
             let address = addresses[index]
-            if Task.isCancelled { return .failure("The request was cancelled.") }
-            guard let request = AgentRequest.state(host: address, port: credentials.port, token: credentials.token, identity: identity) else { continue }
+            guard !Task.isCancelled else { return false }
+            guard let request = AgentRequest.stream(host: address, port: credentials.port, token: credentials.token,
+                                                    identity: identity) else { continue }
+            streamStatus = .connecting
+            let response: HTTPURLResponse
+            let body: AsyncThrowingStream<Data, Error>
+            do {
+                (response, body) = try await transport.openStream(request)
+            } catch {
+                continue // the next address; the poll reports the failure
+            }
+            guard !Task.isCancelled else { return false }
+            guard response.statusCode == 200 else {
+                streamStatus = .closed
+                return false // refused: every address belongs to the same agent
+            }
+            streamStatus = .open
+            session.streamOpened()
+            var parser = SSEParser()
+            var delivered = false
+            do {
+                for try await chunk in body {
+                    guard !Task.isCancelled else { break }
+                    for frame in parser.feed(chunk) {
+                        if apply(frame, address: address, index: index) { delivered = true }
+                    }
+                }
+            } catch {
+                // Broken or silent too long: reconnect.
+            }
+            guard !Task.isCancelled else { return false }
+            streamStatus = .closed
+            lastStreamStateAt = nil
+            return delivered
+        }
+        streamStatus = .closed
+        return false
+    }
+
+    /// Applies one frame; returns whether it was a state.
+    private func apply(_ frame: SSEFrame, address: String, index: Int) -> Bool {
+        let at = now()
+        let update = session.applyStream(frame, at: at)
+        // Any state frame is the stream's heartbeat, also one a little older than a poll answer shown meanwhile.
+        let isState = update.received
+        if isState {
+            lastStreamStateAt = at
+            recordAnswer(address: address, index: index, at: at, newSample: update.newSample)
+        }
+        handle(update)
+        return isState
+    }
+
+    // MARK: - Resources
+
+    private func handle(_ update: HostSession.Update) {
+        if update.applied, wantsFullLoad {
+            wantsFullLoad = false
+            for resource in HostResource.allCases where resource != .work || !isStreaming(at: now()) {
+                load(resource)
+            }
+        }
+        for resource in update.loads { load(resource) }
+        for resource in update.forcedLoads { load(resource, force: true) }
+    }
+
+    /// Loads the periodic resources that are due (config every 60 s, approvals 5 s, quotas 30 s, work 3 s without
+    /// a stream), only while the host answers.
+    private func loadDueResources(at date: Date) {
+        guard isRunning, health.lastSuccessAt != nil, health.consecutiveFailures == 0, !health.unauthorized else { return }
+        for (resource, interval) in policy.refreshIntervals {
+            if resource == .work, isStreaming(at: date) { continue }
+            if let last = lastLoadStartedAt[resource], date.timeIntervalSince(last) < interval { continue }
+            load(resource)
+        }
+    }
+
+    /// Loads one resource into the session. One load per resource at a time; `force` queues another after a running
+    /// one (its answer may predate the change that asked). Unavailable resources are skipped unless forced.
+    func load(_ resource: HostResource, force: Bool = false) {
+        guard isRunning else { return }
+        if loads[resource] != nil {
+            if force { reloadAfterLoad.insert(resource) }
+            return
+        }
+        if session.unavailable.contains(resource), !force { return }
+        loadCounter += 1
+        let id = loadCounter
+        lastLoadStartedAt[resource] = now()
+        let marker = session.loadMarker()
+        let task = Task { [weak self] in
+            guard let self else { return }
+            let result = await self.fetch(resource.path)
+            guard !Task.isCancelled, self.loads[resource]?.id == id else { return }
+            self.loads[resource] = nil
+            switch result {
+            case let .answer(200, body, _, _):
+                self.session.apply(resource, body: body, marker: marker)
+            case let .answer(status, _, _, _) where [403, 404, 501].contains(status):
+                self.session.markUnavailable(resource)
+            default:
+                break // retried when next due
+            }
+            if self.reloadAfterLoad.remove(resource) != nil { self.load(resource, force: true) }
+        }
+        loads[resource] = (id, task)
+    }
+
+    // MARK: - Requests
+
+    enum FetchResult {
+        case answer(status: Int, body: Data, address: String, index: Int)
+        case unreachable(String)
+    }
+
+    /// Sends one GET, trying the host's addresses from the one that answered last. Only for GETs: a request that may
+    /// have reached the agent is never sent again unless it is a read.
+    private func fetch(_ path: String) async -> FetchResult {
+        let addresses = credentials.hosts
+        guard !addresses.isEmpty else { return .unreachable("No address stored for this computer.") }
+        var lastFailure = "No answer."
+        let start = preferredAddressIndex // another request may move it while this one waits
+        for offset in 0..<addresses.count {
+            let index = (start + offset) % addresses.count
+            let address = addresses[index]
+            if Task.isCancelled { return .unreachable("The request was cancelled.") }
+            guard let request = AgentRequest.get(host: address, port: credentials.port, path: path,
+                                                 token: credentials.token, identity: identity) else { continue }
+            precondition(request.httpMethod == "GET", "only reads are retried on another address")
             do {
                 let (response, body) = try await transport.send(request)
-                switch response.statusCode {
-                case 200:
-                    do {
-                        let state = try AgentStateDecoder.decode(body)
-                        return .success(state, address: address, index: index)
-                    } catch {
-                        return .failure("The agent's answer could not be read.")
-                    }
-                case 401, 403:
-                    return .unauthorized(status: response.statusCode)
-                default:
-                    return .failure("The agent answered HTTP \(response.statusCode).")
-                }
+                return .answer(status: response.statusCode, body: body, address: address, index: index)
             } catch let error as TransportError {
                 lastFailure = Self.describe(error, address: address)
             } catch {
                 lastFailure = "No answer from \(address)."
             }
         }
-        return .failure(lastFailure)
-    }
-
-    func apply(_ outcome: Outcome, at time: Date) {
-        switch outcome {
-        case let .success(state, address, index):
-            preferredAddressIndex = index
-            self.state = state
-            activeAddress = address
-            lastError = nil
-            health.lastSuccessAt = time
-            health.consecutiveFailures = 0
-            health.unauthorized = false
-            if let pc = state.pc {
-                // Agents without `seq` get every answer counted as a new sample.
-                let identity = pc.sampleIdentity
-                if identity == nil || identity != lastSampleIdentity || health.lastFreshSampleAt == nil {
-                    lastSampleIdentity = identity
-                    health.lastFreshSampleAt = time
-                    history.append(MetricPoint(date: time, snapshot: pc))
-                }
-            }
-        case let .unauthorized(status):
-            health.unauthorized = true
-            health.consecutiveFailures += 1
-            lastError = "The computer refused this device's key (HTTP \(status)). Pair again from the computer's settings."
-        case let .failure(message):
-            // The refusal is only known while the agent keeps answering 403; an unreachable host is offline.
-            health.unauthorized = false
-            health.consecutiveFailures += 1
-            lastError = message
-        }
+        return .unreachable(lastFailure)
     }
 
     static func describe(_ error: TransportError, address: String) -> String {
