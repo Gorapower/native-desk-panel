@@ -77,6 +77,7 @@ struct HostHeader: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+            LinkStatus(connection: connection, phase: phase, now: now)
         }
     }
 
@@ -89,6 +90,56 @@ struct HostHeader: View {
             parts.append("\(address):\(connection.credentials.port)")
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// How the data arrives: the live event stream, or the once-a-second poll that stands in while the stream is down.
+struct LinkStatus: View {
+    let connection: HostConnection
+    let phase: HostPhase
+    let now: Date
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+            Text(text)
+            if let event = connection.session.recentEvents.last {
+                Text("· Last event: \(EventSummary.text(event))")
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("link-status")
+    }
+
+    private var streaming: Bool { connection.isStreaming(at: now) }
+
+    private var icon: String {
+        if streaming { return "dot.radiowaves.left.and.right" }
+        return phase == .offline || phase == .unauthorized ? "pause.circle" : "arrow.triangle.2.circlepath"
+    }
+
+    private var text: String {
+        if streaming { return "Live stream" }
+        switch phase {
+        case .offline, .unauthorized: return "Not connected"
+        default:
+            return connection.streamStatus == .connecting ? "Polling every second, stream reconnecting" : "Polling every second"
+        }
+    }
+}
+
+enum EventSummary {
+    static func text(_ event: PanelEvent) -> String {
+        let title = event.data?["title"]?.stringValue ?? event.data?["text"]?.stringValue
+        switch event.kind {
+        case "notify": return title.map { "“\($0)”" } ?? "notification"
+        case "goto": return event.data?["page"]?.stringValue.map { "go to page \($0)" } ?? "page switch"
+        default: return event.kind
+        }
     }
 }
 

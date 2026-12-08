@@ -15,7 +15,17 @@ public enum TransportError: Error, Equatable, Sendable {
 /// pin; a transport never trusts any other certificate.
 public protocol AgentTransport: AnyObject, Sendable {
     func send(_ request: URLRequest) async throws -> (HTTPURLResponse, Data)
+    /// Opens a long-lived response (`GET /api/stream`) and returns its status and body as it arrives, in chunks of
+    /// any size. The body ends when the server closes, and throws a `TransportError` when the connection breaks or
+    /// stays silent past the request's timeout. Cancelling the consuming task closes the connection.
+    func openStream(_ request: URLRequest) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>)
     func invalidate()
+}
+
+extension AgentTransport {
+    public func openStream(_ request: URLRequest) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>) {
+        throw TransportError.other("streaming is not supported by this transport")
+    }
 }
 
 /// Makes a transport for a certificate pin and request timeout. The app passes `PinnedSession.init`; tests pass fakes.
