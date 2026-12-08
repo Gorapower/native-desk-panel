@@ -1,0 +1,243 @@
+{
+ "version": 639400000000000007,
+ "config": {
+  "weather": {
+   "city": "Tallinn",
+   "lat": 59.437,
+   "lon": 24.745,
+   "unit": "celsius",
+   "model": ""
+  },
+  "codexBar": {
+   "providers": [
+    "claude",
+    "codex",
+    "antigravity",
+    "grok",
+    "vibe"
+   ],
+   "rotate": true,
+   "pageSize": 2,
+   "rotateInterval": 8,
+   "codexLiveQuota": false
+  },
+  "night": {
+   "enabled": false,
+   "start": "00:30",
+   "end": "07:30",
+   "brightness": 0.02,
+   "torch": "off",
+   "torchMin": 5
+  },
+  "display": {
+   "appearance": null,
+   "wallpaper": {
+    "dim": 45,
+    "blur": 0
+   },
+   "language": "auto",
+   "showSeconds": true,
+   "weekStart": "monday",
+   "hour12": false,
+   "idleReturnSec": 90,
+   "vibrate": true,
+   "finishToast": true,
+   "finishToastSec": 3,
+   "finishSound": false,
+   "approvalSound": false,
+   "notifySound": false,
+   "finishTone": "rising",
+   "approvalTone": "beeps",
+   "notifyTone": "beeps",
+   "finishSoundVolume": 70,
+   "volumeKeys": true,
+   "standby": "off",
+   "standbyGraceSec": 30,
+   "orientation": "auto",
+   "tabletRows": false,
+   "theme": "default",
+   "eInk": false,
+   "noShadows": false,
+   "widgetFill": 100,
+   "accent": "#2dd4bf",
+   "artTint": true,
+   "autoBrightness": false,
+   "nightWhenDark": false,
+   "nightWhenUnreachable": false,
+   "unreachableNightDelayMin": 5,
+   "proximityWake": true,
+   "pixelShift": false,
+   "controlsTop": false,
+   "controlsSide": "none",
+   "pageBar": "dots",
+   "pageBarSide": "bottom",
+   "idleDimMin": 0,
+   "pin": false,
+   "homeScreen": false,
+   "keepAwake": true,
+   "openOnConnect": true,
+   "followComputerLock": false,
+   "wakeOnUnlock": false,
+   "lockPhoneWithShortcut": false,
+   "homePage": null,
+   "switchCountdownSec": 3,
+   "touchGraceSec": 20,
+   "minDwellSec": 15,
+   "holdMaxMin": 30,
+   "rotationEnabled": false,
+   "rotationSec": 15,
+   "rotationPages": null
+  },
+  "homePage": "trackpad",
+  "wallpaperRev": null,
+  "soundRevs": {
+   "finish": null,
+   "approval": null,
+   "notify": null
+  },
+  "pages": [
+   {
+    "id": "trackpad",
+    "title": "Trackpad",
+    "icon": "🖱️",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "pad",
+      "type": "trackpad",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true,
+       "title": "Trackpad",
+       "sensitivity": 1.0,
+       "acceleration": true,
+       "scrollBar": "right",
+       "haptics": "normal"
+      }
+     }
+    ]
+   },
+   {
+    "id": "tuned",
+    "title": "Tuned",
+    "icon": "🎛️",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "left",
+      "type": "trackpad",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true,
+       "title": "Left bar, double-tap drag",
+       "scrollBar": "left",
+       "scrollBarWidth": 48,
+       "doubleTapDrag": true,
+       "naturalScroll": true,
+       "sensitivity": 1.5,
+       "holdDuration": 500
+      }
+     },
+     {
+      "id": "plain",
+      "type": "trackpad",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "control": true,
+       "title": "No bar",
+       "scrollBar": "none",
+       "acceleration": false,
+       "inertialScroll": false,
+       "haptics": "off"
+      }
+     }
+    ]
+   },
+   {
+    "id": "locked",
+    "title": "Locked",
+    "icon": "🔒",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "locked",
+      "type": "trackpad",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Control off"
+      }
+     }
+    ]
+   }
+  ],
+  "cameras": [],
+  "shortcuts": [],
+  "rules": [],
+  "charge": {
+   "enabled": false,
+   "min": 50,
+   "max": 80,
+   "reminders": false,
+   "reminderAutoDismiss": false
+  },
+  "opencode": {
+   "alwaysCountdownSec": 10
+  },
+  "workBuddy": {
+   "phoneApprovals": false,
+   "sessions": false,
+   "onlyWhenAway": false,
+   "showProgress": false,
+   "shareSessionTitles": false,
+   "alwaysCountdownSec": 10,
+   "progressDetail": "off"
+  },
+  "bridge": {
+   "clipboard": false,
+   "notifications": false,
+   "copyCodes": false,
+   "supported": false
+  },
+  "homeAssistant": null,
+  "mqttActions": null
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "_recorded": "Stock PhoneBox agent 0.10.19 (linux-x64 release zip, SHA256SUMS checked), isolated HOME/XDG dirs, Wi-Fi listener on 18776, a trackpad widget with control off. Only refused requests were sent; nothing could move the pointer.",
+ "page": {
+  "id": "pad",
+  "title": "Pad",
+  "icon": "🖱️",
+  "enabled": true,
+  "idleSec": null,
+  "appearance": null,
+  "photoBg": null,
+  "upright": null,
+  "pictureRev": null,
+  "widgets": [
+   {
+    "id": "tp",
+    "type": "trackpad",
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 6,
+    "appearance": null,
+    "upright": null,
+    "landscapeHidden": null,
+    "options": {
+     "control": false
+    }
+   }
+  ]
+ },
+ "answers": [
+  {
+   "request": "POST /api/trackpad (Bearer key, Content-Type: application/json, body {\"type\":\"noop\"})",
+   "status": 403,
+   "body": ""
+  },
+  {
+   "request": "GET /api/trackpad with a WebSocket upgrade (Bearer key, Sec-WebSocket-Version: 13)",
+   "status": 403,
+   "body": ""
+  },
+  {
+   "request": "GET /api/trackpad without an upgrade (Bearer key)",
+   "status": 403,
+   "body": ""
+  },
+  {
+   "request": "POST /api/trackpad with an Origin header",
+   "status": 403,
+   "body": ""
+  }
+ ]
+}

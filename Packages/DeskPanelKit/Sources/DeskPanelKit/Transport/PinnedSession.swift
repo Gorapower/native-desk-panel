@@ -1,7 +1,8 @@
 // Adapted from PhoneBox (https://github.com/ersinkoc/phonebox), ios/PhoneBox/PhoneBox/Networking/PinnedSession.swift
 // Copyright (c) 2026 Ersin KOÇ. Licensed under the MIT License; see THIRD-PARTY-NOTICES.md.
 // Changes: conforms to AgentTransport, reports a pin mismatch as TransportError.certificateMismatch per request,
-// answers the trust challenge at task level too (streamed requests), adds openStream for /api/stream.
+// answers the trust challenge at task level too (streamed requests), adds openStream for /api/stream and
+// openWebSocket for /api/trackpad.
 
 #if canImport(Security) && canImport(CryptoKit)
 import CryptoKit
@@ -94,6 +95,10 @@ public final class PinnedSession: AgentTransport, @unchecked Sendable {
     /// For `/api/stream`: same pin, no overall deadline (the stream lasts as long as the app is in front), and the
     /// request timeout as the longest silence allowed between bytes.
     private let streamSession: URLSession
+    /// For `/api/trackpad`'s WebSocket: same pin, no overall deadline (the socket lasts while the pad is on screen);
+    /// the open itself has its own deadline (`openWebSocket`).
+    private let socketSession: URLSession
+    private let openTimeout: TimeInterval
 
     /// `waitsForConnectivity`: wait (up to the resource timeout) instead of failing at once while the network path is
     /// unsatisfied, e.g. while iOS asks for Local Network access on the first pairing.
@@ -113,6 +118,12 @@ public final class PinnedSession: AgentTransport, @unchecked Sendable {
         streaming.timeoutIntervalForResource = 7 * 24 * 3600
         streaming.waitsForConnectivity = false
         self.streamSession = URLSession(configuration: streaming, delegate: delegate, delegateQueue: nil)
+        let sockets = configuration.copy() as! URLSessionConfiguration
+        sockets.timeoutIntervalForRequest = 7 * 24 * 3600
+        sockets.timeoutIntervalForResource = 7 * 24 * 3600
+        sockets.waitsForConnectivity = false
+        self.socketSession = URLSession(configuration: sockets, delegate: delegate, delegateQueue: nil)
+        self.openTimeout = timeout
     }
 
     public static let factory: TransportFactory = { pin, timeout in PinnedSession(pin: pin, timeout: timeout) }
@@ -180,9 +191,88 @@ public final class PinnedSession: AgentTransport, @unchecked Sendable {
         return (http, body)
     }
 
+    public func openWebSocket(_ request: URLRequest) async throws -> any AgentWebSocket {
+        guard request.url?.scheme?.lowercased() == "wss" else { throw TransportError.other("not WSS") }
+        let before = delegate.mismatchCount
+        let task = socketSession.webSocketTask(with: request)
+        task.maximumMessageSize = 64 * 1024
+        task.resume()
+        let socket = PinnedWebSocket(task: task, pongTimeout: openTimeout)
+        do {
+            // The pong comes back only after the agent accepted the upgrade. Leaving meanwhile cancels the open.
+            try await withTaskCancellationHandler {
+                try await socket.ping()
+            } onCancel: {
+                task.cancel(with: .goingAway, reason: nil)
+            }
+            return socket
+        } catch {
+            task.cancel(with: .goingAway, reason: nil)
+            if delegate.mismatchCount != before { throw TransportError.certificateMismatch }
+            if let http = task.response as? HTTPURLResponse, http.statusCode != 101 {
+                throw WebSocketOpenError.refused(status: http.statusCode)
+            }
+            throw TransportError.from(error)
+        }
+    }
+
     public func invalidate() {
         session.invalidateAndCancel()
         streamSession.invalidateAndCancel()
+        socketSession.invalidateAndCancel()
+    }
+}
+/// A `URLSessionWebSocketTask` on a host's pinned session.
+final class PinnedWebSocket: AgentWebSocket, @unchecked Sendable {
+    private let task: URLSessionWebSocketTask
+    /// How long a pong may take; a socket that stays silent longer is closed (the agent stopped answering).
+    private let pongTimeout: TimeInterval
+
+    init(task: URLSessionWebSocketTask, pongTimeout: TimeInterval) {
+        self.task = task
+        self.pongTimeout = pongTimeout
+    }
+
+    func send(_ text: String) async throws {
+        do { try await task.send(.string(text)) } catch { throw TransportError.from(error) }
+    }
+
+    func ping() async throws {
+        let task = task
+        try await Self.withDeadline(pongTimeout, onTimeout: { task.cancel(with: .goingAway, reason: nil) }) {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                task.sendPing { error in
+                    if let error { continuation.resume(throwing: TransportError.from(error)) } else { continuation.resume() }
+                }
+            }
+        }
+    }
+
+    func waitForClose() async {
+        // The agent sends nothing on this route; a receive ends only with the socket.
+        while task.closeCode == .invalid {
+            do { _ = try await task.receive() } catch { return }
+        }
+    }
+
+    func close() {
+        task.cancel(with: .normalClosure, reason: nil)
+    }
+
+    /// Runs `body`, or calls `onTimeout` (which must make `body` return) and throws `TransportError.timedOut` after
+    /// `seconds`.
+    static func withDeadline(_ seconds: TimeInterval, onTimeout: @escaping @Sendable () -> Void,
+                             _ body: @escaping @Sendable () async throws -> Void) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask { try await body() }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(max(seconds, 0.1) * 1_000_000_000))
+                onTimeout()
+                throw TransportError.timedOut
+            }
+            defer { group.cancelAll() }
+            try await group.next()
+        }
     }
 }
 #endif

@@ -37,6 +37,9 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
                          Now playing, volume, lyrics and spectrum simulated per --os (media_sim.py): players switch
                          on Windows only, per-app volume on Windows and Linux, no analyzer on macOS; `spectrum`
                          stream frames while a panel asks. POSTs are logged like the deck's; nothing plays here.
+  GET  /api/trackpad (WebSocket), POST /api/trackpad {type, dx, dy, delta}
+                         the Trackpad widget (trackpad.py): 403 unless the served config has a trackpad widget with
+                         control on; every message is recorded and printed as "TRACKPAD ws|post …"; nothing moves
   GET  /api/wallpaper?v=…[&page=…]   a generated PNG (the wallpaper, or a page's own picture)
   GET  /api/photos, /api/photos/{id} three generated Photo frame pictures, like the stock list and picture routes
   GET/POST /api/docker…, /api/ha/…, /api/mqtt/…, /api/push, /api/slack…, /api/clipboard…, /api/github-stars,
@@ -89,6 +92,8 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
   /actions           the POSTs this agent received (JSON list); /actions/clear empties it
   /docker/control/on|off, /mqtt/on|off|error, /push?key=&value=, /slack/on|off, /websites/down|up, /camera/on|off
                      the simulated agent-fed integrations (agentfed.py; serve them with --config synthetic/config/agent-fed.json)
+  /trackpad/frames   the trackpad messages received (WebSocket and POST), open sockets and how sockets ended;
+  /trackpad/clear    empties it; /trackpad/control/off refuses /api/trackpad with 403 (…/on back to the config)
   /obs/off|on, /obs/control/off|on, /discord/off|on, /discord/control/off|on, /discord/ping?title=&body=,
   /spotify/off|on, /spotify/reconnect, /plex/off|on
                      the simulated integrations (integrations.py; serve them with --config synthetic/config/streaming.json)
@@ -130,6 +135,7 @@ from integrations import Integrations
 from media_sim import MediaSim
 from phone_sim import PhoneSim
 import widget_edits
+from trackpad import TrackpadSim
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -234,6 +240,7 @@ class Agent:
         self.deck = DeckSim(self, args.deck or args.os)
         self.integrations = Integrations(self)  # Discord, OBS, Spotify, Plex (S10): integrations.py
         self.media = MediaSim(self, args.os, picture_png)  # S5: players, volume, lyrics, spectrum
+        self.trackpad = TrackpadSim(self)  # S7: /api/trackpad WebSocket and POST, recorded (trackpad.py)
         self.pokes = 0  # bumped after a media or volume change: open streams send a state at once
         self.bridge_supported = args.os == "macos"
         self.bridge_clipboard = self.bridge_supported and not args.bridge_off
@@ -924,6 +931,8 @@ def make_handler(agent):
                 return self.reply(200, state)
             if path == "/api/stream":
                 return self.stream()
+            if path == "/api/trackpad":
+                return agent.trackpad.handle(self, "GET")
             if path == "/api/bridge/stream":
                 return self.bridge_stream()
             if path == "/api/approvals":
@@ -1160,6 +1169,11 @@ def make_handler(agent):
                 if path == "/api/procs/kill":
                     return self.reply(200, {"killed": 1, "failed": 0, "error": None})
                 return self.reply(200, {"ok": True})
+            if path == "/api/trackpad":
+                authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
+                if not authorized:
+                    return self.reply(403)
+                return agent.trackpad.handle(self, "POST")
             if path == "/api/bridge/clipboard":
                 authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
                 if not authorized:
@@ -1401,6 +1415,15 @@ def control_server(agent, port):
                 return
             elif url.path == "/actions/clear":
                 agent.deck.clear_actions()
+            elif url.path.startswith("/trackpad/"):
+                answer = agent.trackpad.control(url.path)
+                data = json.dumps(answer if answer is not None else {"error": "unknown"}, indent=1).encode()
+                self.send_response(200 if answer is not None else 404)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             elif agent.integrations.control(url.path, {k: v[-1] for k, v in query.items()}):
                 log(f"integrations: {url.path}")
             elif url.path == "/approval":

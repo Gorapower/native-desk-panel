@@ -48,8 +48,11 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   `battery`, `chargecare` and `dictate` widgets are in `App/Sources/Widgets/Phone/`; the battery reminder card is
   `PhonePanelController`. Haptics for new views go through `PhoneHaptics` (a no-op on iPad). Broadcast Wake-on-LAN on
   a device waits for Apple's multicast entitlement (INV-3).
-  Still out of scope until their slice lands: other
-  real widget views (S7), signing/TestFlight. Localization (S18) is in; see [Localization](#localization).
+  Still out of scope: signing/TestFlight. Localization (S18) is in; see [Localization](#localization).
+  The Trackpad (S7) is in: `Kit/Trackpad/` (`TrackpadEngine` turns touches into the stock messages, `TrackpadLink` is
+  one widget's line to its host: a WebSocket `/api/trackpad` on the host's pinned TLS through
+  `AgentTransport.openWebSocket`, POST fallback, `controlOff` on a 403), view in `App/Sources/Widgets/Trackpad/`. A
+  real-host pointer check is pending: never point the app at an agent whose trackpad has control on.
   Discord, OBS, Spotify and Plex (S10) are in: `Kit/Discord/`, `Kit/OBS/`, `Kit/Streaming/` (`ServiceClient` wraps a
   host's `DeckClient` and keeps the agent's reason for a 400; `ServiceFeed` is one host's shared read of one route);
   live services are pending real-host validation.
@@ -327,6 +330,17 @@ picture on `home`, rotating photos on `music`, a glass `system` page, wallpaper,
 other themes). The fake agent generates the wallpaper, page and photo pictures itself. Night-screen triggers:
 `curl 'localhost:18767/rule/on?id=bedtime'` (and `rule/off`), **Always On** in the overview, `notify?…&wake=1` lifts it
 for 30 s; standby: `kill -USR2 <pid>` and watch **Display › Screen** on the Connection screen. Use `--reusable-code` to pair both simulators with one start.
+
+Trackpad (S7): `--config synthetic/config/trackpad.json` puts three trackpads on three pages (`trackpad`: full page;
+`tuned`: left bar with double-tap drag and natural scroll beside one with no bar; `locked`: control off).
+`Tools/fake-agent/trackpad.py` answers `/api/trackpad` like the stock handler (WebSocket or POST, 403 without a
+trackpad with control on) and records every message; nothing moves a pointer:
+
+```sh
+curl localhost:18767/trackpad/frames          # messages received (via ws or post), open sockets, how sockets ended
+curl localhost:18767/trackpad/clear           # empty the record
+curl localhost:18767/trackpad/control/off     # refuse with 403 as if control were off on the computer (…/on back)
+```
 
 Media (S5): `--config synthetic/config/media.json` puts every S5 widget on four pages (`music`, `listen`, `bars`, and `small` at the stock default and minimum sizes);
 players, volumes, lyrics, covers and spectrum frames are simulated per `--os` (`Tools/fake-agent/media_sim.py`: two
