@@ -91,6 +91,14 @@ Adapted files:
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Widgets/Edits/WidgetEdits.swift` ← `agent/PhoneBox.Agent/NoteEdit.cs`,
   `ChecklistEdit.cs`, `Program.cs` (the two routes), `widgets/basic.js` (`W.note`) and `widgets/time.js` (`clItems`,
   `remapTicks`, `W.checklist`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Integrations/` (S9: `Docker.swift`, `GitHub.swift`, `HomeAssistant.swift`, `MQTT.swift`,
+  `PushView.swift`, `Slack.swift`, `ClipboardHistory.swift`, `StarsAndSites.swift`, `Printers.swift`,
+  `CameraAndPhotos.swift`, `Calendar.swift`, `Steam.swift`) ← `android/app/src/main/assets/www/widgets/pc.js`,
+  `basic.js`, `slack.js`, `clipboard.js`, `github-stars.js`, `websites.js`, `klipper.js`, `octoprint.js`, `bambu.js`,
+  `camera.js`, `photos.js`, `steam-library.js` and `www/main.js` (`pushView`, `loadCalendar`), with the records of
+  `agent/PhoneBox.Agent/DockerMonitor.cs`, `GitHubMonitor.cs`, `HomeAssistant.cs`, `MqttActions.cs`, `SlackMonitor.cs`, `ClipboardHistory.cs`,
+  `GitHubStars.cs`, `WebsiteMonitor.cs`, `KlipperMonitor.cs`, `OctoPrintMonitor.cs`, `BambuMonitor.cs`, `CameraFeeds.cs`,
+  `PhotoFrame.cs`, `CalendarMonitor.cs`, `SteamMonitor.cs`, `SteamLibrary.cs` and `OtherGames.cs`
 
 The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/` and `edits/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 

@@ -1,0 +1,6 @@
+{
+  "enabled": false,
+  "printers": [
+    { "name": "Snapmaker U1", "state": "off", "errorKind": null, "updated": null, "job": null }
+  ]
+}

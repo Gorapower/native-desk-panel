@@ -1,0 +1,9 @@
+{
+  "snapshot": {
+    "available": false,
+    "error": "Docker is not installed (no docker or podman command found)",
+    "containers": [],
+    "updated": 1796712199260
+  },
+  "control": false
+}

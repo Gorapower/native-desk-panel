@@ -1,0 +1,114 @@
+{
+ "events": [
+  {
+   "title": "Sprint retro",
+   "start": 1796659200000,
+   "end": 1796662800000,
+   "allDay": false,
+   "location": "Room 2",
+   "calendar": "Work",
+   "color": "#22c55e"
+  },
+  {
+   "title": "Winter market",
+   "start": 1796688000000,
+   "end": 1796774400000,
+   "allDay": true,
+   "location": null,
+   "calendar": "Holidays",
+   "color": "#f59e0b"
+  },
+  {
+   "title": "Daily stand-up",
+   "start": 1796720400000,
+   "end": 1796721300000,
+   "allDay": false,
+   "location": "Room 2",
+   "calendar": "Work",
+   "color": "#22c55e"
+  },
+  {
+   "title": "Design review",
+   "start": 1796738400000,
+   "end": 1796742000000,
+   "allDay": false,
+   "location": "Video call",
+   "calendar": "Work",
+   "color": "#22c55e"
+  },
+  {
+   "title": "1:1 with Alex",
+   "start": 1796740200000,
+   "end": 1796742000000,
+   "allDay": false,
+   "location": null,
+   "calendar": "Work",
+   "color": "#22c55e"
+  },
+  {
+   "title": "Gym",
+   "start": 1796754600000,
+   "end": 1796758200000,
+   "allDay": false,
+   "location": null,
+   "calendar": "Personal",
+   "color": "#60a5fa"
+  },
+  {
+   "title": "Daily stand-up",
+   "start": 1796806800000,
+   "end": 1796807700000,
+   "allDay": false,
+   "location": "Room 2",
+   "calendar": "Work",
+   "color": "#22c55e"
+  },
+  {
+   "title": "Daily stand-up",
+   "start": 1796893200000,
+   "end": 1796894100000,
+   "allDay": false,
+   "location": "Room 2",
+   "calendar": "Work",
+   "color": "#22c55e"
+  },
+  {
+   "title": "Lunch with Sam",
+   "start": 1796904000000,
+   "end": 1796907600000,
+   "allDay": false,
+   "location": "Cafe, Main Street",
+   "calendar": "Personal",
+   "color": "#60a5fa"
+  },
+  {
+   "title": "Conference",
+   "start": 1797206400000,
+   "end": 1797379200000,
+   "allDay": true,
+   "location": "Convention Center",
+   "calendar": "Work",
+   "color": "#22c55e"
+  },
+  {
+   "title": "Dentist",
+   "start": 1797494400000,
+   "end": 1797496200000,
+   "allDay": false,
+   "location": null,
+   "calendar": "Personal",
+   "color": "#60a5fa"
+  },
+  {
+   "title": "Release day",
+   "start": 1797847200000,
+   "end": 1797847200000,
+   "allDay": false,
+   "location": null,
+   "calendar": "Work",
+   "color": "#22c55e"
+  }
+ ],
+ "updated": 1796719800123,
+ "errors": []
+}

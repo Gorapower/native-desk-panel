@@ -1,0 +1,34 @@
+{
+  "enabled": true,
+  "snapshot": {
+    "connected": true,
+    "error": null,
+    "updated": 1796712147225,
+    "count": 3,
+    "capped": false,
+    "items": [
+      {
+        "kind": "mention",
+        "sender": "Alex",
+        "conversation": "#general",
+        "at": 1796712047225,
+        "text": "@Robin can you check the release notes before 5?"
+      },
+      {
+        "kind": "dm",
+        "sender": "Sam",
+        "conversation": "Sam",
+        "at": 1796711267225,
+        "text": "Lunch tomorrow? docs.example.com"
+      },
+      {
+        "kind": "dm",
+        "sender": "Jordan",
+        "conversation": "Jordan, Robin, Sam",
+        "at": 1796704967225,
+        "text": "Moved the meeting to 3pm"
+      }
+    ],
+    "checked": 1796712148225
+  }
+}

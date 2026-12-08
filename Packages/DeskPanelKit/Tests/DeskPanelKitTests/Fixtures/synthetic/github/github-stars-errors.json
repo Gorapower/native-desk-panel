@@ -1,0 +1,50 @@
+{
+  "repos": [
+    {
+      "repo": "example-org/desk-tools",
+      "stars": 1284,
+      "today": 3,
+      "week": null,
+      "weekDays": null,
+      "error": "network",
+      "updated": 1796709767225
+    },
+    {
+      "repo": "example-org/private-thing",
+      "stars": null,
+      "today": null,
+      "week": null,
+      "weekDays": null,
+      "error": "notFound",
+      "updated": null
+    },
+    {
+      "repo": "example-org/tiny-lib",
+      "stars": 37,
+      "today": 0,
+      "week": null,
+      "weekDays": null,
+      "error": "rateLimited",
+      "updated": 1796709167225
+    },
+    {
+      "repo": "someone/not-read-yet",
+      "stars": null,
+      "today": null,
+      "week": null,
+      "weekDays": null,
+      "error": null,
+      "updated": null
+    },
+    {
+      "repo": "someone/ninth-repo",
+      "stars": null,
+      "today": null,
+      "week": null,
+      "weekDays": null,
+      "error": "tooMany",
+      "updated": null
+    }
+  ],
+  "at": 1796712167225
+}

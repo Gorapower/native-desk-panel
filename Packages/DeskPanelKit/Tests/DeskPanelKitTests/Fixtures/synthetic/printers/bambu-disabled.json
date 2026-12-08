@@ -1,0 +1,6 @@
+{
+  "enabled": false,
+  "printers": [
+    { "name": "X1 Carbon", "state": "off", "errorKind": null, "updated": null, "job": null }
+  ]
+}

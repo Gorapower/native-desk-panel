@@ -1,0 +1,91 @@
+{
+ "sessions": [],
+ "github": {
+  "user": "fixture-user",
+  "notifications": 7,
+  "reviewRequests": [
+   {
+    "repo": "example-org/desk-tools",
+    "number": 412,
+    "title": "Add a calendar export",
+    "author": "alex-example",
+    "draft": false,
+    "review": null,
+    "ci": null,
+    "updated": 1796711000000
+   },
+   {
+    "repo": "example-org/tiny-lib",
+    "number": 88,
+    "title": "Fix the parser on empty input",
+    "author": "sam-example",
+    "draft": true,
+    "review": null,
+    "ci": null,
+    "updated": 1796700000000
+   }
+  ],
+  "myPrs": [
+   {
+    "repo": "example-org/desk-tools",
+    "number": 409,
+    "title": "Faster startup",
+    "author": null,
+    "draft": false,
+    "review": "APPROVED",
+    "ci": "SUCCESS",
+    "updated": 1796712000000
+   },
+   {
+    "repo": "example-org/desk-tools",
+    "number": 405,
+    "title": "New settings page",
+    "author": null,
+    "draft": false,
+    "review": "CHANGES_REQUESTED",
+    "ci": "FAILURE",
+    "updated": 1796690000000
+   },
+   {
+    "repo": "example-org/web",
+    "number": 77,
+    "title": "Dark mode",
+    "author": null,
+    "draft": true,
+    "review": null,
+    "ci": "PENDING",
+    "updated": 1796680000000
+   },
+   {
+    "repo": "bad repo",
+    "number": 0,
+    "title": "Not a link",
+    "author": null,
+    "draft": false,
+    "review": null,
+    "ci": null,
+    "updated": 0
+   }
+  ],
+  "updatedAt": 1796712100000,
+  "error": null,
+  "notificationItems": [
+   {
+    "repo": "example-org/desk-tools",
+    "title": "Add a calendar export",
+    "type": "PullRequest",
+    "reason": "review_requested",
+    "number": 412,
+    "updated": 1796711000000
+   },
+   {
+    "repo": "example-org/web",
+    "title": "v2.1.0",
+    "type": "Release",
+    "reason": "subscribed",
+    "number": 0,
+    "updated": 1796600000000
+   }
+  ]
+ }
+}

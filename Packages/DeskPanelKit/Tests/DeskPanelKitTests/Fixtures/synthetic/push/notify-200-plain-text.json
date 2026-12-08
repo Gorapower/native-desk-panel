@@ -1,0 +1,8 @@
+{
+  "seq": 8,
+  "kind": "notify",
+  "data": {
+    "text": "Backup finished"
+  },
+  "at": 1796712173325
+}

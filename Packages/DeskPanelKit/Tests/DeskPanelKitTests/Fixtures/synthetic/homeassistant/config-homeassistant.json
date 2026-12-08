@@ -1,0 +1,8 @@
+{
+  "homeAssistant": {
+    "url": "http://homeassistant.local:8123",
+    "alternatives": [
+      "http://192.168.1.40:8123"
+    ]
+  }
+}

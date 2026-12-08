@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "printers": [
+    { "name": "Snapmaker U1", "state": "off", "errorKind": null, "updated": null, "job": null },
+    { "name": "Voron 2.4", "state": "connecting", "errorKind": null, "updated": null, "job": null }
+  ]
+}

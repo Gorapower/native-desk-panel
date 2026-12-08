@@ -1,0 +1,8 @@
+{
+ "enabled": true,
+ "found": false,
+ "error": "Steam was not found on this computer",
+ "running": null,
+ "games": [],
+ "others": []
+}

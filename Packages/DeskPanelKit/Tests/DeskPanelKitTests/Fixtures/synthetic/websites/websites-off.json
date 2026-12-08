@@ -1,0 +1,23 @@
+{
+  "enabled": false,
+  "sites": [
+    {
+      "id": "blog",
+      "name": "Blog",
+      "state": "off",
+      "code": null,
+      "ms": null,
+      "errorKind": null,
+      "checked": null
+    },
+    {
+      "id": "home-server",
+      "name": "Home Server",
+      "state": "off",
+      "code": null,
+      "ms": null,
+      "errorKind": null,
+      "checked": null
+    }
+  ]
+}

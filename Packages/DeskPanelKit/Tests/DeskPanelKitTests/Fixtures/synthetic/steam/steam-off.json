@@ -1,0 +1,12 @@
+{
+ "enabled": false,
+ "snapshot": {
+  "connected": false,
+  "error": null,
+  "totalFriends": 0,
+  "onlineCount": 0,
+  "updated": null,
+  "friends": [],
+  "activity": []
+ }
+}

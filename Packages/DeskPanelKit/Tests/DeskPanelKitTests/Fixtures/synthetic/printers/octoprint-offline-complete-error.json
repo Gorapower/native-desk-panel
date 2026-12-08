@@ -1,0 +1,79 @@
+{
+  "enabled": true,
+  "printers": [
+    {
+      "name": "Prusa MK3S",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740199000,
+      "job": {
+        "status": "complete",
+        "percent": 100,
+        "remainingSec": null,
+        "remainingAt": null,
+        "elapsedSec": 5402,
+        "layer": null,
+        "layers": null,
+        "file": "Hook_x4",
+        "message": null,
+        "bed": 38.2,
+        "bedTarget": 0,
+        "chamber": null,
+        "tools": [
+          { "index": 0, "temp": 45.6, "target": 0, "color": null, "material": null, "active": false }
+        ]
+      }
+    },
+    {
+      "name": "Ender 3",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740198000,
+      "job": {
+        "status": "offline",
+        "percent": null,
+        "remainingSec": null,
+        "remainingAt": null,
+        "elapsedSec": null,
+        "layer": null,
+        "layers": null,
+        "file": null,
+        "message": null,
+        "bed": null,
+        "bedTarget": null,
+        "chamber": null,
+        "tools": []
+      }
+    },
+    {
+      "name": "CR-10",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740197000,
+      "job": {
+        "status": "error",
+        "percent": 3,
+        "remainingSec": null,
+        "remainingAt": null,
+        "elapsedSec": 210,
+        "layer": null,
+        "layers": null,
+        "file": "Bracket",
+        "message": "Heating failed, system stopped! Heater_ID: 0",
+        "bed": 59.6,
+        "bedTarget": 0,
+        "chamber": null,
+        "tools": [
+          { "index": 0, "temp": 120.4, "target": 0, "color": null, "material": null, "active": false }
+        ]
+      }
+    },
+    {
+      "name": "Octo Lab",
+      "state": "error",
+      "errorKind": "auth",
+      "updated": null,
+      "job": null
+    }
+  ]
+}

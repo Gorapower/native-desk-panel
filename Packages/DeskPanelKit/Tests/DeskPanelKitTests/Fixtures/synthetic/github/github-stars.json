@@ -1,0 +1,32 @@
+{
+  "repos": [
+    {
+      "repo": "example-org/desk-tools",
+      "stars": 1284,
+      "today": 12,
+      "week": 80,
+      "weekDays": 7,
+      "error": null,
+      "updated": 1796711867225
+    },
+    {
+      "repo": "example-org/tiny-lib",
+      "stars": 37,
+      "today": 0,
+      "week": -1,
+      "weekDays": 9,
+      "error": null,
+      "updated": 1796711887225
+    },
+    {
+      "repo": "someone/new-project",
+      "stars": 5,
+      "today": null,
+      "week": null,
+      "weekDays": null,
+      "error": null,
+      "updated": 1796711907225
+    }
+  ],
+  "at": 1796712167225
+}

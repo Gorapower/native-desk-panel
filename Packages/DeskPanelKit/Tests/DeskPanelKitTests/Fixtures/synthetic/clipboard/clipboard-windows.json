@@ -1,0 +1,30 @@
+{
+  "recording": true,
+  "windows": true,
+  "items": [
+    {
+      "id": 14,
+      "text": "https://example.com/docs/getting-started",
+      "chars": 40,
+      "at": 1796712152225
+    },
+    {
+      "id": 13,
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dol…",
+      "chars": 456,
+      "at": 1796711927225
+    },
+    {
+      "id": 11,
+      "text": "git push origin main",
+      "chars": 20,
+      "at": 1796708567225
+    },
+    {
+      "id": 9,
+      "text": "Line one\r\nLine two",
+      "chars": 18,
+      "at": 1796625767225
+    }
+  ]
+}

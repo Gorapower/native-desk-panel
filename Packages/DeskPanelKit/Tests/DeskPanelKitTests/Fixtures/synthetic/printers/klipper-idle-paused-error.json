@@ -1,0 +1,81 @@
+{
+  "enabled": true,
+  "printers": [
+    {
+      "name": "Voron 2.4",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740198000,
+      "job": {
+        "status": "paused",
+        "percent": 63,
+        "remainingSec": 2410,
+        "remainingAt": 1796740198000,
+        "elapsedSec": 4105,
+        "layer": 140,
+        "layers": 222,
+        "file": "enclosure_clip",
+        "message": null,
+        "bed": 100.2,
+        "bedTarget": 100,
+        "chamber": 48.6,
+        "tools": [
+          { "index": 0, "temp": 170.4, "target": 170, "color": null, "material": null, "active": true }
+        ]
+      }
+    },
+    {
+      "name": "K1 Max",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740197000,
+      "job": {
+        "status": "standby",
+        "percent": 0,
+        "remainingSec": null,
+        "remainingAt": null,
+        "elapsedSec": 0,
+        "layer": null,
+        "layers": null,
+        "file": null,
+        "message": null,
+        "bed": 22.8,
+        "bedTarget": 0,
+        "chamber": null,
+        "tools": [
+          { "index": 0, "temp": 23.1, "target": 0, "color": null, "material": null, "active": true }
+        ]
+      }
+    },
+    {
+      "name": "Ender Klipper",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740196000,
+      "job": {
+        "status": "shutdown",
+        "percent": 0,
+        "remainingSec": null,
+        "remainingAt": null,
+        "elapsedSec": 0,
+        "layer": null,
+        "layers": null,
+        "file": null,
+        "message": "MCU 'mcu' shutdown: Timer too close",
+        "bed": 21.5,
+        "bedTarget": 0,
+        "chamber": null,
+        "tools": [
+          { "index": 0, "temp": 22, "target": 0, "color": null, "material": null, "active": true }
+        ]
+      }
+    },
+    {
+      "name": "Printer",
+      "state": "error",
+      "errorKind": "refused",
+      "updated": 1796739900000,
+      "job": null
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "mqttActions": [
+    { "id": "garage-door", "name": "Garage door", "kind": "button", "askFirst": true, "stateKey": null, "range": null },
+    { "id": "desk-lamp", "name": "Desk lamp", "kind": "toggle", "askFirst": false, "stateKey": "desk-lamp-state", "range": null },
+    { "id": "desk-dim", "name": "Desk brightness", "kind": "slider", "askFirst": true, "stateKey": "desk-brightness", "range": { "min": 0, "max": 255, "step": 5 } }
+  ]
+}

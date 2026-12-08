@@ -1,0 +1,81 @@
+{
+ "enabled": true,
+ "found": true,
+ "error": null,
+ "running": "1940340",
+ "games": [
+  {
+   "id": "1940340",
+   "name": "Harbor Lights",
+   "lastPlayed": 1796713320,
+   "sizeGb": 38.4,
+   "state": "ready",
+   "progress": null,
+   "cover": true
+  },
+  {
+   "id": "2215430",
+   "name": "Orbit Mechanic",
+   "lastPlayed": 1796501700,
+   "sizeGb": 12.7,
+   "state": "updating",
+   "progress": 0.415,
+   "cover": true
+  },
+  {
+   "id": "1145360",
+   "name": "Tiny Farm Tales",
+   "lastPlayed": 1795975200,
+   "sizeGb": 4.1,
+   "state": "update",
+   "progress": null,
+   "cover": true
+  },
+  {
+   "id": "2379780",
+   "name": "Night Racer 2",
+   "lastPlayed": 1791067200,
+   "sizeGb": 61.0,
+   "state": "paused",
+   "progress": 0.08,
+   "cover": false
+  },
+  {
+   "id": "413150",
+   "name": "Abyss Divers",
+   "lastPlayed": 0,
+   "sizeGb": 0.9,
+   "state": "ready",
+   "progress": null,
+   "cover": true
+  }
+ ],
+ "others": [
+  {
+   "id": "x:3f9a1c0d72be4e15",
+   "name": "Castle Siege",
+   "source": "epic",
+   "cover": true,
+   "shortcuts": [],
+   "art": true
+  },
+  {
+   "id": "x:8b20e6a4c1d93f07",
+   "name": "Desert Rally",
+   "source": "drive",
+   "cover": true,
+   "shortcuts": [
+    "sc-rally"
+   ],
+   "art": false
+  },
+  {
+   "id": "x:c47d2e91a0b5f368",
+   "name": "Old Kingdom",
+   "source": "gog",
+   "cover": false,
+   "shortcuts": [],
+   "art": false
+  }
+ ]
+}

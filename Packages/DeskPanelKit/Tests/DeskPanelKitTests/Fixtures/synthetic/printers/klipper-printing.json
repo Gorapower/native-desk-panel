@@ -1,0 +1,31 @@
+{
+  "enabled": true,
+  "printers": [
+    {
+      "name": "Snapmaker U1",
+      "state": "connected",
+      "errorKind": null,
+      "updated": 1796740200000,
+      "job": {
+        "status": "printing",
+        "percent": 42,
+        "remainingSec": 5130,
+        "remainingAt": 1796740200000,
+        "elapsedSec": 3712,
+        "layer": 87,
+        "layers": 210,
+        "file": "benchy_4color_PLA",
+        "message": null,
+        "bed": 59.9,
+        "bedTarget": 60,
+        "chamber": 31.4,
+        "tools": [
+          { "index": 0, "temp": 220.3, "target": 220, "color": "#E03C31", "material": "PLA", "active": true },
+          { "index": 1, "temp": 170.1, "target": 170, "color": "#FFFFFF", "material": "PLA", "active": false },
+          { "index": 2, "temp": 26.4, "target": 0, "color": "#1F6FEB", "material": "PETG", "active": false },
+          { "index": 3, "temp": 25.9, "target": 0, "color": null, "material": null, "active": false }
+        ]
+      }
+    }
+  ]
+}

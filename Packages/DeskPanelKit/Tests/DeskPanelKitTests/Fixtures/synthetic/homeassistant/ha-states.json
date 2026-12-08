@@ -1,0 +1,20 @@
+{
+  "configured": true,
+  "error": null,
+  "entities": [
+    { "id": "light.desk_lamp", "state": "on", "name": "Desk lamp", "unit": null, "deviceClass": null, "icon": "mdi:desk-lamp", "changed": 1796711843000 },
+    { "id": "switch.coffee_machine", "state": "off", "name": "Coffee machine", "unit": null, "deviceClass": "outlet", "icon": null, "changed": 1796690021000 },
+    { "id": "sensor.office_temperature", "state": "21.46", "name": "Office temperature", "unit": "°C", "deviceClass": "temperature", "icon": null, "changed": 1796712101000 },
+    { "id": "sensor.office_power", "state": "143.8", "name": "Office power", "unit": "W", "deviceClass": "power", "icon": null, "changed": 1796712190000 },
+    { "id": "binary_sensor.front_door", "state": "off", "name": "Front door", "unit": null, "deviceClass": "door", "icon": null, "changed": 1796689000000 },
+    { "id": "binary_sensor.hall_motion", "state": "on", "name": "Hall motion", "unit": null, "deviceClass": "motion", "icon": null, "changed": 1796712150000 },
+    { "id": "lock.front_door", "state": "locked", "name": "Front door lock", "unit": null, "deviceClass": null, "icon": null, "changed": 1796680000000 },
+    { "id": "cover.living_room_blinds", "state": "open", "name": "Living room blinds", "unit": null, "deviceClass": "blind", "icon": null, "changed": 1796700000000 },
+    { "id": "scene.movie_night", "state": "2026-12-07T19:02:11.123456+00:00", "name": "Movie night", "unit": null, "deviceClass": null, "icon": null, "changed": 1796670131000 },
+    { "id": "media_player.living_room", "state": "playing", "name": "Living room speaker", "unit": null, "deviceClass": "speaker", "icon": null, "changed": 1796711000000 },
+    { "id": "vacuum.robot", "state": "docked", "name": "Robot", "unit": null, "deviceClass": null, "icon": null, "changed": 1796650000000 },
+    { "id": "climate.office", "state": "heat", "name": "Office thermostat", "unit": null, "deviceClass": null, "icon": null, "changed": 1796600000000 },
+    { "id": "switch.garage_heater", "state": "unavailable", "name": "Garage heater", "unit": null, "deviceClass": null, "icon": null, "changed": 1796500000000 },
+    { "id": "sensor.not_in_home_assistant", "state": "unknown", "name": "sensor.not_in_home_assistant", "unit": null, "deviceClass": null, "icon": null, "changed": 0 }
+  ]
+}

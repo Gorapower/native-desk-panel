@@ -156,7 +156,7 @@ public enum WidgetCatalog {
         .init("llama-swap", "llama-swap", .aiCode, .s8),
         .init("quotaring", "Quota ring", .aiCode, .s8),
         .init("sessions", "AI sessions", .aiCode, .s8),
-        .init("github", "GitHub", .aiCode, .s8),
+        .init("github", "GitHub", .aiCode, .s9),
         .init("github-stars", "GitHub stars", .aiCode, .s9),
         .init("stack", "Smart Stack", .layout, .s12),
         .init("pagebuttons", "Page buttons", .layout, .s12),
