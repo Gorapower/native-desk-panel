@@ -213,8 +213,7 @@ struct DiscordBarWidget: View {
         ZStack {
             if !autoHide || inCall || !hidden {
                 card(status)
-                    .background(Color(.secondarySystemGroupedBackground),
-                                in: RoundedRectangle(cornerRadius: WidgetMetrics.cornerRadius, style: .continuous))
+                    .widgetCard() // the host's theme, like the standard card (S13)
                     .transition(.opacity)
             }
         }
