@@ -1,0 +1,156 @@
+import Foundation
+
+/// The parts of the agent's `GET /api/state` answer this app reads. The agent sends many more fields (media, audio,
+/// rules, toggles…); unknown fields are ignored, and every field here may be missing or null so that older and newer
+/// agents decode. Shape recorded from agent 0.10.19 (`Tests/…/Fixtures/stock-0.10.19/state-200.json`).
+public struct AgentState: Decodable, Equatable, Sendable {
+    /// Agent clock, Unix milliseconds.
+    public var ts: Int64?
+    /// The computer's name (`Environment.MachineName`).
+    public var host: String?
+    /// "windows", "linux" or "macos".
+    public var os: String?
+    /// The latest system sample; null for the first second after the agent starts.
+    public var pc: PCSnapshot?
+
+    public init(ts: Int64? = nil, host: String? = nil, os: String? = nil, pc: PCSnapshot? = nil) {
+        self.ts = ts
+        self.host = host
+        self.os = os
+        self.pc = pc
+    }
+}
+
+/// `SystemMonitor.PcSnapshot` on the agent: one sample a second.
+/// Units: percent for loads, °C, GB for memory and disks, bytes per second for the network.
+public struct PCSnapshot: Decodable, Equatable, Sendable {
+    public var cpu: Double?
+    public var cpuTemp: Double?
+    public var cpuName: String?
+    public var cpuPower: Double?
+    public var ramUsedGb: Double?
+    public var ramTotalGb: Double?
+    public var swapUsedGb: Double?
+    public var swapTotalGb: Double?
+    public var gpu: GPUInfo?
+    public var gpus: [GPUInfo]?
+    public var netDownBps: Double?
+    public var netUpBps: Double?
+    public var disks: [DiskInfo]?
+    public var uptimeSec: Int64?
+    /// Counts samples, so a new one can be told from the same one sent again.
+    public var seq: Int64?
+    /// Changes when the agent restarts (seq starts again).
+    public var runId: String?
+
+    public init(
+        cpu: Double? = nil, cpuTemp: Double? = nil, cpuName: String? = nil, cpuPower: Double? = nil,
+        ramUsedGb: Double? = nil, ramTotalGb: Double? = nil, swapUsedGb: Double? = nil, swapTotalGb: Double? = nil,
+        gpu: GPUInfo? = nil, gpus: [GPUInfo]? = nil, netDownBps: Double? = nil, netUpBps: Double? = nil,
+        disks: [DiskInfo]? = nil, uptimeSec: Int64? = nil, seq: Int64? = nil, runId: String? = nil
+    ) {
+        self.cpu = cpu
+        self.cpuTemp = cpuTemp
+        self.cpuName = cpuName
+        self.cpuPower = cpuPower
+        self.ramUsedGb = ramUsedGb
+        self.ramTotalGb = ramTotalGb
+        self.swapUsedGb = swapUsedGb
+        self.swapTotalGb = swapTotalGb
+        self.gpu = gpu
+        self.gpus = gpus
+        self.netDownBps = netDownBps
+        self.netUpBps = netUpBps
+        self.disks = disks
+        self.uptimeSec = uptimeSec
+        self.seq = seq
+        self.runId = runId
+    }
+
+    /// Every GPU the agent reports: `gpus` when present, else the single `gpu` older agents send.
+    public var allGPUs: [GPUInfo] {
+        if let gpus, !gpus.isEmpty { return gpus }
+        return gpu.map { [$0] } ?? []
+    }
+
+    /// Memory in use as a share of the total (0…1), when both are known.
+    public var memoryFraction: Double? {
+        guard let used = ramUsedGb, let total = ramTotalGb, total > 0 else { return nil }
+        return min(max(used / total, 0), 1)
+    }
+
+    /// Identifies one sample across polls: a new value means the agent's sampler moved on.
+    public var sampleIdentity: String? {
+        guard let seq else { return nil }
+        return "\(runId ?? "-"):\(seq)"
+    }
+}
+
+public struct GPUInfo: Decodable, Equatable, Sendable, Identifiable {
+    public var name: String?
+    /// Load, percent.
+    public var util: Double?
+    public var temp: Double?
+    public var power: Double?
+    public var powerLimit: Double?
+    public var vramUsed: Double?
+    public var vramTotal: Double?
+    public var fan: Double?
+    public var clock: Double?
+    public var vendor: String?
+    public var integrated: Bool?
+
+    public var id: String { name ?? "gpu" }
+
+    public init(name: String? = nil, util: Double? = nil, temp: Double? = nil, power: Double? = nil,
+                powerLimit: Double? = nil, vramUsed: Double? = nil, vramTotal: Double? = nil,
+                fan: Double? = nil, clock: Double? = nil, vendor: String? = nil, integrated: Bool? = nil) {
+        self.name = name
+        self.util = util
+        self.temp = temp
+        self.power = power
+        self.powerLimit = powerLimit
+        self.vramUsed = vramUsed
+        self.vramTotal = vramTotal
+        self.fan = fan
+        self.clock = clock
+        self.vendor = vendor
+        self.integrated = integrated
+    }
+
+    public var vramFraction: Double? {
+        guard let used = vramUsed, let total = vramTotal, total > 0 else { return nil }
+        return min(max(used / total, 0), 1)
+    }
+}
+
+public struct DiskInfo: Decodable, Equatable, Sendable, Identifiable {
+    public var name: String
+    public var usedGb: Double
+    public var totalGb: Double
+
+    public var id: String { name }
+
+    public init(name: String, usedGb: Double, totalGb: Double) {
+        self.name = name
+        self.usedGb = usedGb
+        self.totalGb = totalGb
+    }
+
+    public var fraction: Double { totalGb > 0 ? min(max(usedGb / totalGb, 0), 1) : 0 }
+
+    enum CodingKeys: String, CodingKey { case name, usedGb, totalGb }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Disk"
+        usedGb = try c.decodeIfPresent(Double.self, forKey: .usedGb) ?? 0
+        totalGb = try c.decodeIfPresent(Double.self, forKey: .totalGb) ?? 0
+    }
+}
+
+public enum AgentStateDecoder {
+    public static func decode(_ data: Data) throws -> AgentState {
+        try JSONDecoder().decode(AgentState.self, from: data)
+    }
+}

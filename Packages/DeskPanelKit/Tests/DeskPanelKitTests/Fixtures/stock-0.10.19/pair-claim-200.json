@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "pc": "fixture-linux-pc",
+  "port": 18766,
+  "token": "FIXTURE-TOKEN-not-a-real-key-0123456789abc",
+  "fingerprint": "27da41730243c57fe9fec875a6743228be25af9272a2e5a94876da5b7daaa910",
+  "hosts": [
+    "192.168.1.20"
+  ],
+  "macs": [
+    "02:00:00:00:00:01"
+  ]
+}

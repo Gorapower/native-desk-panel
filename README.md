@@ -1,2 +1,61 @@
-# native-desk-panel
-Independent native SwiftUI iPhone and iPad client compatible with PhoneBox desktop agents
+# Native Desk Panel
+
+An independent, open-source, fully native SwiftUI app for iPhone and iPad that connects to computers running the
+[PhoneBox](https://github.com/ersinkoc/phonebox) desktop agent. It pairs over Wi-Fi with the agent's own pairing
+flow and shows each computer's status and live metrics (CPU, GPU, memory, disks, network) with native Swift Charts,
+including clear stale and offline states.
+
+This project is a client only. The desktop agent stays upstream and unmodified; you install it from the PhoneBox
+project. Native Desk Panel is not affiliated with or endorsed by PhoneBox.
+
+| iPhone | iPad |
+| --- | --- |
+| ![Live metrics on iPhone](docs/proof/iphone-3-metrics-live.png) | ![Live metrics on iPad](docs/proof/ipad-4-sidebar-metrics.png) |
+
+## PhoneBox compatibility
+
+The app speaks the stock agent's Wi-Fi protocol:
+
+- pairing links from the agent's QR code (`https://ersinkoc.github.io/phonebox/pair/#v=1…`), `phonebox://pair?…`
+  links, and this app's own `nativedeskpanel://pair?…` scheme;
+- `POST /api/pair/claim` over TLS pinned to the certificate fingerprint in the link, with the one-time code;
+- `GET /api/state` with the agent's Wi-Fi key as a Bearer token (the `pc` system sample).
+
+| Agent version | How it was checked |
+| --- | --- |
+| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent; live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused) |
+| 0.10.13 | Research reference for the protocol; not run |
+
+To pair, turn on **Wi-Fi & Tailscale** in the agent's settings and choose **Pair a phone over Wi-Fi**, then scan
+the QR code (on a device) or paste the link under it, check that the check code matches, and tap **Pair**. The
+computer's key, address list and certificate pin are stored in the iOS Keychain, one item per computer.
+
+USB and Tailscale-specific transport, dashboards and widgets, Control Deck, automation and the multi-computer
+overview are not built yet.
+
+## Requirements
+
+- iOS and iPadOS **17.0** or later (deployment target 17.0), one universal app.
+- Building: macOS with Xcode (tested with Xcode 27.2) and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+  The `.xcodeproj` is generated from `project.yml` and not checked in.
+
+## Layout
+
+```
+project.yml                 XcodeGen definition of the app and its app-hosted tests
+App/Sources                 SwiftUI app: host list, pairing, metrics
+App/Tests                   app-hosted tests (Keychain)
+Packages/DeskPanelKit       core logic: protocol, pinned transport, host-scoped state + unit tests and fixtures
+Tools/fake-agent            fixture-driven fake agent (Python standard library + openssl)
+Tools/mac-remote.sh         build and test on a Mac over SSH from Linux
+docs/proof                  simulator screenshots and the proof record
+```
+
+See [AGENTS.md](AGENTS.md) for the project rules and exact build, test and simulator steps.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Some files are adapted from PhoneBox (MIT, © 2026 Ersin KOÇ); their notices are kept
+in those files and in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Any further code copied from PhoneBox must
+keep its upstream notice in the same way. "PhoneBox" is the upstream project's name; this app uses its own name,
+icon and bundle identifier (`io.github.gorapower.nativedeskpanel`).
