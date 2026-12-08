@@ -2,7 +2,8 @@ import DeskPanelKit
 import SwiftUI
 
 /// Every page of one host as a thumbnail (its landscape layout), and the panel's buttons: pause the computer's rules,
-/// the connection screen, and the list of computers. Later slices add their buttons here: always-on display (S13)
+/// hold the page shown (no automatic switches), this computer's notifications, the connection screen, and the list of
+/// computers. Later slices add their buttons here: always-on display (S13)
 /// and the phone bridge on a macOS agent (S17).
 struct OverviewView: View {
     let connection: HostConnection
@@ -13,6 +14,9 @@ struct OverviewView: View {
     let select: (Int) -> Void
     let showConnection: () -> Void
     let showComputers: () -> Void
+    /// Automatic switching is paused on the page shown.
+    var pagePaused = false
+    var togglePagePause: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -29,6 +33,24 @@ struct OverviewView: View {
                         }
                     }
                     OverviewButtons(connection: connection, showConnection: showConnection, showComputers: showComputers)
+                    HStack(spacing: 10) {
+                        if layout.pages.count > 1 {
+                            Button(action: togglePagePause) {
+                                Label(pagePaused ? "Resume Page Switching" : "Hold This Page",
+                                      systemImage: pagePaused ? "play.circle" : "pause.circle")
+                            }
+                            .tint(pagePaused ? .orange : nil)
+                            .accessibilityIdentifier("overview-page-pause")
+                        }
+                        NavigationLink {
+                            InboxView(events: connection.events)
+                        } label: {
+                            Label(connection.events.inbox.isEmpty ? "Notifications" : "Notifications (\(connection.events.inbox.entries.count))",
+                                  systemImage: "tray")
+                        }
+                        .accessibilityIdentifier("overview-inbox")
+                    }
+                    .buttonStyle(.bordered)
                 }
                 .padding()
             }

@@ -38,6 +38,8 @@ public final class HostConnection: Identifiable {
     public let session: HostSession
     /// This host's phone-local state (widget timers, counters, inbox, …), never shared with another host.
     public let localStore: HostLocalStore
+    /// This host's events, read for this phone and routed (inbox, page switches, toasts): see `HostEvents`.
+    public let events: HostEvents
     public private(set) var health: HostHealth
     /// A short description of the last failure, for the offline banner. Never contains the token.
     public private(set) var lastError: String?
@@ -100,6 +102,9 @@ public final class HostConnection: Identifiable {
         self.credentials = credentials
         self.session = HostSession(hostID: credentials.id, history: history)
         self.localStore = HostLocalStore(hostID: credentials.id, backend: localState)
+        let events = HostEvents(hostID: credentials.id, deviceID: identity.deviceID, store: localStore, now: now)
+        self.events = events
+        session.route = { [weak events] event in events?.receive(event) }
         self.transport = makeTransport(credentials.fingerprint, AgentRequest.stateTimeout)
         self.cable = makeCableLink?(credentials.id, credentials.token)
         self.identity = identity
@@ -604,6 +609,17 @@ public final class HostConnection: Identifiable {
     }
 
     func currentDate() -> Date { now() }
+
+    /// Reads one agent path that is not a session resource (a custom sound, an icon): a GET over the same routes as
+    /// the session's reads. Throws `HostCommandError.refused` for another status than 200 and `.noAnswer` when no
+    /// route answered.
+    public func read(_ path: String) async throws -> Data {
+        switch await fetch(path) {
+        case let .answer(200, body, _): return body
+        case let .answer(status, _, _): throw HostCommandError.refused(status: status)
+        case .unreachable: throw HostCommandError.noAnswer
+        }
+    }
 
     nonisolated static func describe(_ error: TransportError, address: String) -> String {
         switch error {

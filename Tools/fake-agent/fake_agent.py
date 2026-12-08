@@ -27,7 +27,16 @@ Scenarios while running:
 Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl localhost:18767/stream/off`:
   /stream/off        close every open stream and refuse new ones (503): the app falls back to polling
   /stream/on         accept streams again: the app returns to streaming
-  /notify?title=…    queue a notification event
+  /notify?title=…&text=…&level=info|ok|warn|error&sound=1&vibrate=0&wake=1&page=…&countdown=…
+                     queue a notification event (only the parameters given are sent)
+  /goto?page=…&countdown=…&device=…&now=1
+                     a page switch like POST /api/goto/{page} (device= targets one phone; now=1 like a macro step)
+  /goto/next, /goto/prev
+                     a relative page step
+  /rule/on?id=focus&page=…&priority=7&countdown=2&hold=1&name=…
+                     a rule became active: its id joins state.rules and a rule `goto` is queued
+  /rule/off?id=focus a rule ended: it leaves state.rules and a `back` is queued
+  /refresh, /reload  the refresh and reload events
   /config/bump       change cfgVersion (the app reloads /api/config)
   /config/use?file=stock-0.10.19/config/per-phone.json
                      serve another /api/config fixture (a path under Fixtures/) and change cfgVersion
@@ -114,6 +123,8 @@ class Agent:
         self.cfg_version = str(int(time.time() * 1000))
         self.push_version = self.resources.get("push", {}).get("version", 1)
         self.events = []          # [{seq, kind, data, at}], the last 50
+        self.active_rules = []    # state.rules
+        self.rules_paused = None  # state.rulesPaused (ms), set by POST /api/rules/pause
         self.ev_seq = 0
         self.streams_on = True
         self.stream_gen = 0       # bumped to close every open stream
@@ -164,10 +175,10 @@ class Agent:
             self.changed.notify_all()
             return event
 
-    def events_since(self, seq):
+    def events_since(self, seq, device=None):
         cutoff = int(time.time() * 1000) - 60_000
         with self.lock:
-            return [e for e in self.events if e["seq"] > seq and e["at"] > cutoff]
+            return [e for e in self.events if e["seq"] > seq and e["at"] > cutoff and reaches(e, device)]
 
     def restart(self):
         with self.lock:
@@ -235,6 +246,11 @@ class Agent:
         with self.lock:
             s["cfgVersion"], s["pushVersion"], s["evSeq"] = self.cfg_version, self.push_version, self.ev_seq
         s["events"] = []
+        with self.lock:
+            s["rules"] = list(self.active_rules)
+            if self.rules_paused and self.rules_paused <= int(time.time() * 1000):
+                self.rules_paused = None
+            s["rulesPaused"] = self.rules_paused
         return s
 
     def sample(self, seq):
@@ -280,6 +296,14 @@ class Agent:
         with self.lock:
             self.dropping = not self.dropping
             log("dropping every request (offline)" if self.dropping else "answering again")
+
+
+def reaches(event, device):
+    """Like the stock agent's PanelEvent.Reaches: a `goto` with a `devices` list goes only to those phones."""
+    data = event.get("data")
+    if event.get("kind") != "goto" or not isinstance(data, dict) or not isinstance(data.get("devices"), list):
+        return True
+    return bool(device) and device in data["devices"]
 
 
 def load_or_make_token(state_dir):
@@ -335,7 +359,7 @@ def make_handler(agent):
                 ev = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("ev")
                 if ev:
                     try:
-                        state["events"] = agent.events_since(int(ev[0]))
+                        state["events"] = agent.events_since(int(ev[0]), self.headers.get("X-PhoneBox-Device"))
                     except ValueError:
                         pass
                 return self.reply(200, state)
@@ -362,6 +386,7 @@ def make_handler(agent):
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
             self.close_connection = True
+            device = self.headers.get("X-PhoneBox-Device")
             log("stream opened")
 
             def send(name, data):
@@ -374,7 +399,8 @@ def make_handler(agent):
                 next_tick = 0.0
                 while True:
                     for event in agent.events_since(seq):
-                        send("event", event)
+                        if reaches(event, device):
+                            send("event", event)
                         seq = event["seq"]
                     if time.time() >= next_tick:
                         if agent.dropping:
@@ -475,6 +501,18 @@ def make_handler(agent):
                     return self.reply(403, {"error": "not allowed here"})
                 return self.bridge_clipboard(length)
             body = self.rfile.read(min(length, 1024)) if length else b""
+            authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
+            if path == "/api/rules/pause" and authorized:
+                query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                try:
+                    minutes = max(0, int(query.get("minutes", ["60"])[0]))
+                except ValueError:
+                    return self.reply(400, {"error": "minutes"})
+                with agent.lock:
+                    agent.rules_paused = int(time.time() * 1000) + minutes * 60_000 if minutes else None
+                    answer = {"pausedUntil": agent.rules_paused}
+                log(f"rules paused for {minutes} min" if minutes else "rules resumed")
+                return self.reply(200, answer)
             if path != "/api/pair/claim" or length > 1024 or self.headers.get("Origin"):
                 return self.reply(403)
             try:
@@ -491,6 +529,12 @@ def make_handler(agent):
     return Handler
 
 
+def number(text):
+    """A query value as a JSON number (int when whole)."""
+    value = float(text)
+    return int(value) if value.is_integer() else value
+
+
 def control_server(agent, port):
     """Scenario switches on 127.0.0.1 (plain HTTP, local only)."""
     class Control(BaseHTTPRequestHandler):
@@ -505,9 +549,49 @@ def control_server(agent, port):
             elif url.path == "/stream/on":
                 agent.set_streams(True)
             elif url.path == "/notify":
-                event = agent.emit("notify", {"title": query.get("title", ["Hello from the computer"])[0],
-                                              "text": query.get("text", [""])[0], "level": "info"})
+                data = {"title": query.get("title", ["Hello from the computer"])[0],
+                        "text": query.get("text", [""])[0], "level": query.get("level", ["info"])[0]}
+                for flag in ("sound", "vibrate", "wake"):
+                    if flag in query:
+                        data[flag] = query[flag][0] in ("1", "true", "yes")
+                if "page" in query:
+                    data["page"] = query["page"][0]
+                if "countdown" in query:
+                    data["countdown"] = number(query["countdown"][0])
+                event = agent.emit("notify", data)
                 log(f"queued notification seq {event['seq']}")
+            elif url.path in ("/goto/next", "/goto/prev"):
+                agent.emit("goto", {"step": url.path.rsplit("/", 1)[1]})
+            elif url.path == "/goto" and query.get("page"):
+                data = {"page": query["page"][0],
+                        "countdown": number(query["countdown"][0]) if "countdown" in query else None}
+                if query.get("device"):
+                    data["devices"] = query["device"]
+                if query.get("now", ["0"])[0] in ("1", "true"):
+                    data.update(countdown=0, now=True)
+                event = agent.emit("goto", data)
+                log(f"queued goto {data} seq {event['seq']}")
+            elif url.path == "/rule/on" and query.get("id"):
+                rule = query["id"][0]
+                with agent.lock:
+                    if rule not in agent.active_rules:
+                        agent.active_rules.append(rule)
+                if query.get("page"):
+                    agent.emit("goto", {"page": query["page"][0], "rule": rule,
+                                        "hold": query.get("hold", ["1"])[0] in ("1", "true"),
+                                        "name": query.get("name", [rule])[0], "detail": query.get("detail", [""])[0],
+                                        "priority": int(number(query.get("priority", ["5"])[0])),
+                                        "countdown": number(query["countdown"][0]) if "countdown" in query else None})
+                log(f"rule {rule} active")
+            elif url.path == "/rule/off" and query.get("id"):
+                rule = query["id"][0]
+                with agent.lock:
+                    if rule in agent.active_rules:
+                        agent.active_rules.remove(rule)
+                agent.emit("back", {"rule": rule})
+                log(f"rule {rule} ended")
+            elif url.path in ("/refresh", "/reload"):
+                agent.emit(url.path[1:])
             elif url.path == "/config/bump":
                 with agent.lock:
                     agent.cfg_version = str(int(time.time() * 1000))

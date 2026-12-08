@@ -27,9 +27,9 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   (S2); each widget type renders as a placeholder card until its slice registers a view (see
   [Widget registry](#widget-registry)). The multi-computer picker (S14) and the USB cable relay (S15) are in: the
   app listens on `127.0.0.1:8765` while in front, and each host's `HostConnection` owns its own cable link and route
-  choice; a check with a real cable and usbmuxd needs a physical device and is still pending. Still out of scope
-  until their slice lands: real widget views (S3–S11, S16), Smart Stack, events and rules on the phone (S12),
-  display behavior and themes (S13), localization (S18), signing/TestFlight. The macOS phone bridge (S17) is in:
+  choice; a check with a real cable and usbmuxd needs a physical device and is still pending. Events and rules on
+  the phone (S12) are in; see [Events](#events). Still out of scope until their slice lands: real widget views
+  (S3–S11, S16), display behavior and themes (S13), localization (S18), signing/TestFlight. The macOS phone bridge (S17) is in:
   each host's `HostConnection` owns a `HostBridge` that follows that host's `/api/bridge/stream` and sets the
   pasteboard only while the app is in front, a `PasteButton` sends to that host, and the Share extension
   (`NativeDeskPanelShare`, App Group `group.io.github.gorapower.nativedeskpanel` for the hosts' Keychain items and
@@ -82,6 +82,25 @@ the same way, touching only its own files, so the slices can run in parallel wit
   simulators in both orientations. `Fixtures/stock-0.10.19/config/all-templates.json` puts all 31 templates on pages
   for a quick look.
 
+## Events
+
+Every event a host's `HostSession` delivers (once, in order, `EventSequencer`) goes through that host's
+`HostEvents` (`connection.events`, `Kit/Events/`). It reads the event for this phone's device id into a
+`PanelCommand` (`notify`, `goto`, `step`, `back`, `refresh`, `reload`, `other`), drops a `goto` whose `devices`
+names other phones, adds each `notify` to the host's `inbox` (last 30, in its `HostLocalStore`), then calls the
+subscribers. To react to events, subscribe and keep the returned `HostEventSubscription`:
+
+```swift
+let subscription = connection.events.subscribe { command in
+    if case let .notify(n) = command, n.wake { /* S13: wake the night screen */ }
+}
+```
+
+The panel showing a host (`App/Sources/Events/PanelEventsController.swift`) subscribes while it is on screen and
+runs `PageSwitcher` (`Kit/Events/`): the calm `goto` queue (touch grace, dwell, countdown with Stay and Go, holds
+and `back`), the idle return, rotation and the page pause. Its `Context` has `night` and `promptShown` inputs for
+S13 and S8. Widgets move the panel through `@Environment(\.panelNavigation)`.
+
 ## Proof
 
 Run these from the repository root. Linux has no Xcode: build and test on a Mac over SSH. The helper
@@ -107,7 +126,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 203 tests, with 1 test skipped and 0 failures` (the skipped one is the
+Expected: `kit-test` ends with `Executed 249 tests, with 1 test skipped and 0 failures` (the skipped one is the
 stock-agent test). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -132,12 +151,20 @@ curl localhost:18767/stream/off   # close the SSE stream -> app shows "Polling e
 curl 'localhost:18767/notify?title=Hi'   # an event -> "Last event: Hi"
 curl localhost:18767/restart      # evSeq restarts; raise it first with two notifies so the drop is visible
 curl localhost:18767/config/bump  # cfgVersion changes -> the app reloads /api/config
+curl 'localhost:18767/notify?title=Hi&level=error&sound=1&page=ai'   # a toast (level, chime, vibration, page switch)
+curl 'localhost:18767/goto?page=music&countdown=5'   # "Switching to Music in 5…" (&device=<id> targets one phone)
+curl localhost:18767/goto/next                       # relative step (also /goto/prev)
+curl 'localhost:18767/rule/on?id=focus&page=focus&priority=7&countdown=3'   # a held rule switch; id joins state.rules
+curl 'localhost:18767/rule/off?id=focus'             # its `back`: returns to the page it came from
+curl localhost:18767/refresh                         # also /reload
 curl 'localhost:18767/config/use?file=stock-0.10.19/config/all-templates.json'  # serve another layout (all 31 templates)
 ```
 
 Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. Other layouts:
-`…/all-templates-tablet-rows.json` (tablet rows on), `…/per-phone.json` (three pages, home page `clock`) and
-`synthetic/config/page-bar-left-idle.json` (docked page bar on the left, 15 s idle return).
+`…/all-templates-tablet-rows.json` (tablet rows on), `…/per-phone.json` (three pages, home page `clock`),
+`synthetic/config/page-bar-left-idle.json` (docked page bar on the left, 15 s idle return) and
+`synthetic/config/smart-stack-events.json` (a Smart Stack, page buttons and the rules widget; pages `ai`, `music`,
+`system`, `focus` for the event triggers). Use `--reusable-code` to pair both simulators with one start.
 
 With `--os macos` it also serves the phone bridge (`GET /api/bridge/stream`, `POST /api/bridge/clipboard`; any other
 `--os` answers 501 like a stock Linux or Windows agent):

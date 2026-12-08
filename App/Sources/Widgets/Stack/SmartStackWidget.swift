@@ -1,0 +1,123 @@
+import DeskPanelKit
+import SwiftUI
+
+/// A Smart Stack (`stack`): its cards in one slot, one shown at a time. Cards turn every `interval` seconds while the
+/// stack is on screen, a vertical swipe turns them by hand (sideways still turns the page), the dots pick one, and
+/// the pause button or a long press on the dots stops the turning. Every card stays mounted, so a card keeps its
+/// state while another one shows. Each card is a widget of its own, keyed `<stackId>:<cardId>`.
+struct SmartStackWidget: View {
+    let context: WidgetContext
+    private let stack: SmartStack
+    @State private var rotation: StackRotation
+    @State private var dragStart: Date?
+
+    init(context: WidgetContext) {
+        self.context = context
+        let stack = SmartStack(options: context.options)
+        self.stack = stack
+        _rotation = State(initialValue: StackRotation(count: stack.cards.count, interval: stack.interval))
+    }
+
+    var body: some View {
+        Group {
+            if stack.cards.isEmpty {
+                Text("Empty stack")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .widgetCard()
+            } else {
+                cards
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("stack-\(context.widget.id)")
+        .accessibilityValue("card \(rotation.index + 1) of \(stack.cards.count)\(rotation.isPaused ? ", paused" : "")")
+    }
+
+    private var cards: some View {
+        ZStack(alignment: .trailing) {
+            ForEach(Array(stack.cards.enumerated()), id: \.element.id) { index, card in
+                let shown = index == rotation.index
+                WidgetView(context: cardContext(card))
+                    .opacity(shown ? 1 : 0)
+                    .offset(y: shown ? 0 : (index < rotation.index ? -16 : 16))
+                    .allowsHitTesting(shown)
+                    .accessibilityHidden(!shown)
+            }
+            if stack.showsDots, stack.cards.count > 1 {
+                dots.padding(.trailing, 4)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: rotation.index)
+        .contentShape(Rectangle())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 20)
+                .onChanged { _ in if dragStart == nil { dragStart = Date() } }
+                .onEnded { value in
+                    let started = dragStart ?? Date()
+                    dragStart = nil
+                    if let next = StackRotation.swipeDirection(dx: value.translation.width, dy: value.translation.height,
+                                                               duration: Date().timeIntervalSince(started)) {
+                        rotation.swipe(next: next, at: Date())
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    }
+                }
+        )
+        .task(id: stack.cards.count) {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                rotation.tick(at: Date(), visible: true)
+            }
+        }
+        .accessibilityAction(named: "Next card") { rotation.swipe(next: true, at: Date()) }
+        .accessibilityAction(named: "Previous card") { rotation.swipe(next: false, at: Date()) }
+    }
+
+    /// The dots down the trailing edge, and the pause button.
+    private var dots: some View {
+        VStack(spacing: 5) {
+            ForEach(stack.cards.indices, id: \.self) { index in
+                Button {
+                    rotation.show(index, at: Date())
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                } label: {
+                    Circle()
+                        .fill(index == rotation.index ? Color.primary : Color.secondary.opacity(0.4))
+                        .frame(width: 6, height: 6)
+                        .padding(3)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(WidgetCatalog.type(stack.cards[index].type)?.name ?? stack.cards[index].type)
+                .accessibilityAddTraits(index == rotation.index ? .isSelected : [])
+            }
+            Button {
+                rotation.togglePause(at: Date())
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            } label: {
+                Image(systemName: rotation.isPaused ? "play.fill" : "pause.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(rotation.isPaused ? Color.accentColor : .secondary)
+                    .padding(3)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(rotation.isPaused ? "Resume stack" : "Pause stack")
+            .accessibilityIdentifier("stack-pause-\(context.widget.id)")
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 2)
+        .background(.ultraThinMaterial, in: Capsule())
+        .onLongPressGesture(minimumDuration: 0.45) {
+            rotation.togglePause(at: Date())
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        }
+    }
+
+    private func cardContext(_ card: SmartStack.Card) -> WidgetContext {
+        let widget = PanelWidget(id: "\(context.widget.id):\(card.id)", type: card.type, x: context.widget.x,
+                                 y: context.widget.y, w: context.widget.w, h: context.widget.h,
+                                 options: card.options, appearance: context.widget.appearance)
+        return WidgetContext(connection: context.connection, page: context.page, widget: widget,
+                             key: context.key.card(card.id), place: context.place, mode: context.mode)
+    }
+}
