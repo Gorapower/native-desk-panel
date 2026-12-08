@@ -95,6 +95,8 @@ process and app icons (the fake agent serves none; the widgets show the initial)
 ![System page, landscape with sidebar](s3-ipad-landscape-system.png)
 ![Processes, apps and the Windows App console, landscape with sidebar](s3-ipad-landscape-processes-windows-console.png)
 
+S8 AI coding and approvals: see [s8/README.md](s8/README.md) (stock agent 0.10.19 approval answers, every card flow on both simulators).
+
 S6 Shortcuts and Control Deck: see [s6/README.md](s6/README.md) (stock agent 0.10.19 deck check, two-computer action logs, all 51 widgets).
 
 # Earlier: proof record — S12 Smart Stack, events and rules (2026-12-08)

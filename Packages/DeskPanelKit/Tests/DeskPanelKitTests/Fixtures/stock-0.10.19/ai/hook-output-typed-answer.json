@@ -1,0 +1,30 @@
+{
+    "hookSpecificOutput": {
+        "hookEventName": "PermissionRequest",
+        "decision": {
+            "behavior": "allow",
+            "updatedInput": {
+                "questions": [
+                    {
+                        "question": "Which database should the cache use?",
+                        "header": "Database",
+                        "multiSelect": false,
+                        "options": [
+                            {
+                                "label": "SQLite",
+                                "description": "One file, no server"
+                            },
+                            {
+                                "label": "PostgreSQL",
+                                "description": "The existing server"
+                            }
+                        ]
+                    }
+                ],
+                "answers": {
+                    "Which database should the cache use?": "use redis & lua"
+                }
+            }
+        }
+    }
+}

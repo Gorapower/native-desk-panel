@@ -1,0 +1,5 @@
+{"enabled": true,
+ "messages": [{"role": "user", "text": "Build the release and run the tests.", "at": 1796712100000},
+              {"role": "assistant", "text": "Building now; the tests come next.", "at": 1796712110000}],
+ "steps": [{"tool": "Bash", "detail": "make", "at": 1796712120000, "running": false},
+           {"tool": "Bash", "detail": "npm", "at": 1796712140000, "running": true}]}

@@ -58,6 +58,8 @@ public final class HostConnection: Identifiable {
     /// Whether the last completed poll since `start()` found no address replying at all (an HTTP error or refusal is a
     /// reply). Cleared by any pinned reply, from a poll or the stream.
     @ObservationIgnored public private(set) var isUnreachable = false
+    /// The connection ended for good (forgotten or replaced): nothing more is written to its host's local store.
+    @ObservationIgnored public private(set) var isInvalidated = false
 
     @ObservationIgnored public let policy: RetryPolicy
     @ObservationIgnored public let thresholds: HealthThresholds
@@ -83,6 +85,7 @@ public final class HostConnection: Identifiable {
     @ObservationIgnored private var wantsFullLoad = true
     @ObservationIgnored private var preferredAddressIndex = 0
     @ObservationIgnored private var _bridge: HostBridge?
+    @ObservationIgnored private var _prompts: HostApprovals?
 
     public init(
         credentials: HostCredentials,
@@ -114,10 +117,14 @@ public final class HostConnection: Identifiable {
         self.sleep = sleep
         self.health = HostHealth(startedAt: now())
         self._bridge = HostBridge(connection: self, clipboard: clipboard, preferences: bridgePreferences)
+        self._prompts = HostApprovals(connection: self)
     }
 
     /// This host's macOS phone bridge (clipboard both ways).
     public var bridge: HostBridge { _bridge! }
+
+    /// This host's AI permission prompts and the answers sent to it (S8).
+    public var prompts: HostApprovals { _prompts! }
 
     public nonisolated static let taskSleep: @Sendable (TimeInterval) async throws -> Void = { seconds in
         try await Task.sleep(nanoseconds: UInt64(max(seconds, 0) * 1_000_000_000))
@@ -221,6 +228,7 @@ public final class HostConnection: Identifiable {
 
     /// Ends the connection for good: the host was forgotten or replaced.
     public func invalidate() {
+        isInvalidated = true
         stop()
         transport.invalidate()
     }

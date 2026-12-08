@@ -1,0 +1,28 @@
+{
+  "providers": [
+    {"id": "claude", "name": "Claude", "plan": "Max", "limits": [
+       {"label": "5-hour session", "percent": 42, "resetsAt": 1796721000000, "windowSec": 18000, "severity": "ok", "resetDescription": null, "deltaPercent": null, "expectedPercent": null, "paceOnTrack": null},
+       {"label": "Weekly", "percent": 81, "resetsAt": 1797000000000, "windowSec": 604800, "severity": "warn", "resetDescription": null},
+       {"label": "Weekly · Opus", "percent": 12, "resetsAt": 1797000000000, "windowSec": 604800, "severity": "ok", "resetDescription": null}],
+     "extra": null, "updatedAt": 1796712100000, "error": null, "codex": null, "source": "local"},
+    {"id": "codex", "name": "Codex", "plan": "Pro", "limits": [
+       {"label": "5-hour", "percent": 97, "resetsAt": 1796714000000, "windowSec": 18000, "severity": "critical", "resetDescription": null},
+       {"label": "Weekly", "percent": 33, "resetsAt": 1797100000000, "windowSec": 604800, "severity": "ok", "resetDescription": null}],
+     "extra": null, "updatedAt": 1796712000000, "error": null,
+     "codex": {"model": "gpt-6.2", "effort": "medium", "totalInput": 480000, "totalCached": 300000, "totalOutput": 32000, "totalReasoning": 12000,
+               "totalTokens": 512000, "lastInput": 64000, "lastOutput": 2000, "contextWindow": 400000, "updatedAt": 1796712000000},
+     "source": "local"},
+    {"id": "claude@work", "name": "Claude (work)", "plan": "Team", "limits": [
+       {"label": "5-hour session", "percent": 5, "resetsAt": 1796720000000, "windowSec": 18000, "severity": "ok", "resetDescription": null}],
+     "extra": null, "updatedAt": 1796712100000, "error": null, "source": "local"},
+    {"id": "antigravity", "name": "Antigravity", "plan": "", "limits": [], "extra": null, "updatedAt": null,
+     "error": "Antigravity is not running", "source": "local"},
+    {"id": "ollama", "name": "Ollama", "plan": "", "limits": [
+       {"label": "Balance", "percent": 20, "resetsAt": null, "windowSec": null, "severity": "ok", "resetDescription": "Prepaid"}],
+     "extra": "$8.00 left", "updatedAt": 1796712000000, "error": null, "source": "local"}
+  ],
+  "overview": {"totalTokens": 48200000, "totalCost": 137.42, "currencyCode": "USD", "windowDays": 30, "providerCount": 2,
+               "updatedAt": 1796712000000, "subscriptions": [],
+               "topModels": [{"modelName": "claude-opus-5-5", "providerId": "claude", "providerName": "Claude", "cost": 98.1, "tokens": 30100000, "currencyCode": "USD"},
+                             {"modelName": "gpt-6.2", "providerId": "codex", "providerName": "Codex", "cost": 39.32, "tokens": 18100000, "currencyCode": "USD"}]}
+}

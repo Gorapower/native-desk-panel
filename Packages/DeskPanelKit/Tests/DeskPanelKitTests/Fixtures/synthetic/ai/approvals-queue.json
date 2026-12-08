@@ -1,0 +1,23 @@
+{
+  "items": [
+    {"id": "c3d4e5f60718", "source": "OpenCode", "session": "ses_fixture_2", "project": "panel-app", "cwd": "/home/user/src/panel-app",
+     "tool": "Which database?", "detail": "Pick the database for the cache layer.", "description": null,
+     "createdAt": 1796712100000, "expiresAt": 1796712400000, "kind": "question",
+     "options": [{"value": "sqlite", "label": "SQLite", "description": "One file, no server"},
+                 {"value": "postgres", "label": "PostgreSQL", "description": null}],
+     "custom": true, "always": false, "alwaysNotBefore": 0, "alwaysPattern": null, "highRisk": false, "reply": false},
+    {"id": "a1b2c3d4e5f6", "source": "Claude Code", "session": "fixture-session-1", "project": "panel-app", "cwd": "/home/user/src/panel-app",
+     "tool": "Bash", "detail": "rm -rf build/ && make release", "description": "Clean and build the release",
+     "createdAt": 1796712000000, "expiresAt": 1796712300000, "kind": "permission",
+     "options": null, "custom": false, "always": false, "alwaysNotBefore": 0, "alwaysPattern": null, "highRisk": true, "reply": false},
+    {"id": "b2c3d4e5f607", "source": "OpenCode", "session": "ses_fixture_2", "project": "panel-app", "cwd": "/home/user/src/panel-app",
+     "tool": "edit", "detail": "src/cache.ts", "description": null,
+     "createdAt": 1796712050000, "expiresAt": 1796712350000, "kind": "permission",
+     "options": null, "custom": false, "always": true, "alwaysNotBefore": 1796712060000, "alwaysPattern": "src/*", "highRisk": false, "reply": false},
+    {"id": "d4e5f6071829", "source": "Claude Code", "session": "fixture-session-1", "project": "panel-app", "cwd": "/home/user/src/panel-app",
+     "tool": "Claude finished", "detail": "The release build passes. Should I also update the changelog?", "description": null,
+     "createdAt": 1796712150000, "expiresAt": 1796712450000, "kind": "question",
+     "options": null, "custom": true, "always": false, "alwaysNotBefore": 0, "alwaysPattern": null, "highRisk": false, "reply": true}
+  ],
+  "now": 1796712152260
+}

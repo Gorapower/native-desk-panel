@@ -1,0 +1,56 @@
+{
+    "items": [
+        {
+            "id": "6f4bde740cf0",
+            "source": "Claude Code",
+            "session": "00000000-fixture-session",
+            "project": "panel-app",
+            "cwd": "/home/user/src/panel-app",
+            "tool": "Run a command",
+            "detail": "rm -rf build/ && make release",
+            "description": "Clean and build the release",
+            "createdAt": 1796727559696,
+            "expiresAt": 1796727679696,
+            "kind": "permission",
+            "options": null,
+            "custom": false,
+            "always": false,
+            "alwaysNotBefore": 0,
+            "alwaysPattern": null,
+            "highRisk": true,
+            "reply": false
+        },
+        {
+            "id": "f28148f6f83a",
+            "source": "Claude Code",
+            "session": "00000000-fixture-session",
+            "project": "panel-app",
+            "cwd": "/home/user/src/panel-app",
+            "tool": "Claude has a question",
+            "detail": "Database: Which database should the cache use?\n  \u2022 SQLite \u2014 One file, no server\n  \u2022 PostgreSQL \u2014 The existing server",
+            "description": null,
+            "createdAt": 1796727560693,
+            "expiresAt": 1796727680693,
+            "kind": "question",
+            "options": [
+                {
+                    "value": "SQLite",
+                    "label": "SQLite",
+                    "description": "One file, no server"
+                },
+                {
+                    "value": "PostgreSQL",
+                    "label": "PostgreSQL",
+                    "description": "The existing server"
+                }
+            ],
+            "custom": true,
+            "always": false,
+            "alwaysNotBefore": 0,
+            "alwaysPattern": null,
+            "highRisk": false,
+            "reply": false
+        }
+    ],
+    "now": 1796727562700
+}
