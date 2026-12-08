@@ -388,6 +388,12 @@ curl localhost:18767/bridge/last                # the last text a device sent wi
 The bridge's switch "Receive Copies from …" is per computer and starts off. The Share extension is reached from
 Safari's share sheet (`open com.apple.mobilesafari https://example.com`, Share, **Native Desk Panel**).
 
+Phase 1 gate pass: `--config synthetic/config/gate.json --deck linux` puts the stock System page (real widgets), the
+deck's Keys page and a Computers page (`pcswitch`) on one computer; with it, pairing, a harmless control
+(`POST /api/run/lamp`), an approval card, Stale (`kill -USR1`) and Offline (`kill -USR2`) are one run per simulator
+(`docs/proof/gate/README.md`). Start a second agent (other `--port`, `--control-port`, `--state-dir`) to switch
+computers from the widget.
+
 Each start makes a new one-time code; restart it to pair another simulator.
 
 ### 2b. USB cable relay without a cable
@@ -453,6 +459,10 @@ ssh gora-macmini "export PATH=/opt/homebrew/bin:\$PATH; cd ~/.t3/remote-builds/n
 ```
 
 Expected: the test passes and prints `STOCK-AGENT host=… os=linux cpu=… seq=…` and `STOCK-AGENT-STREAM status=open …`.
+To check another release of the supported range (for example the oldest, v0.10.13), download that tag the same way and
+add `NDP_STOCK_AGENT_VERSION=0.10.13` to each stock test: routes added later (the equalizer, `/api/websites`) are then
+checked as absent. The deck test expects a fresh agent: its toggle and cycle keys keep their state between runs, so a
+second run against the same agent fails until a third brings them back.
 The deck check (`StockDeckIntegrationTests`, `NDP_STOCK_DECK_PAIR_LINK`) needs the agent's config to hold only harmless
 test shortcuts that write marker files in a scratch folder; `docs/proof/s6/README.md` has the config. Never run it, or any
 shortcut, power or input command, against a real desktop agent.

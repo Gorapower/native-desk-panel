@@ -24,7 +24,11 @@ final class StockDeckIntegrationTests: XCTestCase {
         let deck = try await client.state(levels: false)
         XCTAssertNotNil(deck.platform)
         XCTAssertTrue(deck.shortcuts.contains { $0.id == "marker" })
-        XCTAssertNotNil(deck.equalizer)
+        if stockAgentPredates("0.10.14") {
+            XCTAssertNil(deck.equalizer) // the equalizer arrived in 0.10.14
+        } else {
+            XCTAssertNotNil(deck.equalizer)
+        }
 
         try await client.run(.tap(id: "marker"))
         try await client.run(.hold(id: "marker"))

@@ -112,7 +112,7 @@
       "options": {
        "status": true,
        "date": true,
-       "weather": false
+       "weather": true
       }
      },
      {
