@@ -63,9 +63,9 @@ Earlier milestones that a native client depends on (first tag found with `git lo
 
 | Claim | Versions | Meaning |
 |---|---|---|
-| **Supported and tested** | **v0.10.13 – v0.10.19** | Read in source for this page. Fixtures and the local stock agent used by the parity slices are v0.10.19. Bugs against these versions are ours to fix |
+| **Supported** | **v0.10.13 – v0.10.19** | Source-reviewed for this page. Runtime testing (fixtures and the local stock agent in the parity slices) uses v0.10.19 only; the other tags count as tested once a slice has run against them. Bugs against these versions are ours to fix |
 | Expected to work | v0.10.0 – v0.10.12 | Same pairing, TLS, auth, SSE framing and USB bridge as v0.10.19. Widgets and routes added later are missing and must show as unavailable, not as errors |
-| Unsupported | < v0.10.0 | v0.9.30 is the technical floor (first tag with both `POST /api/pair/claim` and the iOS USB bridge); older agents cannot pair an iPhone at all |
+| Unsupported | < v0.10.0 | Technical floors: v0.9.8 for Wi-Fi and Tailscale (first tag with `POST /api/pair/claim`), v0.9.30 for the USB cable (first tag with the iOS USB bridge). Agents older than v0.9.8 cannot pair an iPhone, because their only pairing route is adb over USB |
 
 Rules that follow from this:
 
@@ -174,7 +174,7 @@ and send the same id to every paired computer.
 | Mechanism | Detail |
 |---|---|
 | `GET /api/stream` | Server-Sent Events over the pinned TLS session (`A/Program.cs:1142-1226`). Frames are `event: <name>\ndata: <one-line JSON>\n\n`, with no `id:` lines. Events: `state` (the full state object, every whole second and within 100 ms of a volume or media change), `event` (one `PanelEvent`, sent immediately), `work` (coding-session feed, every 2 s when it changed), `spectrum` (`{"b":[48 numbers]}` while the analyzer runs). The 1 s `state` frame is the heartbeat; there are no comment pings. iOS clients get their own frame cache without Android update data |
-| `GET /api/state?ev=<seq>` | Same `state` object plus `events` newer than `seq` (at most one minute old, `A/PushStore.cs:204`). The panel polls it every 1 s whenever the stream is not live and backs off to 2/4/8/10 s on failure (`www/main.js:4235-4250`). After an agent restart `evSeq` drops; replay with `?ev=0` |
+| `GET /api/state?ev=<seq>` | Same `state` object plus `events` newer than `seq` (at most one minute old, `A/PushStore.cs:204`). The panel polls it every 1 s whenever the stream is not live and backs off to 2/4/8/10 s on failure (`www/main.js:4235-4250`). After an agent restart `evSeq` drops: request `?ev=0` once **even while a new stream is live**, because a stream only sends events emitted after it connected, so events the restarted agent queued before the reconnect arrive only through this poll (`A/Program.cs:1170-1171`, `www/main.js:4238-4248`) |
 | `GET /api/config` | `{version, config}`: pages, widgets with options, shortcuts (labels only, never commands), rules (`id,name,enabled,when,then`), display, night, weather, bridge, Home Assistant URL, MQTT actions (`A/Config.cs:146-209`). Reload when `state.cfgVersion` changes and every 60 s |
 | `GET /api/push` | Webhook values `{version, items}`; reload when `state.pushVersion` changes |
 | Per-feature reads | `/api/approvals` (5 s), `/api/work` (3 s without stream), `/api/quotas` (30 s), `/api/calendar` (2 min), `/api/media` (5 s while Now Playing is visible), `/api/procs` (2 s while shown), `/api/controls/state` (per Control Deck widget), `/api/controls/levels` (100 ms while a meter is visible) |
@@ -213,10 +213,11 @@ only when the connection was never established (`ios/PhoneBox/PhoneBox/Networkin
 | Control Deck | `POST /api/controls/command/session?id=application:spotify&value=40` · `…/command/ptt?op=begin&id=<mic>` → lease, then `?op=renew&lease=<lease>` every second, `?op=end&lease=<lease>` | `{"ok":true,"error":null,"lease":null}` |
 | Media | `POST /api/media/playpause` · `POST /api/media/seek?ms=61000` · `POST /api/media/select?step=1` | `{"ok":true,"media":{…}}` |
 | Volume | `POST /api/volume?level=40` · `?op=mute\|up\|down` | `{"volume":40,"muted":false,"canControl":true}` |
-| Trackpad | WebSocket `GET /api/trackpad` (Bearer) with text frames, or `POST /api/trackpad` with a JSON body; `{"type":"move","dx":12,"dy":-3}`, types `move, click, rightclick, down, up, scroll, hscroll, swipe3up…swipe4right, spread, pinch` (gestures act only on macOS) | 200 empty; 403 unless a `trackpad` widget with `control: true` is on an enabled page (`A/TrackpadHandler.cs:16-17,165-213`) |
+| Trackpad | WebSocket `GET /api/trackpad` (Bearer) with text frames, or `POST /api/trackpad` with a JSON body; `{"type":"move","dx":12,"dy":-3}`, types `move, click, rightclick, down, up, scroll, hscroll, swipe3up…swipe4right, spread, pinch` (gestures act only on macOS) | WebSocket: 101 Switching Protocols, then no replies. POST: send a JSON body with a known `Content-Length` (the agent ignores a body without one), answer 200 empty. Other methods 405. Both answer 403 unless a `trackpad` widget with `control: true` is on an enabled page (`A/TrackpadHandler.cs:16-17,165-213`) |
 | AI permission prompt | `GET /api/approvals` → `{items, now}`; `POST /api/approvals/{id}?decision=allow\|deny\|always&value=` | |
 | Rules | `POST /api/rules/pause?minutes=60` (0 resumes) | `{"pausedUntil":…}` |
-| Note / checklist edit | `POST /api/widget/<page>/<widget>/note?text=…&version=<cfgVersion>` | `{"version":"…"}` or 409 |
+| Note edit | `POST /api/widget/<page>/<widget>/note?text=…&version=<cfgVersion>` | `{"version":"…"}` or 409 |
+| Checklist edit | `POST /api/widget/<page>/<widget>/checklist?op=add&text=Milk&version=<cfgVersion>` · `?op=rename&index=2&expect=Old&text=New&version=…` · `?op=remove&index=2&expect=Old&version=…` (`A/Program.cs:587-600`, `A/ChecklistEdit.cs:53-90`) | `{"version":"…","items":[…]}`; 409 when the version or the item at `index` no longer matches `expect`; 400 `{"error"}`; 404 |
 | Phone clipboard → Mac | `POST /api/bridge/clipboard` with `{"text":"hello"}` | `{"ok":true}`; 403 switch off; 501 agent not on macOS |
 | Phone battery report | `POST /api/phone/battery?level=80&plugged=true&viewWidth=…&viewHeight=…` every 30 s | feeds the agent's charge guard and the editor's preview size |
 
