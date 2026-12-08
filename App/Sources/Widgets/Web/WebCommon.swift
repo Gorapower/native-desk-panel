@@ -24,7 +24,7 @@ struct WebTitle: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(text.uppercased()).font(.caption.weight(.bold)).foregroundStyle(.secondary).lineLimit(1)
+            Text(text.uppercased(with: Localization.locale)).font(.caption.weight(.bold)).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 4)
             if let trailingSymbol { Image(systemName: trailingSymbol).font(.caption2).foregroundStyle(.orange) }
             if let trailing {

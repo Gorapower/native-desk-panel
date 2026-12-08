@@ -112,7 +112,7 @@ struct StocksWidget: View {
         .accessibilityIdentifier("web-stocks")
     }
 
-    private static var chinese: Bool { Locale.current.language.languageCode == .chinese }
+    private static var chinese: Bool { Localization.locale.language.languageCode == .chinese }
 
     private func color(_ percent: Double, _ options: StocksOptions) -> Color {
         switch StocksOptions.direction(percent) {
@@ -192,7 +192,7 @@ private struct StockChartTile: View {
         let feed = ServiceFeed<StockMinutes>.for(connection, path: StockMinutes.path(code: quote.code), interval: { _ in 60 })
         VStack(spacing: 2) {
             HStack {
-                Text(quote.displayName(chinese: Locale.current.language.languageCode == .chinese)).font(.caption2.weight(.bold))
+                Text(quote.displayName(chinese: Localization.locale.language.languageCode == .chinese)).font(.caption2.weight(.bold))
                     .lineLimit(1)
                 Spacer(minLength: 2)
                 Text(quote.percentText).font(.caption2.monospacedDigit()).foregroundStyle(color)

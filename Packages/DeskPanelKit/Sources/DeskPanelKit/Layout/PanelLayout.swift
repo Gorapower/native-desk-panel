@@ -227,6 +227,12 @@ public struct PanelLayout: Equatable, Sendable {
         return pages[index].idleSec ?? display.idleReturnSec
     }
 
+    /// The fallback page's title is the app's own text, shown translated; a computer's page titles are its own.
+    /// (The title itself stays "Home", which is what page references match.)
+    public static func shownTitle(_ page: PanelPage) -> String {
+        page.id == "home" && page.title == "Home" && page.widgets == fallbackPages[0].widgets ? L("Home") : page.title
+    }
+
     /// Shown before a computer's first layout arrives with no page enabled, like the upstream panel.
     public static var fallbackPages: [PanelPage] { [
         PanelPage(id: "home", title: "Home", icon: "🏠", widgets: [

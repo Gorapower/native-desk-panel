@@ -41,7 +41,7 @@ struct TimeCardTitle: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(text.uppercased()).font(.caption.weight(.bold)).foregroundStyle(.secondary).lineLimit(1)
+            Text(text.uppercased(with: Localization.locale)).font(.caption.weight(.bold)).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 4)
             if let trailing {
                 Text(trailing).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)

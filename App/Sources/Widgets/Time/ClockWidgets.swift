@@ -213,7 +213,7 @@ struct CalendarWidget: View {
         let firstDay = context.clockSettings.weekStart.firstDay()
         TimelineView(.periodic(from: .now, by: 30)) { timeline in
             let grid = MonthGrid(today: timeline.date, offset: offset, firstDay: firstDay)
-            let symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
+            let symbols = { var c = Calendar.current; c.locale = Localization.locale; return c.veryShortStandaloneWeekdaySymbols }()
             VStack(spacing: 4) {
                 HStack(spacing: 4) {
                     Button { browse(offset - 1) } label: { Image(systemName: "chevron.left") }

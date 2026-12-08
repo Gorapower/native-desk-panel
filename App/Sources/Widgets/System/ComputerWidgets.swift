@@ -17,7 +17,7 @@ struct AppsWidget: View {
     var body: some View {
         let options = AppsOptions(context.options)
         VStack(alignment: .leading, spacing: 6) {
-            SystemWidgetHeader(title: options.title.uppercased(), trailing: count(options), tint: .indigo)
+            SystemWidgetHeader(title: options.title.uppercased(with: Localization.locale), trailing: count(options), tint: .indigo)
             if options.search, list?.supported == true {
                 TextField("Search apps", text: $query)
                     .textFieldStyle(.roundedBorder)
@@ -163,7 +163,7 @@ struct CommandWidget: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SystemWidgetHeader(title: context.text("title", L("Command")).uppercased(), tint: .gray)
+            SystemWidgetHeader(title: context.text("title", L("Command")).uppercased(with: Localization.locale), tint: .gray)
             Group {
                 if let output {
                     Text(output.displayText)
@@ -237,7 +237,7 @@ struct BatteriesWidget: View {
         let options = BatteriesOptions(context.options)
         let devices = (list?.devices ?? []) + (options.phone ? thisDevice() : [])
         VStack(alignment: .leading, spacing: 6) {
-            SystemWidgetHeader(title: options.title.uppercased(), tint: .green)
+            SystemWidgetHeader(title: options.title.uppercased(with: Localization.locale), tint: .green)
             if list == nil && devices.isEmpty {
                 SystemWidgetNote(text: failed ? L("The computer did not answer") : L("Loading…"))
             } else if devices.isEmpty {

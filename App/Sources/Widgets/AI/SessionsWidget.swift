@@ -316,7 +316,7 @@ enum AIFormat {
         let left = date.timeIntervalSince(now) * 1000
         guard left > 0 else { return L("resetting") }
         let time = Calendar.current.isDate(date, inSameDayAs: now)
-            ? date.formatted(date: .omitted, time: .shortened)
+            ? date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.locale))
             : date.formatted(.dateTime.weekday(.abbreviated).hour().minute().locale(Localization.locale))
         return L("\(time) · in \(QuotaFormat.duration(ms: left))")
     }

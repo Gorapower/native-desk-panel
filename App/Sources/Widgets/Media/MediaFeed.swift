@@ -176,7 +176,7 @@ struct MediaTitle: View {
     @Environment(\.panelLook) private var look
 
     var body: some View {
-        Label(text.uppercased(), systemImage: symbol)
+        Label(text.uppercased(with: Localization.locale), systemImage: symbol)
             .font(.caption.weight(.semibold))
             .foregroundStyle(look.accentColor)
             .lineLimit(1)

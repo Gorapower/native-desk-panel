@@ -166,7 +166,7 @@ struct ChartWidget: View {
     }
 
     private func title(_ metrics: [SystemMetric], single: SystemMetric?, isNetwork: Bool) -> String {
-        if let single { return single.name.uppercased() }
+        if let single { return single.name.uppercased(with: Localization.locale) }
         if isNetwork { return L("NETWORK") }
         return metrics.map(\.label).joined(separator: " · ")
     }

@@ -109,13 +109,13 @@ private struct PageThumbnail: View {
                 HStack(spacing: 4) {
                     Text(verbatim: "\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
                     if !page.icon.isEmpty { Text(page.icon) }
-                    Text(page.title).lineLimit(1)
+                    Text(PanelLayout.shownTitle(page)).lineLimit(1)
                 }
                 .font(.footnote.weight(selected ? .semibold : .regular))
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(L("Page \(index + 1), \(page.title)"))
+        .accessibilityLabel(L("Page \(index + 1), \(PanelLayout.shownTitle(page))"))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("overview-tile-\(page.id)")
     }
