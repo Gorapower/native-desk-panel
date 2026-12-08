@@ -16,6 +16,14 @@ final class ComputerSwitchTests: XCTestCase {
         XCTAssertEqual(try options(#"{"title":3}"#).title, .standard)
     }
 
+    func testCompactBelowThreeByTwo() {
+        XCTAssertTrue(ComputerSwitchOptions.isCompact(GridRect(x: 0, y: 0, w: 2, h: 1)))
+        XCTAssertTrue(ComputerSwitchOptions.isCompact(GridRect(x: 0, y: 0, w: 6, h: 1)))
+        XCTAssertTrue(ComputerSwitchOptions.isCompact(GridRect(x: 0, y: 0, w: 2, h: 4)))
+        XCTAssertFalse(ComputerSwitchOptions.isCompact(GridRect(x: 0, y: 0, w: 3, h: 2)))
+        XCTAssertFalse(ComputerSwitchOptions.isCompact(GridRect(x: 0, y: 0, w: 4, h: 2)))
+    }
+
     @MainActor
     func testSwitchingNeedsTwoComputersAndOnlyMovesThePicker() throws {
         let factory = FakeTransportFactory { _ in { _ in throw TransportError.cannotConnect } }

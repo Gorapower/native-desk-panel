@@ -351,6 +351,20 @@
             "options": {
               "title": ""
             }
+          },
+          {
+            "id": "pcs-min",
+            "type": "pcswitch",
+            "x": 10,
+            "y": 0,
+            "w": 2,
+            "h": 1,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "title": "Computers"
+            }
           }
         ]
       }

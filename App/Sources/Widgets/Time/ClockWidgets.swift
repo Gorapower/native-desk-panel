@@ -4,10 +4,12 @@ import SwiftUI
 /// Clock (`clock`, bare): the time big, an optional status line (computer, connection, waiting AI sessions), the
 /// date and the weather line (on by default, like the stock widget). 12 or 24 hours and seconds follow the computer's
 /// display settings (DS-13). The weather comes from the phone's own Open-Meteo read for the computer's place (S11),
-/// asked only while the line is shown; without a forecast there is no line, never an error.
+/// asked only while the line is shown (not under the night screen); without a forecast there is no line, never an error.
 struct ClockWidget: View {
     let context: WidgetContext
     @Environment(\.panelLook) private var look
+    /// Under the night screen the clock stays mounted; its weather read stops there.
+    @Environment(\.panelCovered) private var covered
 
     var body: some View {
         let showsStatus = context.options["status"]?.boolValue != false
@@ -52,7 +54,7 @@ struct ClockWidget: View {
                 .padding(.horizontal, 8)
             }
         }
-        .watching(showsWeather ? [context.weatherFeed as ServiceWatchable] : [])
+        .watching(showsWeather && !covered ? [context.weatherFeed as ServiceWatchable] : [])
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("time-clock")
     }

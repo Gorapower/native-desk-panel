@@ -12,7 +12,7 @@ Device tools; both had their Keychain reset and the app reinstalled first, so pa
 | `Tools/mac-remote.sh sim-test`, iPhone 17 / iOS 27.2, on `main` | 644 passed, 4 skipped |
 | `Tools/mac-remote.sh app-test`, iPhone 17 / iOS 27.2, on `main` | 11 passed |
 | `Tools/mac-remote.sh build` on `main` | built |
-| Same four after the gate fixes (final head) | kit 651 run, 4 skipped, 0 failures; sim 646 passed, 4 skipped; app 11 passed; build green |
+| Same four after the gate fixes (final head) | kit 652 run, 4 skipped, 0 failures; sim 647 passed, 4 skipped; app 11 passed; build green (after review round 1; the tightened 0.10.13 websites check passed again against the stock agent) |
 
 ## Stock agents (Linux x64 release zips, checksums verified, isolated `HOME`/`XDG_*`, auto-update off)
 
@@ -69,6 +69,14 @@ tap shows the other computer in this window (no request to any computer).
 | --- | --- | --- | --- | --- |
 | ![](iphone-10-computers-widget-one.png) | ![](iphone-11-computers-widget-two.png) | ![](iphone-12-computers-widget-switched.png) | ![](ipad-8-computers-widget-one.png) | ![](ipad-9-computers-widget-two.png) |
 
+At the stock minimum size (2 × 1) the widget is a single menu button (review round 1); here with four paired computers
+(the departed Gate PC had just failed over to Second PC, MC-3), full lists at 6 × 3 and 4 × 2 and the menu at 2 × 1,
+then Clock PC chosen from that menu:
+
+| Three sizes | The 2 × 1 menu | After choosing Clock PC |
+| --- | --- | --- |
+| ![](iphone-16-computers-widget-sizes.png) | ![](iphone-17-computers-compact-menu.png) | ![](iphone-18-computers-compact-switched.png) |
+
 **Camera and trackpad stop under the night screen (S9 and S7 follow-ups).** Fake agent `Cover PC` with a camera and a
 trackpad (control on) on one page and the `bedtime` night rule, iPhone 17:
 
@@ -83,7 +91,8 @@ trackpad (control on) on one page and the `bedtime` night rule, iPhone 17:
 The night screen above also shows the missing AOD weather line (follow-up F-1 in the handoff).
 
 **Clock weather line (stock default `weather: true`).** The phone's own Open-Meteo read for the computer's place:
-"3° Overcast · Tallinn" under the date.
+"3° Overcast · Tallinn" under the date. After review round 1 the clock also stops its weather read under the night
+screen (the same `panelCovered` switch as the camera; that request was not separately observed).
 
 | iPhone portrait | iPad landscape |
 | --- | --- |

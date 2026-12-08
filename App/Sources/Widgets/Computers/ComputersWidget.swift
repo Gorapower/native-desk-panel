@@ -31,6 +31,17 @@ struct ComputersWidget: View {
 
     var body: some View {
         let options = ComputerSwitchOptions(context.options)
+        // the stock minimum is 2 × 1: in small cells a single menu button takes the list's place
+        Group {
+            if ComputerSwitchOptions.isCompact(context.place) { compact } else { full(options) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(8)
+        .accessibilityIdentifier("computers-widget")
+    }
+
+    @ViewBuilder
+    private func full(_ options: ComputerSwitchOptions) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             switch options.title {
             case .standard: Text("Computers").font(.caption.weight(.semibold))
@@ -43,9 +54,42 @@ struct ComputersWidget: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(8)
-        .accessibilityIdentifier("computers-widget")
+    }
+
+    /// One button: a menu of the computers (the shown one checked), or Pair with a single computer.
+    @ViewBuilder
+    private var compact: some View {
+        if let computerSwitch {
+            let choices = computerSwitch.picker.choices(in: computerSwitch.registry, at: .now)
+            if ComputerSwitchOptions.offersSwitching(choices) {
+                Menu {
+                    ForEach(choices) { choice in
+                        Button {
+                            computerSwitch.picker.select(choice.id)
+                        } label: {
+                            Text(verbatim: choice.name)
+                            Text(choice.phase.title)
+                            Image(systemName: choice.isShown ? "checkmark" : "desktopcomputer")
+                        }
+                    }
+                } label: {
+                    Label { Text(verbatim: choices.first(where: \.isShown)?.name ?? "") } icon: { Image(systemName: "desktopcomputer") }
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .accessibilityIdentifier("computers-menu")
+            } else {
+                Button(action: computerSwitch.pair) {
+                    Label("Pair Another Computer", systemImage: "plus")
+                        .font(.caption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        }
     }
 
     @ViewBuilder

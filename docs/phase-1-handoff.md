@@ -35,7 +35,7 @@ Tools/mac-remote.sh install    # both proof simulators
 | Run | kit-test | sim-test | app-test | build |
 | --- | --- | --- | --- | --- |
 | `main` `2afbac8` | 649 run, 4 skipped, 0 failures | 644 passed, 4 skipped | 11 passed | green |
-| Gate branch head | 651 run, 4 skipped, 0 failures | 646 passed, 4 skipped | 11 passed | green |
+| Gate branch head | 652 run, 4 skipped, 0 failures | 647 passed, 4 skipped | 11 passed | green |
 
 The 4 skipped tests are the stock-agent tests, which need a pairing link (below). `Tools/l10n/l10n.py check`: 1375
 texts, 0 problems (the gate fixes add no text).
@@ -64,8 +64,8 @@ accepted), Stale, Offline with the Wake button, recovery; then each gate fix on 
 
 | # | What | Proof |
 | --- | --- | --- |
-| G-1 | **Computers widget (`pcswitch`, MC-2) had no registry entry** and drew a placeholder card. Now lists the paired computers and switches this window's computer (navigation only; nothing is sent), or offers to pair another; options logic in `Kit/Hosts/ComputerSwitch.swift`, tests `ComputerSwitchTests` | both simulators |
-| G-2 | **Clock widget had no weather line** although the stock default is `weather: true` (S4 left it to S11, S11 did not add it). Now shows the phone's own Open-Meteo reading for the computer's place, read only while shown | both simulators |
+| G-1 | **Computers widget (`pcswitch`, MC-2) had no registry entry** and drew a placeholder card. Now lists the paired computers and switches this window's computer (navigation only; nothing is sent), or offers to pair another; a single menu button at the stock minimum of 2 × 1; options logic in `Kit/Hosts/ComputerSwitch.swift`, tests `ComputerSwitchTests` | both simulators |
+| G-2 | **Clock widget had no weather line** although the stock default is `weather: true` (S4 left it to S11, S11 did not add it). Now shows the phone's own Open-Meteo reading for the computer's place, read only while shown and not under the night screen | both simulators |
 | G-3 | **Camera kept polling under the night screen** (S9 follow-up) | iPhone: 0 requests in 10 s under the night screen, polling again after |
 | G-4 | **Trackpad socket stayed open under the night screen** (S7 follow-up) | iPhone: socket closed by the phone, reopened after |
 | G-5 | Stock tests assumed 0.10.19: now version-aware (`NDP_STOCK_AGENT_VERSION`) so the oldest claimed release can be run | 0.10.13 run above |

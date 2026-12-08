@@ -23,6 +23,10 @@ public struct ComputerSwitchOptions: Equatable, Sendable {
         }
     }
 
+    /// Whether the widget's cells are too few for the titled list (the stock minimum is 2 × 1): it then shows a single
+    /// menu button (or the pairing button) instead.
+    public static func isCompact(_ place: GridRect) -> Bool { place.h < 2 || place.w < 3 }
+
     /// Whether the widget shows buttons to switch, for these paired computers.
     public static func offersSwitching(_ choices: [HostPicker.Choice]) -> Bool { choices.count >= 2 }
 }
