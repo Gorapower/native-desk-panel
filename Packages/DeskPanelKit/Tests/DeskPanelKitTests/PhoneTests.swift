@@ -286,6 +286,19 @@ final class HostPhoneTests: XCTestCase {
         XCTAssertEqual(host.commands, ["/api/phone/battery?level=81&plugged=false"])
     }
 
+    func testAReportDueWhileConnectingGoesOutOnceTheHostAnswers() async {
+        let (phone, host, _, clock) = make()
+        phone.restartScheduleForTest(at: clock.now)
+        phone.setViewport(PanelViewport(width: 402, height: 724)) // the panel appears before the host answers
+        host.online = false
+        phone.tick(at: clock.now.addingTimeInterval(1))
+        phone.tick(at: clock.now.addingTimeInterval(4))
+        host.online = true
+        phone.tick(at: clock.now.addingTimeInterval(6))
+        await waitUntil("report once answering") { host.commands.count == 1 }
+        XCTAssertEqual(host.commands, ["/api/phone/battery?level=57&plugged=true&viewWidth=402&viewHeight=724"])
+    }
+
     func testPanelSizeBringsTheReportForwardAndRidesAlong() async {
         let (phone, host, _, clock) = make()
         phone.restartScheduleForTest(at: clock.now)

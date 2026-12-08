@@ -30,9 +30,11 @@ final class PhonePanelController {
     func tick(at now: Date, canPresent: Bool) {
         var next = reminder
         if canPresent { next.expire(at: now) }
-        if lastRefresh.map({ now.timeIntervalSince($0) >= BatteryReminder.refreshInterval }) ?? true {
+        // before the host's config arrives nothing is known: the stored session, snooze and mute stay as they are
+        if let config = connection.session.config,
+           lastRefresh.map({ now.timeIntervalSince($0) >= BatteryReminder.refreshInterval }) ?? true {
             lastRefresh = now
-            let charge = ChargeSettings(connection.session.config?.config["charge"])
+            let charge = ChargeSettings(config.config["charge"])
             next.update(charge, route: route(at: now), battery: connection.phone.device?.battery(), now: now,
                         canPresent: canPresent)
         }

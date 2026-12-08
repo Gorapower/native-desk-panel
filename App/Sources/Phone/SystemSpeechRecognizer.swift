@@ -74,8 +74,8 @@ final class SystemSpeechRecognizer: SpeechRecognizing {
 
     private func begin(_ recognizer: SFSpeechRecognizer, onDevice: Bool, run: Int) throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.record, mode: .measurement, options: .duckOthers)
-        try session.setActive(true, options: .notifyOthersOnDeactivation)
+        try session.setCategory(.record, mode: .measurement)
+        try session.setActive(true)
         let engine = AVAudioEngine()
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true

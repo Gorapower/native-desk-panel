@@ -101,9 +101,10 @@ public final class HostPhone {
         guard let host else { return }
         let online = host.isAnswering(at: date)
         if online, wake.startedAt != nil { wake.reset() }
-        if let next = nextReportAt, date >= next {
+        // a report due while the host does not answer stays due, so it goes out as soon as the host answers
+        if online, let next = nextReportAt, date >= next {
             nextReportAt = date.addingTimeInterval(BatteryReport.interval)
-            if online { report() }
+            report()
         }
         if online, lastMACRefresh.map({ date.timeIntervalSince($0) >= Self.macRefreshInterval }) ?? true {
             lastMACRefresh = date
@@ -140,15 +141,15 @@ public final class HostPhone {
         return credentials.hosts + [credentials.foundHost].compactMap { $0 }
     }
 
-    private func currentLinks(at date: Date) -> [LANLink] {
-        if let links, date.timeIntervalSince(links.at) < Self.linksRefreshInterval { return links.list }
+    private func currentLinks(at date: Date, fresh: Bool = false) -> [LANLink] {
+        if !fresh, let links, date.timeIntervalSince(links.at) < Self.linksRefreshInterval { return links.list }
         let list = device?.lanLinks() ?? []
         links = (date, list)
         return list
     }
 
-    public func destinations(at date: Date) -> [WakeDestination] {
-        WakePlan.destinations(verified: verifiedAddresses, links: currentLinks(at: date))
+    public func destinations(at date: Date, fresh: Bool = false) -> [WakeDestination] {
+        WakePlan.destinations(verified: verifiedAddresses, links: currentLinks(at: date, fresh: fresh))
     }
 
     /// The computer's MACs are known and the phone is on one of its networks (checked at most every 5 s).
@@ -163,7 +164,8 @@ public final class HostPhone {
         let date = now()
         guard wake.canSend(at: date), let device, let host else { return nil }
         let macs = host.credentials.macs.compactMap(WakePacket.parseMAC)
-        let destinations = destinations(at: date)
+        // the phone's networks as they are now, not as the button last saw them (it may have roamed since)
+        let destinations = destinations(at: date, fresh: true)
         guard !macs.isEmpty, !destinations.isEmpty else { return nil }
         wake.started(at: date)
         let sleep = self.sleep

@@ -10,15 +10,22 @@ struct DictationWidget: View {
     @State private var model: DictationModel
     @State private var field = ""
     @FocusState private var fieldFocused: Bool
+    @State private var onScreen = true
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.panelCovered) private var covered
 
     init(context: WidgetContext) {
         self.context = context
-        _model = State(initialValue: DictationModel(options: DictationOptions(context.options),
-                                                    widget: context.key.agentReference,
-                                                    host: context.connection,
-                                                    recognizer: SystemSpeechRecognizer()))
+        _model = State(initialValue: Self.makeModel(context))
     }
+
+    private static func makeModel(_ context: WidgetContext) -> DictationModel {
+        DictationModel(options: DictationOptions(context.options), widget: context.key.agentReference,
+                       host: context.connection, recognizer: SystemSpeechRecognizer())
+    }
+
+    /// The microphone may stay open only while the widget is on screen, not under the night screen, app in front.
+    private var visible: Bool { onScreen && !covered && scenePhase == .active }
 
     var body: some View {
         Group {
@@ -30,8 +37,14 @@ struct DictationWidget: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onScreenChange { model.setVisible($0) }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { model.setVisible(false) } else { model.setVisible(true) } }
+        .onScreenChange { onScreen = $0 }
+        .onChange(of: visible, initial: true) { _, visible in model.setVisible(visible) }
+        // the computer's editor changed the widget's options: start over with them
+        .onChange(of: DictationOptions(context.options)) {
+            model.close()
+            model = Self.makeModel(context)
+            model.setVisible(visible)
+        }
         .onDisappear { model.close() }
     }
 
@@ -57,6 +70,7 @@ struct DictationWidget: View {
             // one structure, so the field keeps its focus while the phone's keyboard shrinks the cell
             let height = geo.size.height
             let showKeys = height >= 116
+            let oneRow = !showKeys && height >= 80
             VStack(spacing: 6) {
                 fieldRow
                 if !model.heard.isEmpty && (!showKeys || height >= 180) {
@@ -66,7 +80,7 @@ struct DictationWidget: View {
                     note.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Spacer(minLength: 0)
-                if showKeys { keyRow }
+                if showKeys { keyRow } else if oneRow { compactKeyRow }
             }
             .frame(width: geo.size.width, height: height, alignment: .top)
         }
@@ -88,26 +102,39 @@ struct DictationWidget: View {
         }
     }
 
+    private static let keys: [(DictationKey, String, String)] = [
+        (.esc, "Esc", "Escape"), (.tab, "Tab", "Tab"), (.backspace, "⌫", "Backspace"), (.left, "←", "Left"),
+        (.up, "↑", "Up"), (.down, "↓", "Down"), (.right, "→", "Right"), (.enter, "⏎", "Enter"),
+    ]
+
+    /// Every modifier and key on one line, for a short cell (a two-row widget in landscape).
+    private var compactKeyRow: some View {
+        HStack(spacing: 3) {
+            ForEach(DictationModifier.allCases, id: \.self) { modifierButton($0) }
+            ForEach(Self.keys, id: \.0) { key in keyButton(key) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Keys")
+    }
+
+    private func modifierButton(_ modifier: DictationModifier) -> some View {
+        let on = model.held.contains(modifier)
+        return Button(modifier.rawValue.capitalized) {
+            Haptics.phone.tap()
+            model.toggle(modifier)
+        }
+        .buttonStyle(KeyStyle(on: on))
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private var keyRow: some View {
-        let keys: [(DictationKey, String, String)] = [
-            (.esc, "Esc", "Escape"), (.tab, "Tab", "Tab"), (.backspace, "⌫", "Backspace"), (.left, "←", "Left"),
-            (.up, "↑", "Up"), (.down, "↓", "Down"), (.right, "→", "Right"), (.enter, "⏎", "Enter"),
-        ]
-        return VStack(spacing: 4) {
+        VStack(spacing: 4) {
             HStack(spacing: 4) {
-                ForEach(DictationModifier.allCases, id: \.self) { modifier in
-                    let on = model.held.contains(modifier)
-                    Button(modifier.rawValue.capitalized) {
-                        Haptics.phone.tap()
-                        model.toggle(modifier)
-                    }
-                    .buttonStyle(KeyStyle(on: on))
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-                ForEach(keys.prefix(3), id: \.0) { key in keyButton(key) }
+                ForEach(DictationModifier.allCases, id: \.self) { modifierButton($0) }
+                ForEach(Self.keys.prefix(3), id: \.0) { key in keyButton(key) }
             }
             HStack(spacing: 4) {
-                ForEach(keys.dropFirst(3), id: \.0) { key in keyButton(key) }
+                ForEach(Self.keys.dropFirst(3), id: \.0) { key in keyButton(key) }
             }
         }
         .accessibilityElement(children: .contain)

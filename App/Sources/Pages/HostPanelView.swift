@@ -212,6 +212,7 @@ struct HostPanelView: View {
                     .environment(\.panelNavigation, PanelNavigation(current: scene.pageIndex, go: { go(to: $0) }))
                     // Each page is its own hosting controller: hand the theme over explicitly.
                     .environment(\.panelLook, display.look)
+                    .environment(\.panelCovered, display.nightOn)
             }
             if showsBar {
                 PageBar(pages: layout.pages, current: scene.pageIndex, expanded: expanded, edge: edge,
