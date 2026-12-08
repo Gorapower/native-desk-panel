@@ -18,11 +18,7 @@ struct QuickTimerWidget: View {
             VStack(spacing: 6) {
                 TimeCardTitle(text: context.optionText("label") ?? "Timer")
                 let left = state.remaining(at: timeline.date)
-                TimeProgressRing(progress: state.isSet ? left / state.total : 0, color: color) {
-                    Text(state.isSet ? formatTimer(left) : "—")
-                        .font(.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.3)
-                }
+                TimeProgressRing(progress: state.isSet ? left / state.total : 0, color: color, label: state.isSet ? formatTimer(left) : "—")
                 .frame(maxHeight: .infinity)
                 if state.isSet {
                     HStack(spacing: 14) {
@@ -76,11 +72,7 @@ struct PomodoroWidget: View {
             let color: Color = step.kind == .focus ? .red : step.kind == .long ? .blue : .green
             let left = state.remaining(at: timeline.date)
             VStack(spacing: 6) {
-                TimeProgressRing(progress: 1 - left / step.length, color: color) {
-                    Text(formatTimer(left))
-                        .font(.system(size: 30, weight: .semibold, design: .rounded).monospacedDigit())
-                        .lineLimit(1).minimumScaleFactor(0.3)
-                }
+                TimeProgressRing(progress: 1 - left / step.length, color: color, label: formatTimer(left))
                 .frame(maxHeight: .infinity)
                 Text(state.label(plan: plan)).font(.subheadline.weight(.semibold)).foregroundStyle(color)
                 Text(subtitle(plan: plan, state: state)).font(.caption).foregroundStyle(.secondary)
@@ -242,7 +234,7 @@ struct WaterIntakeWidget: View {
                 HStack(spacing: 6) {
                     ForEach([250, 500], id: \.self) { amount in
                         Button("+\(ml(amount))") { add(amount, settings) }
-                            .buttonStyle(.bordered).controlSize(.small)
+                            .buttonStyle(.bordered).controlSize(.small).lineLimit(1).minimumScaleFactor(0.7)
                             .accessibilityIdentifier("water-add-\(amount)")
                     }
                 }

@@ -219,9 +219,13 @@ struct CalendarWidget: View {
                     Button { browse(offset - 1) } label: { Image(systemName: "chevron.left") }
                         .accessibilityLabel("Previous month")
                     Button { if offset != 0 { browse(0) } } label: {
-                        Text(monthName(grid)).font(.subheadline.weight(.semibold))
-                            .foregroundStyle(offset == 0 ? Color.primary : Color.accentColor)
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                        ViewThatFits {
+                            Text(monthName(grid, wide: true))
+                            Text(monthName(grid, wide: false))
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(offset == 0 ? Color.primary : Color.accentColor)
+                        .lineLimit(1)
                     }
                     Button { browse(offset + 1) } label: { Image(systemName: "chevron.right") }
                         .accessibilityLabel("Next month")
@@ -266,9 +270,9 @@ struct CalendarWidget: View {
         touchedAt = Date()
     }
 
-    private func monthName(_ grid: MonthGrid) -> String {
+    private func monthName(_ grid: MonthGrid, wide: Bool) -> String {
         let date = Calendar.current.date(from: DateComponents(year: grid.year, month: grid.month, day: 1)) ?? Date()
-        return date.formatted(.dateTime.month(.wide).year())
+        return date.formatted(wide ? .dateTime.month(.wide).year() : .dateTime.month(.abbreviated))
     }
 }
 

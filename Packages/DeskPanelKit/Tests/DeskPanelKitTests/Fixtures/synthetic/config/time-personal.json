@@ -53,7 +53,7 @@
    "volumeKeys": true,
    "standby": "off",
    "standbyGraceSec": 30,
-   "orientation": "landscape",
+   "orientation": "auto",
    "tabletRows": false,
    "theme": "default",
    "eInk": false,

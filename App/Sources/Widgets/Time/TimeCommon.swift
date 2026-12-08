@@ -76,23 +76,32 @@ struct TimeRoundButton: View {
     }
 }
 
-/// A ring that fills with progress (0…1) around a value.
-struct TimeProgressRing<Content: View>: View {
+/// A ring that fills with progress (0…1) around a time, which is sized to the ring.
+struct TimeProgressRing: View {
     let progress: Double
     var color: Color
     var lineWidth: CGFloat = 7
-    @ViewBuilder let content: Content
+    let label: String
 
     var body: some View {
-        ZStack {
-            Circle().stroke(Color.secondary.opacity(0.2), lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: max(0, min(1, progress)))
-                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            content.padding(lineWidth + 4)
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            ZStack {
+                Circle().stroke(Color.secondary.opacity(0.2), lineWidth: lineWidth)
+                Circle()
+                    .trim(from: 0, to: max(0, min(1, progress)))
+                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text(label)
+                    .font(.system(size: max(10, side * (label.count > 5 ? 0.2 : 0.26)), weight: .semibold, design: .rounded)
+                        .monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(lineWidth + 2)
+            }
+            .frame(width: side, height: side)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .aspectRatio(1, contentMode: .fit)
     }
 }
 
