@@ -31,7 +31,7 @@ follow-ups.
 
 ## Data model
 
-S0 (T2) delivered the first four types in `Packages/DeskPanelKit`; later slices extend them rather than adding
+S0 (T2) delivered the first five types in `Packages/DeskPanelKit`; later slices extend them rather than adding
 parallel ones. `AGENTS.md` makes the rule binding: no global or singleton "current host"; views receive the
 `HostConnection` they act on.
 
@@ -64,7 +64,7 @@ S1 should make it serve any fixture file by route, so later slices add fixture f
 
 | ID | Slice | Delivers (matrix rows) | Depends on | Main files touched | Proof |
 |---|---|---|---|---|---|
-| S0 | Foundation, pairing, first metrics (T2, PR 2) | PT-1…PT-5, ST-1 | — | `project.yml`, `App/Pairing/`, `App/Hosts/`, `App/Metrics/`, `Kit/Hosts/`, `Kit/Pairing/`, `Kit/Protocol/`, `Kit/Transport/`, `Tools/fake-agent/` | done: claim against the stock agent and the fake agent; pin mismatch refused before sending; stale and offline states on both Simulators |
+| S0 | Foundation, pairing, first metrics (T2, PR 2) | PT-1, PT-2 (claim and credential storage, without MAC addresses), PT-3, PT-4, PT-5 (LAN; Tailscale addresses are accepted but not yet exercised), ST-1 | — | `project.yml`, `App/Pairing/`, `App/Hosts/`, `App/Metrics/`, `Kit/Hosts/`, `Kit/Pairing/`, `Kit/Protocol/`, `Kit/Transport/`, `Tools/fake-agent/` | done: claim against the stock agent and the fake agent; pin mismatch refused before sending; stale and offline on iPhone, offline on iPad (`docs/proof/README.md`) |
 | S1 | Live data core | ST-2…ST-5, EV-1, MC-6, MC-7 | S0 | `Kit/Transport/` (SSE reader), `Kit/Hosts/HostConnection.swift`, `Kit/Protocol/` (config, events), `Tools/fake-agent/`, `Fixtures/stock-0.10.19/` (config, SSE transcripts) | SSE replay → state; drop stream → 1 s polling and back; `evSeq` reset replays `?ev=0` even when a new stream is already live, and a failed or stale first replay stays armed until one applies; `cfgVersion` change reloads config |
 | S2 | Layout engine and navigation | DB-1…DB-6, DB-8, DB-9 (registry) | S1 | `Kit/Layout/`, `App/Pages/`, `App/Widgets/Registry/` | grid placement tests (12×6, tablet rows, portrait auto-pack, custom upright, `landscapeHidden`); screenshots of every template on iPhone and iPad, both orientations, with placeholder cards |
 | S3 | Widget host and system widgets | ST-6, ST-7, catalog rows marked S3 | S2 | `App/Widgets/System/`, `App/Widgets/Registry/System.swift` (moves the S0 metric cards into widgets) | each widget renders from `state` fixtures (Windows, Linux, macOS payloads) |
@@ -78,11 +78,11 @@ S1 should make it serve any fixture file by route, so later slices add fixture f
 | S11 | Phone-fetched web widgets and Custom HTML | DB-12, catalog rows marked S11 | S2 | `App/Widgets/Web/`, `App/Widgets/CustomHTML/`, `Kit/Web/` | weather and feeds from recorded responses; Custom HTML in a sandboxed `WKWebView` with the `phonebox` data/run/goto bridge and shortcut allow-list |
 | S12 | Smart Stack, events and rules on the phone | DB-7, DB-10, DB-11, EV-2…EV-6, AR-1, AR-3, catalog rows marked S12 | S2 | `App/Widgets/Stack/`, `Kit/Events/`, `Kit/Rules/` | stack rotation and swipe; `goto` queue with countdown, Stay/Go, dwell, touch grace; `back`; targeted `goto` by device id; notify toast, chime, buzz, inbox; rules pause |
 | S13 | Display behavior | DS-1, DS-2, DS-4, DS-6…DS-8, DS-10…DS-12, DS-14…DS-18, DS-20, AR-2 | S2, S12 | `App/Display/`, `Kit/Appearance/` | keep-awake toggles with standby (agent silent 12 s → idle timer back on); night schedule and AOD; idle dim; pixel shift; brightness restore; torch; themes, wallpaper and page photos |
-| S14 | Multi-computer | PT-6, MC-1…MC-3, catalog row `pcswitch` | S1 | `App/Hosts/`, `Kit/Hosts/` (failover, manual addresses) | two fixture hosts: picker, failover after 30 s, return to pick every 15 s, forget; per-host widget state isolation test |
+| S14 | Multi-computer | PT-5 (Tailscale), PT-6, MC-1…MC-3, catalog row `pcswitch` | S1 | `App/Hosts/`, `Kit/Hosts/` (failover, manual addresses) | two fixture hosts: picker, failover after 30 s, a pairing link with a Tailscale address, return to pick every 15 s, forget; per-host widget state isolation test |
 | S15 | USB cable | PT-7, PT-9, MC-4 | S1 | `Kit/USB/`, `Kit/Transport/` | handshake unit tests; a Mac-side fixture dialer connects to the Simulator's `127.0.0.1:8765`, answers the nonce and relays to the local agent (started with `--port 18765`); USB preferred over Wi-Fi, fallback on unplug |
-| S16 | Phone extras | PH-1…PH-5, PH-11, MC-5, DS-22, catalog rows marked S16 | S2 | `App/Phone/`, `Kit/Phone/`, `Kit/Hosts/HostCredentials.swift` (`macs`) | dictation to `/api/dictate` with a mocked recognizer; battery report every 30 s, accepted by the agent's charge guard; haptics no-op on iPad; Wake-on-LAN packet builder tests |
+| S16 | Phone extras | PT-2 (MAC addresses), PH-1…PH-5, PH-11, MC-5, DS-22, catalog rows marked S16 | S2 | `App/Phone/`, `Kit/Phone/`, `Kit/Hosts/HostCredentials.swift` (`macs`) | dictation to `/api/dictate` with a mocked recognizer; battery report every 30 s, accepted by the agent's charge guard; haptics no-op on iPad; Wake-on-LAN packet builder tests |
 | S17 | macOS phone bridge | MB-1, MB-2, MB-4 | S1 | `Kit/Bridge/`, `App/Bridge/`, share extension target in `project.yml` | `/api/bridge/stream` replay sets the pasteboard in foreground; `PasteButton` send; Share extension sends text; 403/501 states |
-| S18 | Localization | DS-21 | S2 | `App/Resources/` string catalogs | pseudo-locale and RTL (Arabic) screenshots; all 24 upstream languages present |
+| S18 | Localization | DS-21 | S2 | string catalogs under the repository's `App/Resources/` | pseudo-locale and RTL (Arabic) screenshots; all 24 upstream languages present |
 
 ### Order and parallelism
 
