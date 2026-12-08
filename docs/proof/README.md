@@ -97,6 +97,8 @@ process and app icons (the fake agent serves none; the widgets show the initial)
 
 S8 AI coding and approvals: see [s8/README.md](s8/README.md) (stock agent 0.10.19 approval answers, every card flow on both simulators).
 
+S4 Time and personal widgets: see [s4/README.md](s4/README.md) (stock agent 0.10.19 Note and Checklist write answers, timers across relaunch, off-screen alarms, the 409 reload, all 20 widgets on both simulators).
+
 S6 Shortcuts and Control Deck: see [s6/README.md](s6/README.md) (stock agent 0.10.19 deck check, two-computer action logs, all 51 widgets).
 
 # Earlier: proof record — S12 Smart Stack, events and rules (2026-12-08)
