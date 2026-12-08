@@ -28,8 +28,9 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   [Widget registry](#widget-registry)). The multi-computer picker (S14) and the USB cable relay (S15) are in: the
   app listens on `127.0.0.1:8765` while in front, and each host's `HostConnection` owns its own cable link and route
   choice; a check with a real cable and usbmuxd needs a physical device and is still pending. Events and rules on
-  the phone (S12) are in; see [Events](#events). Still out of scope until their slice lands: real widget views
-  (S3–S11, S16), display behavior and themes (S13), localization (S18), signing/TestFlight. The macOS phone bridge (S17) is in:
+  the phone (S12) are in; see [Events](#events). Shortcuts and the Control Deck (S6) are in: `Kit/Deck/`
+  (`DeckClient`, bound to one host, is the command client S10 builds on). Still out of scope until their slice
+  lands: other real widget views (S3–S5, S7–S11, S16), display behavior and themes (S13), localization (S18), signing/TestFlight. The macOS phone bridge (S17) is in:
   each host's `HostConnection` owns a `HostBridge` that follows that host's `/api/bridge/stream` and sets the
   pasteboard only while the app is in front, a `PasteButton` sends to that host, and the Share extension
   (`NativeDeskPanelShare`, App Group `group.io.github.gorapower.nativedeskpanel` for the hosts' Keychain items and
@@ -126,8 +127,8 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 249 tests, with 1 test skipped and 0 failures` (the skipped one is the
-stock-agent test). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
+Expected: `kit-test` ends with `Executed 286 tests, with 2 tests skipped and 0 failures` (the skipped ones are the
+stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
 ssh gora-macmini 'cd ~/.t3/remote-builds/native-desk-panel/<branch>/build/kit && \
@@ -158,7 +159,14 @@ curl 'localhost:18767/rule/on?id=focus&page=focus&priority=7&countdown=3'   # a 
 curl 'localhost:18767/rule/off?id=focus'             # its `back`: returns to the page it came from
 curl localhost:18767/refresh                         # also /reload
 curl 'localhost:18767/config/use?file=stock-0.10.19/config/all-templates.json'  # serve another layout (all 31 templates)
+curl localhost:18767/actions      # the POSTs (shortcut runs, deck commands) this agent received; /actions/clear empties it
 ```
+
+Control Deck (S6): `--config synthetic/config/deck.json` puts every S6 widget on ten pages, and `--deck windows|linux|macos`
+(default `--os`) picks the simulated `/api/controls/state`. Runs and deck commands change only that simulation (toggle and
+cycle keys, volumes, push-to-talk leases, power arm then confirm) and are printed as `ACTION <name>: POST …`; nothing
+runs on the machine. Start two agents (other `--port`, `--control-port` and `--state-dir`) to show that a control reaches
+only the computer whose page it is on.
 
 Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. Other layouts:
 `…/all-templates-tablet-rows.json` (tablet rows on), `…/per-phone.json` (three pages, home page `clock`),
@@ -243,6 +251,9 @@ ssh gora-macmini "export PATH=/opt/homebrew/bin:\$PATH; cd ~/.t3/remote-builds/n
 ```
 
 Expected: the test passes and prints `STOCK-AGENT host=… os=linux cpu=… seq=…` and `STOCK-AGENT-STREAM status=open …`.
+The deck check (`StockDeckIntegrationTests`, `NDP_STOCK_DECK_PAIR_LINK`) needs the agent's config to hold only harmless
+test shortcuts that write marker files in a scratch folder; `docs/proof/s6/README.md` has the config. Never run it, or any
+shortcut, power or input command, against a real desktop agent.
 Add `NDP_STOCK_EVENT_TITLE='Stock stream check'` and meanwhile send that notification from Linux
 (`curl -X POST http://127.0.0.1:18765/api/notify -H 'Content-Type: application/json' -d '{"title":"Stock stream check"}'`,
 every 2 s) to check live event delivery. The link's code works once

@@ -1,3 +1,5 @@
+S6 Shortcuts and Control Deck: see [s6/README.md](s6/README.md) (stock agent 0.10.19 deck check, two-computer action logs, all 51 widgets).
+
 # Proof record — S12 Smart Stack, events and rules (2026-12-08)
 
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode.

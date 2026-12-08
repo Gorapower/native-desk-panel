@@ -1,0 +1,463 @@
+{
+ "platform": "windows",
+ "audio": {
+  "available": true,
+  "error": null,
+  "devices": [
+   {
+    "id": "{0.0.0.00000000}.{11111111-aaaa-4bbb-8ccc-000000000001}",
+    "name": "Speakers (Realtek(R) Audio)",
+    "direction": "output",
+    "default": true,
+    "volume": 42,
+    "muted": false,
+    "peak": 0.1,
+    "channels": 2,
+    "canControl": true,
+    "channelVolumes": [
+     42,
+     38
+    ]
+   },
+   {
+    "id": "{0.0.0.00000000}.{11111111-aaaa-4bbb-8ccc-000000000002}",
+    "name": "Headphones (USB Audio)",
+    "direction": "output",
+    "default": false,
+    "volume": 70,
+    "muted": false,
+    "peak": 0.0,
+    "channels": 2,
+    "canControl": true,
+    "channelVolumes": [
+     70,
+     70
+    ]
+   },
+   {
+    "id": "{0.0.1.00000000}.{22222222-aaaa-4bbb-8ccc-000000000001}",
+    "name": "Microphone (USB Audio)",
+    "direction": "input",
+    "default": true,
+    "volume": 80,
+    "muted": true,
+    "peak": 0.0,
+    "channels": 1,
+    "canControl": true,
+    "channelVolumes": null
+   },
+   {
+    "id": "{0.0.1.00000000}.{22222222-aaaa-4bbb-8ccc-000000000002}",
+    "name": "Line In (Realtek(R) Audio)",
+    "direction": "input",
+    "default": false,
+    "volume": 50,
+    "muted": false,
+    "peak": 0.0,
+    "channels": 2,
+    "canControl": true,
+    "channelVolumes": [
+     50,
+     50
+    ]
+   }
+  ],
+  "sessions": [
+   {
+    "id": "application:Spotify",
+    "name": "Spotify",
+    "pid": 4120,
+    "deviceId": "{0.0.0.00000000}.{11111111-aaaa-4bbb-8ccc-000000000001}",
+    "volume": 65,
+    "muted": false,
+    "peak": 0.32,
+    "processName": "Spotify",
+    "active": true
+   },
+   {
+    "id": "application:Discord",
+    "name": "Discord",
+    "pid": 7312,
+    "deviceId": "{0.0.0.00000000}.{11111111-aaaa-4bbb-8ccc-000000000001}",
+    "volume": 90,
+    "muted": false,
+    "peak": 0.05,
+    "processName": "Discord",
+    "active": true
+   },
+   {
+    "id": "application:Google Chrome",
+    "name": "Google Chrome",
+    "pid": 9932,
+    "deviceId": "{0.0.0.00000000}.{11111111-aaaa-4bbb-8ccc-000000000001}",
+    "volume": 100,
+    "muted": true,
+    "peak": 0.0,
+    "processName": "chrome",
+    "active": false
+   }
+  ],
+  "defaults": {
+   "output:0": "{0.0.0.00000000}.{11111111-aaaa-4bbb-8ccc-000000000001}",
+   "output:1": "{0.0.0.00000000}.{11111111-aaaa-4bbb-8ccc-000000000001}",
+   "output:2": "{0.0.0.00000000}.{11111111-aaaa-4bbb-8ccc-000000000002}",
+   "input:0": "{0.0.1.00000000}.{22222222-aaaa-4bbb-8ccc-000000000001}",
+   "input:1": "{0.0.1.00000000}.{22222222-aaaa-4bbb-8ccc-000000000001}",
+   "input:2": "{0.0.1.00000000}.{22222222-aaaa-4bbb-8ccc-000000000001}"
+  }
+ },
+ "media": [
+  {
+   "id": "Spotify.exe",
+   "name": "Spotify",
+   "title": "Night Drive — Synthetic Band",
+   "playing": true,
+   "position": 83000,
+   "duration": 241000,
+   "canSeek": true,
+   "canShuffle": true,
+   "canRepeat": true,
+   "shuffle": false,
+   "repeat": "None"
+  },
+  {
+   "id": "Chrome",
+   "name": "Google Chrome",
+   "title": "Lo-fi beats to test by",
+   "playing": false,
+   "position": 0,
+   "duration": 0,
+   "canSeek": false,
+   "canShuffle": false,
+   "canRepeat": false,
+   "shuffle": false,
+   "repeat": "None"
+  }
+ ],
+ "mediaError": null,
+ "monitors": [
+  {
+   "id": "\\\\.\\DISPLAY1",
+   "name": "DELL U2720Q",
+   "brightness": 60,
+   "width": 3840,
+   "height": 2160,
+   "hz": 60
+  },
+  {
+   "id": "\\\\.\\DISPLAY2",
+   "name": "Generic PnP Monitor",
+   "brightness": null,
+   "width": 1920,
+   "height": 1080,
+   "hz": 60
+  }
+ ],
+ "powerPlans": [
+  {
+   "id": "381b4222-f694-41f0-9685-ff5bb260df2e",
+   "name": "Balanced",
+   "kind": "power-plan",
+   "state": "Active",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+   "name": "High performance",
+   "kind": "power-plan",
+   "state": "Available",
+   "available": true,
+   "rev": null
+  }
+ ],
+ "midi": [
+  {
+   "id": "0",
+   "name": "loopMIDI Port",
+   "kind": "midi",
+   "state": null,
+   "available": true,
+   "rev": null
+  }
+ ],
+ "hardwareLoading": false,
+ "actions": [
+  {
+   "id": "dock-code",
+   "name": "VS Code",
+   "kind": "app",
+   "state": "Running",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "keys-copy",
+   "name": "Copy",
+   "kind": "keys",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "macro-standup",
+   "name": "Stand-up notes",
+   "kind": "macro",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "layout-split",
+   "name": "Split screen",
+   "kind": "window-layout",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "proj-site",
+   "name": "Website",
+   "kind": "project",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "snip-sig",
+   "name": "Signature",
+   "kind": "snippet",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "pres-next",
+   "name": "Next slide",
+   "kind": "presentation",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "disp-desk",
+   "name": "Desk only",
+   "kind": "display-profile",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "focus-deep",
+   "name": "Deep work",
+   "kind": "focus",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "meet-mute",
+   "name": "Toggle mute",
+   "kind": "meeting",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "discord-deafen",
+   "name": "Deafen",
+   "kind": "discord",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "task-test",
+   "name": "Run tests",
+   "kind": "task",
+   "state": "Succeeded",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "server-web",
+   "name": "Web dev server",
+   "kind": "server",
+   "state": "Running",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "svc-print",
+   "name": "Print Spooler",
+   "kind": "service",
+   "state": "Running",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "wf-deploy",
+   "name": "Deploy preview",
+   "kind": "workflow",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "sound-applause",
+   "name": "Applause",
+   "kind": "sound",
+   "state": "Stopped",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "radio-jazz",
+   "name": "Jazz Radio (FR)",
+   "kind": "radio",
+   "state": "Playing",
+   "available": true,
+   "rev": "3"
+  },
+  {
+   "id": "radio-news",
+   "name": "News 24",
+   "kind": "radio",
+   "state": "Stopped",
+   "available": true,
+   "rev": "1"
+  },
+  {
+   "id": "route-discord",
+   "name": "Discord to headphones",
+   "kind": "audio-route",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "mixer-a1",
+   "name": "A1 gain",
+   "kind": "mixer",
+   "state": "-6",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "mixer-mute-b1",
+   "name": "B1 mute",
+   "kind": "mixer-mute",
+   "state": "1",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "midi-scene",
+   "name": "Scene 1",
+   "kind": "midi",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "osc-fader",
+   "name": "Main fader",
+   "kind": "osc",
+   "state": "Ready",
+   "available": true,
+   "rev": null
+  }
+ ],
+ "shortcuts": [
+  {
+   "id": "terminal",
+   "name": "Terminal",
+   "kind": "app",
+   "state": "Running",
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "mute",
+   "name": "Mute",
+   "kind": "shortcut",
+   "state": null,
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "copy-keys",
+   "name": "Copy",
+   "kind": "keys",
+   "state": null,
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "standup",
+   "name": "Stand-up",
+   "kind": "macro",
+   "state": null,
+   "available": true,
+   "rev": null
+  }
+ ],
+ "profiles": [
+  {
+   "id": "profile-meeting",
+   "name": "Meeting",
+   "kind": "profile",
+   "state": null,
+   "available": true,
+   "rev": null
+  },
+  {
+   "id": "profile-music",
+   "name": "Music",
+   "kind": "profile",
+   "state": null,
+   "available": true,
+   "rev": null
+  }
+ ],
+ "allowListening": true,
+ "allowPower": true,
+ "ducking": false,
+ "micsToUnmute": 1,
+ "equalizer": {
+  "available": false,
+  "enabled": false,
+  "error": "The equalizer is available on Linux only",
+  "freqs": [
+   31,
+   62,
+   125,
+   250,
+   500,
+   1000,
+   2000,
+   4000,
+   8000,
+   16000
+  ],
+  "gains": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "limit": 12
+ },
+ "sleep": [
+  {
+   "id": "Spotify.exe",
+   "at": 1796722000000
+  }
+ ]
+}

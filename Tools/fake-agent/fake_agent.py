@@ -14,6 +14,16 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
                              Last-Event-ID replay of the last 20 copies younger than 2 min; 403 while the clipboard
                              switch is off, 501 on another --os (A/BridgeApi.cs)
   POST /api/bridge/clipboard {"text": …} -> {"ok":true}; 403 switch off, 501 not macOS, 400 no text, 413 over 64 KiB
+  GET  /api/controls/state, /api/controls/levels
+                         the Control Deck state from Fixtures/synthetic/deck/controls-state-<--deck>.json, changed by
+                         the commands below
+  POST /api/run/{id}     runs a shortcut of the served config (hold=true, value=<n> with the stock checks): flips
+                         toggle keys, steps cycle keys; nothing runs on this machine
+  POST /api/controls/command/{kind}
+                         simulated deck commands: volumes, mutes, default devices, media, push-to-talk leases (3 s
+                         renewal, 60 s cap), power-arm then power within 1.5-6 s, panic, actions, equalizer...
+                         Every POST is printed as "ACTION <name> ..." and appended to <state-dir>/actions.log, so a test
+                         or screenshot shows which computer received it. Power never does anything.
 
 TLS uses a self-signed certificate kept in --state-dir, so its SHA-256 pin stays the same across restarts.
 On start it prints a pairing link (the stock https form and this app's nativedeskpanel:// form) and writes it to
@@ -43,6 +53,7 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
   /bridge/copy?text=…   "copy" text on the computer: a clipboard event on every bridge stream
   /bridge/on, /bridge/off   the computer's "Share copied text with the phone" switch (cfgVersion changes)
   /bridge/last       the last text a phone sent (POST /api/bridge/clipboard)
+  /actions           the POSTs this agent received (JSON list); /actions/clear empties it
   /restart           simulate an agent restart: events start again at seq 1 with one queued notification, and
                      open streams close (the app replays ?ev=0 to get it)
 """
@@ -129,6 +140,7 @@ class Agent:
         self.streams_on = True
         self.stream_gen = 0       # bumped to close every open stream
         self.changed = threading.Condition(self.lock)
+        self.deck = DeckSim(self, args.deck or args.os)
         self.bridge_supported = args.os == "macos"
         self.bridge_clipboard = self.bridge_supported and not args.bridge_off
         self.bridge_events = []   # [{seq, text, origin, at}], the last 20, at most 2 minutes old
@@ -251,6 +263,7 @@ class Agent:
             if self.rules_paused and self.rules_paused <= int(time.time() * 1000):
                 self.rules_paused = None
             s["rulesPaused"] = self.rules_paused
+        s["toggles"], s["cycles"] = self.deck.key_states()
         return s
 
     def sample(self, seq):
@@ -322,6 +335,316 @@ def log(message):
     print(time.strftime("%H:%M:%S"), message, flush=True)
 
 
+class DeckSim:
+    """The Control Deck and shortcut runs, simulated in memory. Nothing here touches this machine."""
+
+    LEASE_MS, LEASE_MAX_MS = 3000, 60000
+
+    def __init__(self, agent, platform):
+        self.agent = agent
+        self.lock = threading.Lock()
+        name = {"windows": "controls-state-windows.json", "linux": "controls-state-linux-full.json",
+                "macos": "controls-state-macos.json"}[platform]
+        with open(os.path.join(FIXTURES, "synthetic", "deck", name)) as f:
+            self.state = json.load(f)
+        for timer in self.state.get("sleep") or []:
+            timer["at"] = self.now() + 20 * 60000  # a running timer, as if set just now
+        self.toggles, self.cycles = {}, {}
+        self.leases = {}          # lease -> {device, started, expires}
+        self.mic_original = {}    # device -> muted before the first hold
+        self.nonces = {}          # nonce -> (action, issued ms)
+        self.value_times = {}     # shortcut id -> [ms of accepted values]
+        self.log = []
+        self.log_path = os.path.join(agent.args.state_dir, "actions.log")
+
+    @staticmethod
+    def now():
+        return int(time.time() * 1000)
+
+    # -- reads
+    def snapshot(self):
+        with self.lock:
+            self.sweep()
+            return json.loads(json.dumps(self.state))
+
+    def levels(self):
+        t = time.time()
+        with self.lock:
+            devices = [{"id": d["id"], "peak": 0 if d.get("muted") else round(0.05 + 0.3 * abs(math.sin(t * 3 + i)), 4)}
+                       for i, d in enumerate(self.state["audio"]["devices"]) if d["direction"] == "output"]
+            sessions = [{"id": s_["id"], "peak": 0 if s_.get("muted") else round(0.02 + 0.4 * abs(math.sin(t * 5 + i)), 4)}
+                        for i, s_ in enumerate(self.state["audio"]["sessions"])]
+        return {"devices": devices, "sessions": sessions}
+
+    def key_states(self):
+        with self.lock:
+            return dict(self.toggles), dict(self.cycles)
+
+    # -- the action log
+    def record(self, method, path, status, answer):
+        entry = {"at": self.now(), "host": self.agent.args.name, "method": method, "path": path, "status": status,
+                 "ok": status == 200 and (answer is None or answer.get("ok", True))}
+        with self.lock:
+            self.log = (self.log + [entry])[-500:]
+        log(f"ACTION {self.agent.args.name}: {method} {path} -> {status} {json.dumps(answer) if answer else ''}")
+        with open(self.log_path, "a") as f:
+            f.write(json.dumps(entry) + "\n")
+
+    def actions(self):
+        with self.lock:
+            return list(self.log)
+
+    def clear_actions(self):
+        with self.lock:
+            self.log = []
+
+    # -- shortcuts
+    def shortcuts(self):
+        return {s_["id"]: s_ for s_ in (self.agent.resources.get("config", {}).get("config", {}).get("shortcuts") or [])}
+
+    def fake(self, what, sid):
+        """What a stock agent keeps on the computer and never sends: a key's value range, a cycle key's steps. The
+        fixture gives them under "fakeAgent" next to "config"."""
+        return ((self.agent.resources.get("config", {}).get("fakeAgent") or {}).get(what) or {}).get(sid)
+
+    def run(self, sid, q):
+        keys = self.shortcuts()
+        key = keys.get(sid)
+        hold = q.get("hold") == "true"
+        if key is None:
+            return 500, {"type": "https://tools.ietf.org/html/rfc9110#section-15.6.1", "title": "An error occurred while processing your request.",
+                         "status": 500, "detail": "The shortcut failed. The agent log on the computer has the details."}
+        if "value" in q:
+            if hold:
+                return 400, {"error": "A long press takes no value."}
+            rng = self.fake("values", sid)
+            if not rng:
+                return 400, {"error": "This shortcut takes no value."}
+            try:
+                v = float(q["value"])
+            except ValueError:
+                return 400, {"error": "The value must be a number."}
+            if not (rng["min"] <= v <= rng["max"]):
+                return 400, {"error": f"The value must be from {rng['min']:g} to {rng['max']:g}."}
+            with self.lock:
+                now = self.now()
+                times = [t for t in self.value_times.get(sid, []) if now - t < 1000]
+                if len(times) >= 4:
+                    return 429, {"error": "At most 4 values a second for one shortcut."}
+                self.value_times[sid] = times + [now]
+            return 200, None
+        if hold:
+            if not key.get("hold"):
+                return 500, {"type": "https://tools.ietf.org/html/rfc9110#section-15.6.1", "status": 500,
+                             "detail": "The shortcut failed. The agent log on the computer has the details."}
+            return 200, None
+        with self.lock:
+            if key.get("toggle"):
+                self.toggles[sid] = not self.toggles.get(sid, False)
+            if key.get("cycle"):
+                steps = self.fake("cycles", sid) or []
+                if steps:
+                    last = self.cycles.get(sid)
+                    self.cycles[sid] = steps[(steps.index(last) + 1) % len(steps)] if last in steps else steps[0]
+        return 200, None
+
+    # -- deck commands
+    def device(self, did):
+        return next((d for d in self.state["audio"]["devices"] if d["id"] == did), None)
+
+    def sweep(self):
+        now = self.now()
+        for lease, l in list(self.leases.items()):
+            if l["expires"] <= now:
+                del self.leases[lease]
+        for did, muted in list(self.mic_original.items()):
+            if not any(l["device"] == did for l in self.leases.values()):
+                d = self.device(did)
+                if d:
+                    d["muted"] = muted
+                del self.mic_original[did]
+
+    def command(self, kind, q):
+        ok = lambda **extra: dict({"ok": True, "error": None, "lease": None}, **extra)
+        fail = lambda text, **extra: dict({"ok": False, "error": text, "lease": None}, **extra)
+        did, op, value, lease = q.get("id", ""), q.get("op", ""), q.get("value"), q.get("lease")
+        num = int(value) if value not in (None, "") and value.lstrip("-").isdigit() else None
+        with self.lock:
+            self.sweep()
+            st, audio = self.state, self.state["audio"]
+            if kind == "device":
+                d = self.device(did)
+                if not d or not audio["available"] or (num is not None and not 0 <= num <= 100):
+                    return fail("Audio device is unavailable")
+                if "muted" in q:
+                    d["muted"] = q["muted"] == "true"
+                if num is not None:
+                    if op in ("left", "right") and d.get("channelVolumes"):
+                        d["channelVolumes"][0 if op == "left" else 1] = num
+                    else:
+                        d["volume"] = num
+                        if d.get("channelVolumes"):
+                            d["channelVolumes"] = [num] * len(d["channelVolumes"])
+                return ok()
+            if kind == "session":
+                s_ = next((x for x in audio["sessions"] if x["id"] == did), None)
+                if not s_:
+                    return fail("Application audio session ended")
+                if "muted" in q:
+                    s_["muted"] = q["muted"] == "true"
+                if num is not None:
+                    s_["volume"] = max(0, min(100, num))
+                return ok()
+            if kind == "default":
+                d = self.device(did)
+                if not d:
+                    return fail("This control is unavailable on the selected device")
+                roles = {"console": [0], "media": [1], "communications": [2]}.get(op, [0, 1, 2])
+                for r in roles:
+                    (audio.setdefault("defaults", {}) or {})[f"{d['direction']}:{r}"] = did
+                if 0 in roles:
+                    for x in audio["devices"]:
+                        if x["direction"] == d["direction"]:
+                            x["default"] = x["id"] == did
+                return ok()
+            if kind == "media":
+                p = next((m for m in st["media"] if m["id"] == did), None)
+                if not p:
+                    return fail("This control is unavailable on the selected device")
+                if op == "playpause":
+                    p["playing"] = not p["playing"]
+                elif op in ("next", "prev"):
+                    p["position"] = 0
+                elif op == "seek" and num is not None:
+                    p["position"] = max(0, min(p["duration"], num))
+                elif op == "shuffle":
+                    p["shuffle"] = num == 1
+                elif op == "repeat":
+                    p["repeat"] = ["None", "Track", "List"][num if num in (0, 1, 2) else 0]
+                return ok()
+            if kind == "ptt":
+                now = self.now()
+                if op == "begin":
+                    d = self.device(did)
+                    if not d or d["direction"] != "input":
+                        return fail("Microphone is unavailable")
+                    self.mic_original.setdefault(did, d["muted"])
+                    d["muted"] = False
+                    token = secrets.token_hex(16)
+                    self.leases[token] = {"device": did, "started": now, "expires": now + self.LEASE_MS}
+                    return ok(lease=token)
+                l = self.leases.get(lease or "")
+                if op == "renew" and l and now - l["started"] < self.LEASE_MAX_MS:
+                    l["expires"] = min(now + self.LEASE_MS, l["started"] + self.LEASE_MAX_MS)
+                    return ok()
+                if op == "end" and l:
+                    del self.leases[lease]
+                    self.sweep()
+                    return ok()
+                return fail("This control is unavailable on the selected device")
+            if kind == "power-arm":
+                if not st.get("allowPower") or did not in ("sleep", "restart", "shutdown", "hibernate"):
+                    return fail("Enable power controls in desktop settings")
+                nonce = secrets.token_hex(16)
+                self.nonces[nonce] = (did, self.now())
+                return ok(lease=nonce)
+            if kind == "power":
+                item = self.nonces.pop(lease or "", None)
+                if not st.get("allowPower") or not item or item[0] != did or not 1500 <= self.now() - item[1] <= 6000:
+                    return fail("Hold the power button to confirm")
+                log(f"(simulated) power action '{did}' confirmed; nothing happens on this machine")
+                return ok()
+            if kind == "panic":
+                for d in audio["devices"]:
+                    if d["direction"] == "input" and not d["muted"]:
+                        st["micsToUnmute"] = st.get("micsToUnmute", 0) + 1
+                    d["muted"] = True
+                self.leases.clear()
+                self.mic_original.clear()
+                return ok()
+            if kind == "mics-camera-off":
+                for d in audio["devices"]:
+                    if d["direction"] == "input":
+                        if not d["muted"]:
+                            st["micsToUnmute"] = st.get("micsToUnmute", 0) + 1
+                        d["muted"] = True
+                return fail("Camera not turned off: OBS is not connected", mics="muted", camera="not-connected")
+            if kind == "mics-on":
+                if not st.get("micsToUnmute"):
+                    return fail("No microphone muted by PhoneBox to unmute", mics="none")
+                for d in audio["devices"]:
+                    if d["direction"] == "input":
+                        d["muted"] = False
+                st["micsToUnmute"] = 0
+                return ok(mics="unmuted")
+            if kind == "action":
+                if did.startswith("shortcut:"):
+                    return ok() if any(x["id"] == did[9:] for x in st["shortcuts"]) else fail("Configured shortcut is missing")
+                a = next((x for x in st["actions"] if x["id"] == did), None)
+                if not a:
+                    return fail("Choose a configured control in desktop settings")
+                if a["kind"] == "radio":
+                    playing = a.get("state") == "Playing" and op in ("toggle", "stop")
+                    for x in st["actions"]:
+                        if x["kind"] == "radio":
+                            x["state"] = "Stopped"
+                    a["state"] = "Stopped" if playing else "Playing"
+                elif a["kind"] in ("task", "server"):
+                    a["state"] = "Stopped" if op == "stop" else "Running"
+                elif a["kind"] == "sound":
+                    a["state"] = "Playing"
+                elif a["kind"] == "mixer" and num is not None:
+                    a["state"] = str(num)
+                elif a["kind"] == "mixer-mute" and num is not None:
+                    a["state"] = str(num)
+                return ok()
+            if kind == "sound-stop":
+                for x in st["actions"]:
+                    if x["kind"] in ("sound", "radio") and (not did or x["id"] == did):
+                        x["state"] = "Stopped"
+                return ok()
+            if kind == "profile":
+                return ok() if any(p["id"] == did for p in st["profiles"]) else fail("Audio profile is missing")
+            if kind == "duck":
+                st["ducking"] = op != "off"
+                return ok()
+            if kind == "sleep":
+                st["sleep"] = [t for t in st["sleep"] if t["id"] != did]
+                if num and num > 0:
+                    st["sleep"].append({"id": did, "at": self.now() + min(num, 360) * 60000})
+                return ok()
+            if kind == "brightness":
+                m = next((x for x in st["monitors"] if x["id"] == did and x.get("brightness") is not None), None)
+                if not m or num is None or not 0 <= num <= 100:
+                    return fail("This control is unavailable on the selected device")
+                m["brightness"] = num
+                return ok()
+            if kind == "power-plan":
+                if not any(p["id"] == did for p in st["powerPlans"]):
+                    return fail("This control is unavailable on the selected device")
+                for p in st["powerPlans"]:
+                    p["state"] = "Active" if p["id"] == did else "Available"
+                return ok()
+            if kind in ("desktop", "lock", "monitor-off"):
+                return ok()
+            if kind == "equalizer":
+                eq = st.get("equalizer") or {}
+                if not eq.get("available"):
+                    return fail("This control is unavailable on the selected device")
+                if op == "on":
+                    eq["enabled"] = True
+                elif op == "off":
+                    eq["enabled"] = False
+                elif op == "reset":
+                    eq["gains"] = [0] * len(eq["gains"])
+                elif op == "band" and did.isdigit() and num is not None and int(did) < len(eq["gains"]):
+                    eq["gains"][int(did)] = num / 10
+                else:
+                    return fail("This control is unavailable on the selected device")
+                return ok()
+            return fail("Unknown control action")
+
+
 def make_handler(agent):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -367,6 +690,14 @@ def make_handler(agent):
                 return self.stream()
             if path == "/api/bridge/stream":
                 return self.bridge_stream()
+            if path == "/api/controls/state":
+                return self.reply(200, agent.deck.snapshot())
+            if path == "/api/controls/levels":
+                return self.reply(200, agent.deck.levels())
+            if path == "/api/controls/listen":
+                return self.listen()
+            if path in ("/api/shortcuts/icon", "/api/controls/radio-logo"):
+                return self.reply(404)
             name = path[len("/api/"):] if path.startswith("/api/") else ""
             if name in agent.resources:
                 return self.reply(200, agent.resource(name))
@@ -489,11 +820,40 @@ def make_handler(agent):
             agent.bridge_publish(text, self.headers.get("X-PhoneBox-Device"))
             log(f"bridge: a phone sent {len(text)} characters to the clipboard")
             return self.reply(200, {"ok": True})
+        def listen(self):
+            """A quiet 440 Hz tone as the stock NDJSON packets (16-bit stereo, 48 kHz, 100 ms each)."""
+            if not agent.deck.state.get("allowListening"):
+                return self.reply(403)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.close_connection = True
+            log("listen opened")
+            rate, frames, phase = 48000, 4800, 0
+            try:
+                while True:
+                    samples = bytearray()
+                    for i in range(frames):
+                        v = int(1500 * math.sin(2 * math.pi * 440 * (phase + i) / rate))
+                        samples += v.to_bytes(2, "little", signed=True) * 2
+                    phase += frames
+                    line = json.dumps({"rate": rate, "channels": 2, "bits": 16, "encoding": "Pcm",
+                                       "data": base64.b64encode(bytes(samples)).decode()}) + "\n"
+                    data = line.encode()
+                    self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
+                    self.wfile.flush()
+                    time.sleep(0.1)
+            except (BrokenPipeError, ConnectionResetError, ssl.SSLError, OSError):
+                pass
+            finally:
+                log("listen closed")
 
         def do_POST(self):
             if self.dropped():
                 return
-            path = urllib.parse.urlsplit(self.path).path
+            url = urllib.parse.urlsplit(self.path)
+            path = url.path
             length = int(self.headers.get("Content-Length") or 0)
             if path == "/api/bridge/clipboard":
                 authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
@@ -513,6 +873,17 @@ def make_handler(agent):
                     answer = {"pausedUntil": agent.rules_paused}
                 log(f"rules paused for {minutes} min" if minutes else "rules resumed")
                 return self.reply(200, answer)
+            if path.startswith("/api/run/") or path.startswith("/api/controls/command/"):
+                authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
+                if not authorized:
+                    return self.reply(403)
+                query = {k: v[-1] for k, v in urllib.parse.parse_qs(url.query, keep_blank_values=True).items()}
+                if path.startswith("/api/run/"):
+                    status, answer = agent.deck.run(urllib.parse.unquote(path[len("/api/run/"):]), query)
+                else:
+                    status, answer = 200, agent.deck.command(urllib.parse.unquote(path[len("/api/controls/command/"):]), query)
+                agent.deck.record(self.command, self.path, status, answer)
+                return self.reply(status, answer)
             if path != "/api/pair/claim" or length > 1024 or self.headers.get("Origin"):
                 return self.reply(403)
             try:
@@ -621,6 +992,16 @@ def control_server(agent, port):
                 self.end_headers()
                 self.wfile.write(data)
                 return
+            elif url.path == "/actions":
+                data = json.dumps(agent.deck.actions(), indent=1).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            elif url.path == "/actions/clear":
+                agent.deck.clear_actions()
             else:
                 self.send_response(404)
                 self.end_headers()
@@ -650,6 +1031,8 @@ def main():
     parser.add_argument("--config", default=None,
                         help="/api/config fixture to serve (path under Fixtures/, default stock-0.10.19/state/config.json)")
     parser.add_argument("--bridge-off", action="store_true", help="start with the bridge clipboard switch off (--os macos)")
+    parser.add_argument("--deck", default=None, choices=["windows", "linux", "macos"],
+                        help="Control Deck state to simulate (default: --os)")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     args.advertise = args.advertise or local_address()
