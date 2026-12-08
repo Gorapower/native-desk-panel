@@ -1,0 +1,39 @@
+{
+ "quotes": [
+  {
+   "code": "sh000001",
+   "name": "上证指数",
+   "price": 3639.59,
+   "prevClose": 3600.62,
+   "change": 38.97,
+   "changePct": 1.08,
+   "market": "A",
+   "time": "20261208161427",
+   "englishName": null
+  },
+  {
+   "code": "hk00700",
+   "name": "腾讯控股",
+   "price": 349.4,
+   "prevClose": 339.2,
+   "change": 10.2,
+   "changePct": 3.01,
+   "market": "HK",
+   "time": "2026/12/08 16:08:17",
+   "englishName": "TENCENT"
+  },
+  {
+   "code": "usaapl",
+   "name": "苹果",
+   "price": 351.86,
+   "prevClose": 349.46,
+   "change": 2.4,
+   "changePct": 0.69,
+   "market": "US",
+   "time": "2026-12-08 12:16:40",
+   "englishName": "Apple Inc."
+  }
+ ],
+ "updated": 1796750213660,
+ "error": null
+}

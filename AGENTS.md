@@ -49,7 +49,7 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   `PhonePanelController`. Haptics for new views go through `PhoneHaptics` (a no-op on iPad). Broadcast Wake-on-LAN on
   a device waits for Apple's multicast entitlement (INV-3).
   Still out of scope until their slice lands: other
-  real widget views (S7, S11), localization (S18), signing/TestFlight.
+  real widget views (S7), localization (S18), signing/TestFlight.
   Discord, OBS, Spotify and Plex (S10) are in: `Kit/Discord/`, `Kit/OBS/`, `Kit/Streaming/` (`ServiceClient` wraps a
   host's `DeckClient` and keeps the agent's reason for a 400; `ServiceFeed` is one host's shared read of one route);
   live services are pending real-host validation.
@@ -60,6 +60,17 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   clipboard history, GitHub stars and review requests, websites, printers, camera, photo frame, calendar, Steam) read
   through `ServiceFeed` and send commands once through `ServiceClient`; the Home Assistant dashboard loads in a web
   view from `config.homeAssistant`; live services are pending real-host validation.
+  Web data and Custom HTML (S11) are in (`Kit/Web/`, `App/Sources/Widgets/Web/`, `…/CustomHTML/`). The phone fetches
+  weather, air, Hacker News, rates, crypto and pictures itself through `PublicWebFetcher` (ephemeral session, system
+  trust, `https` only, nothing of the agent's in the request) into a host-scoped `WebFeed` (`WebFeeds`, by host and
+  key), only while a widget watches it; feeds, stocks and the stock forum are the host's own reads (`ServiceFeed`).
+  Custom HTML is this slice's only web view: a page by address gets nothing, the user's HTML runs in an
+  `<iframe sandbox="allow-scripts">` inside a wrapper loaded with no base address; its prelude opens a `MessageChannel`
+  and hands one end, with a per-web-view nonce, to a relay in the isolated `phonebox` JavaScript world, the only code
+  that reaches the app (the frame cannot leave its `srcdoc`; a page by address sits in its own bridge-free frame). `HTMLBridge` is bound to the widget's host: `run` only for ids in that
+  host's `config.shortcuts`, sent once (values paced, 429 not retried), `goto` and touches only on that panel. The web
+  view gives up the first responder when a touch ends (else the pager hangs removing its page). The clock's weather
+  line (S4) and the night screen's (S13) can read `WeatherReport.feed(host:place:)`.
   The macOS phone bridge (S17) is in:
   each host's `HostConnection` owns a `HostBridge` that follows that host's `/api/bridge/stream` and sets the
   pasteboard only while the app is in front, a `PasteButton` sends to that host, and the Share extension
@@ -174,7 +185,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 573 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
+Expected: `kit-test` ends with `Executed 606 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -297,6 +308,15 @@ curl localhost:18767/dictate/last    # the last dictated text or key
 Wake-on-LAN: `kill -USR2 <pid>` until the panel shows Offline, then **Wake Studio PC**. The packets carry only the
 fixture MAC; to see them, listen on the Mac in an attached ssh session (`python3 -u` with a UDP socket bound to
 `0.0.0.0:9`). Never point a wake at a real machine's MAC.
+
+Web data and Custom HTML (S11): `--config synthetic/config/web.json --resource feeds=synthetic/web/feeds.json
+--resource stocks=synthetic/web/stocks.json --resource stocks/minutes=synthetic/web/stocks-minutes.json
+--resource guba=synthetic/web/guba.json` puts all 13 S11 widgets on five pages (`weather`, `markets`, `news`, `charts`,
+`html`). Weather, air, Hacker News, rates, crypto and the picture come from the real services (the Simulator needs the
+internet); tests use `synthetic/web/recorded/`. The `html` page has a live dashboard (CPU, RAM, the phone's weather), a
+**Mute** button (`run('mute')`, on the allow-list), **Shutdown** (`run('shutdown')`, not on it: nothing is sent), a
+slider on the value key `level` and `goto('weather')`; `curl localhost:18767/actions` shows what reached the agent.
+Opening a headline (`POST /api/feeds/open`) is only logged.
 
 With `--os macos` it also serves the phone bridge (`GET /api/bridge/stream`, `POST /api/bridge/clipboard`; any other
 `--os` answers 501 like a stock Linux or Windows agent):

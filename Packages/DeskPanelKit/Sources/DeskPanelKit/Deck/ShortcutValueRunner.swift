@@ -21,17 +21,23 @@ public final class ShortcutValueRunner {
 
     public let client: DeckClient
     public let gap: TimeInterval
+    /// Tries a value refused as too fast (429) once more a second later. Off for Custom HTML, whose runs are never
+    /// sent twice.
+    public let retriesTooFast: Bool
+    /// Asked right before a value goes out: false drops it (Custom HTML: the shortcut left the allow-list meanwhile).
+    public var allows: ((String) -> Bool)?
     /// Called with a sentence when a value was refused or got no answer.
     public var onProblem: ((String, ShortcutRunError) -> Void)?
     private var keys: [String: Key] = [:]
     private let clock: @Sendable () -> TimeInterval
     private let sleep: @Sendable (TimeInterval) async throws -> Void
 
-    public init(client: DeckClient, gap: TimeInterval = ShortcutValueRunner.standardGap,
+    public init(client: DeckClient, gap: TimeInterval = ShortcutValueRunner.standardGap, retriesTooFast: Bool = true,
                 clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
                 sleep: @escaping @Sendable (TimeInterval) async throws -> Void = HostConnection.taskSleep) {
         self.client = client
         self.gap = gap
+        self.retriesTooFast = retriesTooFast
         self.clock = clock
         self.sleep = sleep
     }
@@ -63,6 +69,12 @@ public final class ShortcutValueRunner {
         keys[id] = key
         Task { [weak self] in
             guard let self else { return }
+            // asked right before it goes: the shortcut may have left the list since the value was taken
+            if let allows = self.allows, !allows(id) {
+                self.keys[id]?.busy = false
+                if self.keys[id]?.next != nil { self.pump(id) }
+                return
+            }
             var failure: ShortcutRunError?
             do { try await self.client.run(.value(id: id, value: next.value)) } catch let error as ShortcutRunError {
                 failure = error
@@ -72,7 +84,7 @@ public final class ShortcutValueRunner {
             self.keys[id]?.busy = false
             if self.keys[id]?.next != nil { self.pump(id); return }
             guard let failure else { return }
-            if failure == .tooFast, !next.retry {
+            if failure == .tooFast, !next.retry, self.retriesTooFast {
                 try? await self.sleep(1)
                 guard let key = self.keys[id], key.sentAt == sentAt, !key.busy, key.next == nil else { return }
                 self.keys[id]?.next = (next.value, true)

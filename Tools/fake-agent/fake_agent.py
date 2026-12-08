@@ -50,6 +50,8 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
   GET  /api/wake/macs; POST /api/phone/battery, /api/dictate
                          the phone extras (phone_sim.py): the fixture MAC, battery reports and dictation with the
                          stock checks; nothing is typed on this machine
+  POST /api/feeds/open?id=  News feeds (S11): an article of `--resource feeds=…` is "opened" (logged only); 400 for an
+                         unknown id or one without a link, like the stock agent
   POST /api/widget/{page}/{widget}/note|checklist
                          the phone's Note and Checklist writes with the stock version check (widget_edits.py): a
                          write over an older version is a 409; /config/bump on the control port makes the next conflict
@@ -1208,6 +1210,22 @@ def make_handler(agent):
                     log(f"battery report: level={query.get('level')} plugged={query.get('plugged')} -> {status}")
                     agent.deck.record(self.command, self.path, status, answer)
                 return self.reply(status, answer)
+            if path == "/api/feeds/open":  # News feeds (S11): opens an article on the computer; here it is only logged
+                if not authorized:
+                    return self.reply(403)
+                item = urllib.parse.parse_qs(url.query).get("id", [""])[0]
+                items = {i.get("id"): i for i in (agent.resources.get("feeds") or {}).get("items", [])}
+                if not (agent.resources.get("feeds") or {}).get("canOpen"):
+                    status, answer = 400, {"error": "Opening articles is off: turn on \"Open articles on the PC\" in the News feeds widget's settings"}
+                elif item not in items:
+                    status, answer = 400, {"error": "That headline is no longer in the list"}
+                elif not items[item].get("openable"):
+                    status, answer = 400, {"error": "This headline has no link"}
+                else:
+                    status, answer = 200, {"ok": True}
+                    log(f"feeds: open article {item} (nothing done)")
+                agent.deck.record(self.command, self.path, status, answer)
+                return self.reply(status, answer)
             if widget_edits.handles(path):
                 if not authorized:
                     return self.reply(403)
@@ -1256,7 +1274,7 @@ def make_handler(agent):
 
 FIXTURE_NOW = 1796712152260  # the agent clock the synthetic/ai fixtures were written at
 TIME_KEYS = {"resetsAt", "updatedAt", "since", "startedAt", "turnStartedAt", "lastRequestAt", "codexCompletedAt",
-             "at", "createdAt", "expiresAt", "alwaysNotBefore", "now"}
+             "at", "createdAt", "expiresAt", "alwaysNotBefore", "now", "published", "updated"}
 
 
 def shift_times(value, delta=None):

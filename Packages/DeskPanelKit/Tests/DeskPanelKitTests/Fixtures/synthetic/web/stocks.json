@@ -1,0 +1,50 @@
+{
+ "quotes": [
+  {
+   "code": "sh000001",
+   "name": "上证指数",
+   "price": 3381.42,
+   "prevClose": 3360.1,
+   "change": 21.32,
+   "changePct": 0.63,
+   "market": "sh",
+   "time": "20261208150003",
+   "englishName": "SSE Composite"
+  },
+  {
+   "code": "sz399001",
+   "name": "深证成指",
+   "price": 10712.8,
+   "prevClose": 10760.05,
+   "change": -47.25,
+   "changePct": -0.44,
+   "market": "sz",
+   "time": "20261208150003",
+   "englishName": "SZSE Component"
+  },
+  {
+   "code": "hk00700",
+   "name": "腾讯控股",
+   "price": 512.5,
+   "prevClose": 512.5,
+   "change": 0,
+   "changePct": 0,
+   "market": "hk",
+   "time": "2026/12/08 16:08:01",
+   "englishName": "Tencent"
+  },
+  {
+   "code": "usAAPL",
+   "name": "苹果",
+   "price": 241.37,
+   "prevClose": 238.9,
+   "change": 2.47,
+   "changePct": 1.03,
+   "market": "us",
+   "time": "2026-12-07 16:00:00",
+   "englishName": "Apple Inc."
+  }
+ ],
+ "updated": 1796712152260,
+ "error": null
+}

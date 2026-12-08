@@ -32,6 +32,8 @@ public struct AgentState: Decodable, Equatable, Sendable {
     public var readings = SystemReadings()
     /// What plays and the volume: `media`, `audio` and `mediaAudio` (S5).
     public var playback = MediaReadings()
+    /// The whole answer as the agent sent it, for Custom HTML widgets (`phonebox.on('state')`, S11).
+    public var json: JSONValue?
 
     public init(ts: Int64? = nil, host: String? = nil, os: String? = nil, cfgVersion: String? = nil,
                 pushVersion: Int64? = nil, evSeq: Int64? = nil, events: [PanelEvent] = [], pc: PCSnapshot? = nil,
@@ -75,6 +77,7 @@ public struct AgentState: Decodable, Equatable, Sendable {
             .compactMapValues(\.stringValue) ?? [:]
         readings = (try? SystemReadings(from: decoder)) ?? SystemReadings()
         playback = (try? MediaReadings(from: decoder)) ?? MediaReadings()
+        json = try? JSONValue(from: decoder)
     }
 }
 
