@@ -1,0 +1,18 @@
+{
+ "ok": true,
+ "media": {
+  "app": "Chrome",
+  "title": "Fixture video",
+  "artist": "Channel",
+  "album": "",
+  "playing": true,
+  "posMs": 12000,
+  "durMs": 600000,
+  "artId": 8,
+  "canSeek": true,
+  "playbackRate": 1.0,
+  "players": 2,
+  "playerIndex": 1,
+  "ageMs": 0
+ }
+}
