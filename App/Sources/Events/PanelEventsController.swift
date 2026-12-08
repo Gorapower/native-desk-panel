@@ -51,6 +51,9 @@ final class PanelEventsController {
     @ObservationIgnored var closeOverlays: () -> Void = {}
     /// Starts the view's idle time again; set by the view.
     @ObservationIgnored var resetIdle: () -> Void = {}
+    /// The panel's display (night screen, dim), set by the view: notifications wake it, and sounds and vibration
+    /// keep quiet while the night screen shows.
+    @ObservationIgnored weak var display: PanelDisplayController?
     /// The session's state revision whose rule list was looked at last.
     @ObservationIgnored private var rulesChecked: Int?
     /// Requests that arrive together are looked at together: the queue waits this long after the first one.
@@ -85,6 +88,8 @@ final class PanelEventsController {
         var context = PageSwitcher.Context(layout: layout, currentIndex: scene.pageIndex,
                                            settings: SwitchSettings(config: config))
         context.overlayOpen = overlayOpen
+        context.night = display?.nightOn == true
+        context.promptShown = display?.promptShown == true
         context.rulesPausedUntil = connection.state?.rulesPaused.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
         context.idleDue = scene.idleReturnDue(at: now, overlayOpen: overlayOpen)
         return context
@@ -135,10 +140,13 @@ final class PanelEventsController {
     private func notify(_ notification: PanelNotification, at now: Date) {
         toast = Toast(notification: notification, until: now.addingTimeInterval(notification.seconds))
         let settings = FeedbackSettings(config: config)
-        if settings.chimes(notification), chimeWindow.take(at: now) {
+        // The chime is decided before the night screen wakes: it keeps quiet at night, and one kept quiet does not
+        // open the window for the next.
+        if settings.chimes(notification), display?.nightOn != true, chimeWindow.take(at: now) {
             feedback.chime(settings: settings, connection: connection)
         }
-        if notification.vibrate, settings.vibrate { feedback.vibrate(notification.vibration) }
+        display?.notified(notification, at: now)
+        if notification.vibrate, settings.vibrate, display?.nightOn != true { feedback.vibrate(notification.vibration) }
     }
 
     func dismissToast() {
@@ -223,7 +231,9 @@ final class PanelEventsController {
             batchUntil = nil
         }
         let step = switcher.pump(context, at: now)
-        if step.buzz { feedback.vibrateIfAllowed(.countdown, settings: FeedbackSettings(config: config)) }
+        if step.buzz, display?.nightOn != true {
+            feedback.vibrateIfAllowed(.countdown, settings: FeedbackSettings(config: config))
+        }
         apply(step, layout: layout)
         setNotice(step.notice)
         syncPause()

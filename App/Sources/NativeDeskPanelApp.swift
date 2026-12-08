@@ -3,6 +3,8 @@ import SwiftUI
 
 @main
 struct NativeDeskPanelApp: App {
+    /// Answers which orientations the panel on screen allows (`display.orientation`).
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var registry = AppEnvironment.makeRegistry()
     @Environment(\.scenePhase) private var scenePhase
 

@@ -28,6 +28,8 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
                          renewal, 60 s cap), power-arm then power within 1.5-6 s, panic, actions, equalizer...
                          Every POST is printed as "ACTION <name> ..." and appended to <state-dir>/actions.log, so a test
                          or screenshot shows which computer received it. Power never does anything.
+  GET  /api/wallpaper?v=…[&page=…]   a generated PNG (the wallpaper, or a page's own picture)
+  GET  /api/photos, /api/photos/{id} three generated Photo frame pictures, like the stock list and picture routes
 
 TLS uses a self-signed certificate kept in --state-dir, so its SHA-256 pin stays the same across restarts.
 On start it prints a pairing link (the stock https form and this app's nativedeskpanel:// form) and writes it to
@@ -64,6 +66,9 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
 
 import argparse
 import base64
+import colorsys
+import struct
+import zlib
 import hashlib
 import json
 import math
@@ -84,6 +89,38 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 FIXTURES = os.path.join(REPO, "Packages", "DeskPanelKit", "Tests", "DeskPanelKitTests", "Fixtures")
 CODE_LIFETIME = 5 * 60
+
+
+PHOTO_IDS = ["dawn", "harbor", "forest"]
+_pictures = {}
+
+
+def picture_png(seed, width=480, height=270):
+    """A soft two-color gradient with a few rings, made from `seed`: stands in for an uploaded picture."""
+    if seed in _pictures:
+        return _pictures[seed]
+    rnd = random.Random(seed)
+    h1, h2 = rnd.random(), rnd.random()
+    c1 = [int(v * 255) for v in colorsys.hsv_to_rgb(h1, 0.65, 0.9)]
+    c2 = [int(v * 255) for v in colorsys.hsv_to_rgb(h2, 0.75, 0.45)]
+    rings = [(rnd.uniform(0, width), rnd.uniform(0, height), rnd.uniform(30, 120)) for _ in range(4)]
+    rows = bytearray()
+    for y in range(height):
+        rows.append(0)
+        for x in range(width):
+            t = (x / width + y / height) / 2
+            px = [int(a + (b - a) * t) for a, b in zip(c1, c2)]
+            for cx, cy, r in rings:
+                d = math.hypot(x - cx, y - cy)
+                if abs(d - r) < 3:
+                    px = [min(255, v + 60) for v in px]
+            rows.extend(px)
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(bytes(rows), 6)) + chunk(b"IEND", b""))
+    _pictures[seed] = png
+    return png
 
 
 def local_address():
@@ -670,6 +707,14 @@ def make_handler(agent):
             self.end_headers()
             self.wfile.write(data)
 
+        def reply_bytes(self, data, content_type):
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Cache-Control", "private, max-age=86400")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
         def dropped(self):
             if agent.dropping:
                 self.close_connection = True
@@ -705,6 +750,17 @@ def make_handler(agent):
                 return self.listen()
             if path in ("/api/shortcuts/icon", "/api/controls/radio-logo"):
                 return self.reply(404)
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if path == "/api/wallpaper":
+                page = query.get("page", [""])[0]
+                return self.reply_bytes(picture_png("page:" + page if page else "wallpaper"), "image/png")
+            if path == "/api/photos":
+                return self.reply(200, {"ids": PHOTO_IDS, "error": None, "scanning": False})
+            if path.startswith("/api/photos/"):
+                photo = urllib.parse.unquote(path[len("/api/photos/"):])
+                if photo not in PHOTO_IDS:
+                    return self.reply(404, {"error": "not found"})
+                return self.reply_bytes(picture_png("photo:" + photo), "image/png")
             name = path[len("/api/"):] if path.startswith("/api/") else ""
             if name == "procs/detail" and name in agent.resources:
                 # the recorded detail, for whichever app was asked about (one instance, like the stock answer)

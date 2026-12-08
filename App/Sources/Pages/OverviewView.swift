@@ -3,8 +3,7 @@ import SwiftUI
 
 /// Every page of one host as a thumbnail (its landscape layout), and the panel's buttons: pause the computer's rules,
 /// hold the page shown (no automatic switches), this computer's notifications, the connection screen, and the list of
-/// computers. Later slices add their buttons here: always-on display (S13)
-/// and the phone bridge on a macOS agent (S17).
+/// computers, always-on display (S13) and the phone bridge on a macOS agent (S17).
 struct OverviewView: View {
     let connection: HostConnection
     let layout: PanelLayout
@@ -17,6 +16,9 @@ struct OverviewView: View {
     /// Automatic switching is paused on the page shown.
     var pagePaused = false
     var togglePagePause: () -> Void = {}
+    /// The night screen is on until turned off (AOD).
+    var aodOn = false
+    var toggleAOD: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -49,6 +51,11 @@ struct OverviewView: View {
                                   systemImage: "tray")
                         }
                         .accessibilityIdentifier("overview-inbox")
+                        Button(action: toggleAOD) {
+                            Label(aodOn ? "Always On: On" : "Always On", systemImage: aodOn ? "moon.fill" : "moon")
+                        }
+                        .tint(aodOn ? .indigo : nil)
+                        .accessibilityIdentifier("overview-aod")
                     }
                     .buttonStyle(.bordered)
                 }

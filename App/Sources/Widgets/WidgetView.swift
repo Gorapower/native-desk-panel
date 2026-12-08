@@ -4,6 +4,7 @@ import SwiftUI
 /// One widget on a page: its registered view, or the card that stands in for it.
 struct WidgetView: View {
     let context: WidgetContext
+    @Environment(\.panelLook) private var look
 
     var body: some View {
         Group {
@@ -17,17 +18,17 @@ struct WidgetView: View {
                 StandInCard(context: context).widgetCard()
             }
         }
+        .environment(\.widgetAppearance, look.widget(context.widget, on: context.page.id))
+        .environment(\.widgetFill, look.fill(of: context.widget))
         .accessibilityIdentifier("widget-\(context.page.id)-\(context.widget.id)")
     }
 }
 
 extension View {
-    /// The standard widget card: a rounded, filled tile the widget draws into.
+    /// The standard widget card: a rounded, filled tile the widget draws into, in the host's theme and the
+    /// widget's appearance (corners, padding, fill, border, shadow, font).
     func widgetCard() -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.secondarySystemGroupedBackground),
-                        in: RoundedRectangle(cornerRadius: WidgetMetrics.cornerRadius, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: WidgetMetrics.cornerRadius, style: .continuous))
+        modifier(ThemedCard())
     }
 }
 

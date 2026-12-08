@@ -1,4 +1,55 @@
-# Proof record — S3 widget host and system widgets (2026-12-08)
+# Proof record — S13 Display behavior (2026-12-08)
+
+Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. Rebased on S3 and S6.
+
+| Check | Agent | Result |
+| --- | --- | --- |
+| `swift test` (DeskPanelKit, macOS): display settings from the stock config and the display fixture (bounds, odd values, night rules, paths); night schedule (wrap past midnight, phone clock); power standby (`data`: 12 s silence then the grace, a hiccup shorter than the grace, before the first answer; `power`; a new setting starts over held); night mode (schedule, tap wakes 30 s, a finger on the panel, `night` rule, unreachable delay, `notify` with and without `wake`, AOD exit and the 60 s alert); torch (flash or white screen, minutes, ends with the night screen) and brightness targets; pixel-shift steps and idle dim; themes, accent rule, appearance presets and inheritance (glass drops an inherited border and shadow, `default` resets), bounds, fills, e-ink and `noShadows`; page pictures and photo frame timing and retries | Stock 0.10.19 config recorded for this slice (`Fixtures/stock-0.10.19/display/`) + `synthetic/display/*.json` | 355 run, 353 passed, 2 skipped (the stock tests without a link) |
+| `xcodebuild test -scheme DeskPanelKit`, iPhone 17e / iOS 27.2 | Same | 353 passed, 2 skipped |
+| `xcodebuild test -scheme NativeDeskPanel`, iPhone 17e / iOS 27.2 | none | 11 passed |
+| `curl` against the stock agent | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated config with `display.standby = "data"`, terminal theme, pixel shift, `idleDimMin` 3, night torch `flash`; ports 28975/28976 | Over Wi-Fi `/api/config` says `standby: "off"` (the agent sends the saved mode only to its adb USB phone); `wallpaperRev` arrives as a string (`"-2172275600048297825"`) after an upload and `GET /api/wallpaper?v=` answers the PNG (404 without one); `GET /api/photos` = `{"ids":[],"error":null,"scanning":false}`; pages carry `appearance`, `photoBg`, `pictureRev` |
+| Simulator runs below, through the T3 Device tools | Fake agent on Linux over the LAN (`--config synthetic/display/display-behavior.json`, or a copy with the schedule off; generated wallpaper, page picture and photos) | Midnight theme with the `home` page's own picture (crop 30 %, zoom 150 %), the glass `system` page over the blurred wallpaper with a flat 40 %-fill widget in its own text color, the `music` page's photo frame picture; terminal and neumorphism themes; status bar hidden; pixel shift moves the panel; night screen by the 22:00–06:30 schedule (the Simulator clock was 02:2x), by AOD from the overview (kept per host across a relaunch) and by the `bedtime` rule; a tap shows AOD's way out; `notify?wake=1` lifts the night screen and shows the toast, AOD returns 30 s later; flashlight falls back to the white screen (no flash on the Simulator); idle dim after 1 min, first touch only brightens; standby: `kill -USR2` → after 12 s + 10 s grace **Screen: Computer not answering: follows Auto-Lock**, back to **Kept on** when the agent answers |
+
+Found on the way: right after pairing, the panel's `.task` (events and display clock) could be cancelled at once and
+never restarted, so a freshly paired computer had no idle return, event queue or display behavior until the panel was
+reopened. The panel now runs its clock as a task tied to `onAppear`/`onDisappear` (reproduced by forgetting and pairing
+again; the scheduled night screen then came up on its own).
+
+Review (3 rounds, gpt-6.2-sol) added: the theme handed explicitly to each hosted page, the wallpaper kept under a
+page's own picture or photos while they load or fail, backdrop retries on the clock, no slide on programmatic page
+changes with e-ink, Single App Mode released when `pin` turns off or the panel leaves (also when the request was still
+out), overflow-safe decoding. Left open: pinning turned back on while a disable request is still out can stay
+unpinned until the next activation (needs `pin` flipped twice within one Guided Access round-trip).
+
+Not exercised on the Simulator (physical-device follow-ups, not claimed): real screen brightness and its restore, the
+camera flash (and that it shows no camera prompt), proximity wake, Auto-Lock actually sleeping the screen after the
+standby release, Guided Access and Single App Mode on a supervised device, `power` standby from a real charger.
+
+| iPhone 17e portrait: Midnight, page picture | Night (schedule) after pairing | White-screen flashlight | Dimmed |
+| --- | --- | --- | --- |
+| ![](s13-iphone-portrait-themed-page-picture.png) | ![](s13-iphone-portrait-night-after-pairing.png) | ![](s13-iphone-portrait-torch-screen.png) | ![](s13-iphone-portrait-dimmed.png) |
+
+| `notify` with `wake` over AOD | Standby released | Neumorphism |
+| --- | --- | --- |
+| ![](s13-iphone-portrait-notify-woke-aod.png) | ![](s13-iphone-portrait-standby-released.png) | ![](s13-iphone-portrait-neumorphism-theme.png) |
+
+| iPhone 17e landscape: glass page over wallpaper | Photo frame page | Terminal theme |
+| --- | --- | --- |
+| ![](s13-iphone-landscape-glass-wallpaper.png) | ![](s13-iphone-landscape-photo-frame-page.png) | ![](s13-iphone-landscape-terminal-theme.png) |
+
+| iPhone 17e landscape: AOD night screen | Dimmed |
+| --- | --- |
+| ![](s13-iphone-landscape-aod-night.png) | ![](s13-iphone-landscape-dimmed.png) |
+
+| iPad mini landscape: Midnight, page picture, S3 stat widgets in the theme | AOD night screen | Dimmed |
+| --- | --- | --- |
+| ![](s13-ipad-landscape-themed-page.png) | ![](s13-ipad-landscape-aod-night.png) | ![](s13-ipad-landscape-dimmed.png) |
+
+| iPad mini portrait: themed page | AOD night screen | Dimmed (navigation bar hidden too) |
+| --- | --- | --- |
+| ![](s13-ipad-portrait-themed-page.png) | ![](s13-ipad-portrait-aod-night.png) | ![](s13-ipad-portrait-dimmed.png) |
+
+# Earlier: proof record — S3 widget host and system widgets (2026-12-08)
 
 Simulators: iPhone 18 Pro / iOS 27.2 (`6A5E442A-…`, the iPhone this slice's task named in place of AGENTS.md's
 iPhone 17) and iPad mini (A17 Pro) / iOS 27.0. Every S3 widget is on both in both orientations; the App console's

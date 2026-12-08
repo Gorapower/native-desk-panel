@@ -55,7 +55,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSCameraUsageDescription: Native Desk Panel scans the pairing QR code your computer shows.
+        NSCameraUsageDescription: Native Desk Panel scans the pairing QR code your computer shows and can light the flash as a night flashlight.
         NSLocalNetworkUsageDescription: Native Desk Panel connects to your paired computers on your local network or Tailscale.
         ITSAppUsesNonExemptEncryption: false
     settings:

@@ -17,7 +17,15 @@ struct HostPanelView: View {
     @State private var flash: Flash?
     /// This host's events on this panel: page switches, toasts, rotation, the page pause.
     @State private var events: PanelEventsController
+    /// This host's display behavior on this panel: keep-awake, night screen, dim, pixel shift, theme.
+    @State private var display: PanelDisplayController
+    @State private var backdrop: PanelBackdropModel
+    /// The panel's clock while it is on screen. Started and stopped with the view's appearance rather than with
+    /// `.task`: a `.task` started as the pairing sheet closes can be cancelled at once and is then never restarted,
+    /// which stopped the idle return, the event queue and the display behavior on a freshly paired computer.
+    @State private var ticker: Task<Void, Never>?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
 
     private struct Flash: Equatable {
         let index: Int
@@ -30,6 +38,8 @@ struct HostPanelView: View {
         self.showComputers = showComputers
         _scene = State(initialValue: PanelScene(hostID: connection.id))
         _events = State(initialValue: PanelEventsController(connection: connection))
+        _display = State(initialValue: PanelDisplayController(connection: connection))
+        _backdrop = State(initialValue: PanelBackdropModel(connection: connection))
     }
 
     var body: some View {
@@ -43,6 +53,15 @@ struct HostPanelView: View {
             }
             // Above the waiting view too: a notification that comes while the pages load still shows.
             .overlay { EventOverlays(controller: events, layout: scene.layout) }
+            .overlay {
+                if display.dimmed && !display.nightOn { DimLayer(display: display) }
+            }
+            .overlay {
+                if display.nightOn {
+                    NightScreenView(display: display, hour12: hour12)
+                        .transition(.opacity)
+                }
+            }
             .sheet(isPresented: closedByUser($overviewShown)) {
                 if let layout = scene.layout {
                     OverviewView(connection: connection, layout: layout, current: scene.pageIndex, screen: proxy.size,
@@ -62,6 +81,11 @@ struct HostPanelView: View {
                                  togglePagePause: {
                                      closeOverviewByUser()
                                      events.togglePagePause()
+                                 },
+                                 aodOn: display.aodOn,
+                                 toggleAOD: {
+                                     overviewShown = false
+                                     display.setAOD(!display.aodOn)
                                  })
                     .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in noteTouch() })
                     // The sheet covers the panel: its events show here (toast, Stay on a countdown).
@@ -69,10 +93,28 @@ struct HostPanelView: View {
                 }
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .background {
+            if scene.layout != nil {
+                PanelBackdropView(model: backdrop, look: display.look, settings: display.settings, pageID: scene.pageID)
+            } else {
+                Color(.systemGroupedBackground).ignoresSafeArea()
+            }
+        }
+        .overlay {
+            if display.look.theme.scanlines, !display.look.eInk, scene.layout != nil, !display.nightOn {
+                Scanlines().ignoresSafeArea()
+            }
+        }
+        .environment(\.panelLook, display.look)
+        .preferredColorScheme(scene.layout != nil ? display.look.colorScheme : nil)
+        .tint(scene.layout != nil ? display.look.accentColor : nil)
+        .transaction { if display.look.eInk { $0.animation = nil } }
+        .animation(display.look.eInk ? nil : .easeInOut(duration: 0.6), value: display.nightOn)
+        .persistentSystemOverlays(scene.layout != nil ? .hidden : .automatic)
         .navigationTitle(connection.credentials.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(verticalSizeClass == .compact && scene.layout != nil ? .hidden : .visible, for: .navigationBar)
+        .toolbar((verticalSizeClass == .compact || display.nightOn || display.dimmed) && scene.layout != nil ? .hidden : .visible,
+                 for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -93,7 +135,7 @@ struct HostPanelView: View {
         }
         .sheet(isPresented: closedByUser($statusShown)) {
             NavigationStack {
-                HostDetailView(connection: connection) {
+                HostDetailView(connection: connection, display: display) {
                     statusShown = false
                     forget()
                 }
@@ -109,22 +151,23 @@ struct HostPanelView: View {
             }
             .overlay { EventOverlays(controller: events, layout: scene.layout) }
         }
-        .onAppear(perform: applyLayout)
+        .onAppear {
+            applyLayout()
+            startTicking()
+            if scenePhase == .active { display.activate() }
+        }
         .onChange(of: connection.session.layout) { applyLayout() }
-        .onChange(of: scene.pageID) { events.pageShown(scene.pageID) }
-        .task(id: connection.id) {
-            startEvents()
-            defer { events.stop() }
-            var last = Date.distantPast
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 250_000_000)
-                let now = Date()
-                events.tick(at: now)
-                if now.timeIntervalSince(last) >= 1 {
-                    last = now
-                    tick(now)
-                }
-            }
+        .onChange(of: scene.pageID) {
+            events.pageShown(scene.pageID)
+            display.pageShown()
+        }
+        .onChange(of: connection.session.config?.version) { display.apply(connection.session.config) }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { display.activate() } else { display.deactivate() }
+        }
+        .onDisappear {
+            stopTicking()
+            display.deactivate()
         }
         .accessibilityIdentifier("panel-view")
     }
@@ -133,35 +176,37 @@ struct HostPanelView: View {
 
     @ViewBuilder
     private func panel(_ layout: PanelLayout, size: CGSize) -> some View {
-        let display = layout.display
-        let showsBar = display.pageBar != .hidden
-        let expanded = display.pageBar == .bar || (display.pageBar == .auto && (barOpenUntil ?? .distantPast) > Date())
+        let options = layout.display
+        let showsBar = options.pageBar != .hidden
+        let expanded = options.pageBar == .bar || (options.pageBar == .auto && (barOpenUntil ?? .distantPast) > Date())
         // The bar goes on its own side; the dots follow the controls' side.
-        let edge = expanded ? display.pageBarSide : (display.controlsSide ?? .bottom)
+        let edge = expanded ? options.pageBarSide : (options.controlsSide ?? .bottom)
         ZStack(alignment: edge.alignment) {
-            PagePager(pageIDs: layout.pages.map(\.id), index: scene.pageIndex,
+            PagePager(pageIDs: layout.pages.map(\.id), index: scene.pageIndex, animates: !display.look.eInk,
                       onSwipe: { index in
                           scene.show(page: index)
                           flashTitle(index)
                       },
                       onTouch: noteTouch) { index in
-                PageView(connection: connection, page: layout.pages[index], tabletRows: display.tabletRows,
-                         reserved: showsBar ? edge.reserved(expanded: display.pageBar == .bar) : EdgeInsets(),
+                PageView(connection: connection, page: layout.pages[index], tabletRows: options.tabletRows,
+                         reserved: showsBar ? edge.reserved(expanded: options.pageBar == .bar) : EdgeInsets(),
                          onLongPress: showOverview)
                     .environment(\.panelNavigation, PanelNavigation(current: scene.pageIndex, go: { go(to: $0) }))
+                    // Each page is its own hosting controller: hand the theme over explicitly.
+                    .environment(\.panelLook, display.look)
             }
             if showsBar {
                 PageBar(pages: layout.pages, current: scene.pageIndex, expanded: expanded, edge: edge,
                         select: { index in
-                            if display.pageBar == .auto && !expanded { openBar(); return }
-                            if display.pageBar == .auto { openBar() }
+                            if options.pageBar == .auto && !expanded { openBar(); return }
+                            if options.pageBar == .auto { openBar() }
                             go(to: index)
                         },
                         openOverview: showOverview,
                         touched: {
                             noteTouch()
                             // An open `auto` bar stays open while it is being used.
-                            if display.pageBar == .auto && expanded { openBar() }
+                            if options.pageBar == .auto && expanded { openBar() }
                         })
                 .padding(edge == .bottom ? .bottom : (edge == .left ? .leading : .trailing), 2)
             }
@@ -177,6 +222,7 @@ struct HostPanelView: View {
         .overlay(alignment: .topTrailing) {
             ConnectionPill(connection: connection).padding(8)
         }
+        .offset(display.panelOffset)
         .animation(.easeInOut(duration: 0.2), value: flash)
     }
 
@@ -192,8 +238,41 @@ struct HostPanelView: View {
         flashTitle(index)
     }
 
+    private func startTicking() {
+        guard ticker == nil else { return }
+        startEvents()
+        ticker = Task { @MainActor in
+            var last = Date.distantPast
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard !Task.isCancelled else { break }
+                let now = Date()
+                events.tick(at: now)
+                if now.timeIntervalSince(last) >= 1 {
+                    last = now
+                    tick(now)
+                    display.tick(at: now)
+                    backdrop.tick(pageID: scene.pageID, look: display.look, settings: display.settings,
+                                  nightOn: display.nightOn, at: now)
+                }
+            }
+        }
+    }
+
+    private func stopTicking() {
+        ticker?.cancel()
+        ticker = nil
+        events.stop()
+    }
+
+    /// `display.hour12` of this host: true, false, or nil ("auto": the phone's own setting).
+    private var hour12: Bool? {
+        connection.session.config?.config["display"]?["hour12"]?.boolValue
+    }
+
     /// Lets this host's events move this panel.
     private func startEvents() {
+        events.display = display
         events.attach(scene: { scene }, overlayOpen: { overviewShown || statusShown })
         events.resetIdle = { scene.touch() }
         events.closeOverlays = {
@@ -256,6 +335,7 @@ struct HostPanelView: View {
     private func noteTouch() {
         let now = Date()
         events.touched(at: now)
+        display.touched(at: now)
         if now.timeIntervalSince(scene.lastTouch) >= 1 { scene.touch(at: now) }
     }
 
