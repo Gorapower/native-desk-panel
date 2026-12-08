@@ -12,6 +12,8 @@ struct VolumeWidget: View {
     /// Counts taps and holds; `gestureSent` is the last level sent, with the gesture that sent it.
     @State private var gesture = 0
     @State private var holding = false
+    /// True while a hold drags; SwiftUI resets it also when the hold is cancelled (when `onEnded` never comes).
+    @GestureState private var holdActive = false
     @State private var gestureSent: (gesture: Int, level: Int)?
     @State private var pending: Task<Void, Never>?
     @Environment(\.panelLook) private var look
@@ -86,6 +88,9 @@ struct VolumeWidget: View {
                 },
                 LongPressGesture(minimumDuration: 0.25)
                     .sequenced(before: DragGesture(minimumDistance: 0))
+                    .updating($holdActive) { value, active, _ in
+                        if case .second(true, _?) = value { active = true }
+                    }
                     .onChanged { value in
                         guard level?.canControl == true, case let .second(true, g?) = value else { return }
                         let v = levelAt(g.location, size: geo.size, vertical: vertical)
@@ -99,6 +104,17 @@ struct VolumeWidget: View {
                         finish(Int(v))
                     }
             ))
+        }
+        .onChange(of: holdActive) { _, active in
+            guard !active else { return }
+            let mine = gesture
+            DispatchQueue.main.async {
+                // `onEnded` (a release) runs before this; still holding means the hold was cancelled: drop its
+                // preview and send nothing more
+                guard holding else { return }
+                holding = false
+                if gesture == mine { drag = nil }
+            }
         }
         .accessibilityElement()
         .accessibilityLabel("Volume")
