@@ -31,10 +31,14 @@ The app speaks the stock agent's Wi-Fi protocol:
 - the iPhone USB cable relay of `IosUsbBridge` (agent 0.9.30+): while in front, the app listens on `127.0.0.1:8765`,
   answers each agent pipe with a fresh nonce (`PhoneBox-USB 1 …` / `AUTH <HMAC>` / `GO`), and sends that computer's
   requests over the cable first, with the same pinned TLS and key, falling back to Wi-Fi when it is unplugged.
+- the macOS phone bridge (agent 0.9.30+, macOS agents): per computer, `GET /api/bridge/stream` with `Last-Event-ID`
+  puts text copied on the Mac on this device's clipboard while the app is in front; a `PasteButton` and the Share
+  extension ("Native Desk Panel" in the share sheet, the computer picked by name) send text with
+  `POST /api/bridge/clipboard`, once, never retried. 403 (switch off), 501 (not a Mac) and a refused key are shown.
 
 | Agent version | How it was checked |
 | --- | --- |
-| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent (`stock-0.10.19/state/`, `sse/`: live stream with events, config change, restart and `?ev=0` replay); live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused, `/api/stream` over the pinned session, config matching `cfgVersion`, a notification delivered live, and the stream over the USB relay with a test dialer in usbmuxd's place, then back on Wi-Fi); `/api/config` recorded with all 31 templates, an upright page, tablet rows and per-phone pages (`stock-0.10.19/config/`), and the rules pause answers. A real cable with usbmuxd is not checked yet (needs a physical iPhone) |
+| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent (`stock-0.10.19/state/`, `sse/`: live stream with events, config change, restart and `?ev=0` replay); live run of the integration test against an isolated stock agent (pair, pinned TLS, wrong pin refused, `/api/state`, wrong key refused, `/api/stream` over the pinned session, config matching `cfgVersion`, a notification delivered live, and the stream over the USB relay with a test dialer in usbmuxd's place, then back on Wi-Fi); `/api/config` recorded with all 31 templates, an upright page, tablet rows and per-phone pages (`stock-0.10.19/config/`), and the rules pause answers. A real cable with usbmuxd is not checked yet (needs a physical iPhone). Bridge routes: the Linux release answers both with 501 `{"error":"not supported on this system"}` and a wrong key with 403 (`stock-0.10.19/bridge/`); the macOS bridge itself is checked against the fake agent and fixtures written from `A/BridgeApi.cs`, not a stock macOS agent |
 | 0.10.13 | Research reference for the protocol; not run |
 
 To pair, turn on **Wi-Fi & Tailscale** in the agent's settings and choose **Pair a phone over Wi-Fi**, then scan

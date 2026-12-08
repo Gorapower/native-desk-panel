@@ -1,4 +1,61 @@
-# Proof record — S2 layout engine and navigation (2026-12-08)
+# Proof record — S17 macOS phone bridge (2026-12-08)
+
+Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode. No macOS agent was
+run (it would write the shared Mac's real clipboard): the bridge's Mac side is the fake agent (`--os macos`) and
+fixtures written from `A/BridgeApi.cs` / `A/BridgeStream.cs`.
+
+| Check | Agent | Result |
+| --- | --- | --- |
+| `swift test` (DeskPanelKit, macOS): SSE `id:` parsing; `config.bridge` decoding; the bridge stream fixture (`synthetic/bridge/stream.sse`) replayed through `HostConnection` onto a recording clipboard; reconnect with `Last-Event-ID`; nothing written while stopped and the missed copy replayed on return; phone switch off asks nothing; config off/unsupported asks nothing and a config change reopens; 401/403/404/501 states; revoked key (403 everywhere) shows Pair Again; per-host event ids; send maps 200/401/403/413/501/500, a timed-out POST is never resent (not even to the second address), refused texts are not sent; shared device id and per-host switch | Scripted transports; recorded stock 501 bodies | 203 run, 202 passed, 1 skipped (stock test without a link), after rebasing on S14 and S2 |
+| `xcodebuild test -scheme DeskPanelKit`, iPhone 17 / iOS 27.2 | Same | 202 passed, 1 skipped |
+| `xcodebuild test -scheme NativeDeskPanel`, iPhone 17 / iOS 27.2 | none | 9 passed, including the move of host items into the App Group access group the Share extension reads |
+| `curl` against the stock agent | **Stock PhoneBox agent 0.10.19**, linux-x64 release zip (checksum verified), isolated config | `GET /api/bridge/stream` and `POST /api/bridge/clipboard` with the paired key: `501 {"error":"not supported on this system"}` (`Fixtures/stock-0.10.19/bridge/`); no or wrong key: 403; `config.bridge` = `{clipboard:false, notifications:false, copyCodes:false, supported:false}` |
+| Simulator, below | Fake agent `--os macos` ("Studio Mac") on Linux over the LAN, pinned TLS | Copy on the "Mac" → on the device's clipboard ("Last copy: 29 characters"); **Paste** sent it back (`/bridge/last` returned the same text); switch off on the Mac → "Off on Computer" and Paste disabled; Linux host "Desk Lab" → "Not Available"; Safari → Share → **Native Desk Panel** listed every paired computer by name with its check (unreachable / no bridge / ready), **Send to Studio Mac** delivered `https://example.com/` and closed |
+
+Found on the way: the stock agent answers a key it no longer accepts with 403 (not 401) on the Wi-Fi listener, so a
+403 while the host's own polls are refused is shown as "Pair Again", not "Off on Computer"; and a computer without a
+bridge now says "Not Available" even while this device's switch for it is off.
+
+Review (3 rounds, gpt-6.2-sol) added: a host whose key is refused shows "Pair Again" from launch and leaves it when
+the host goes offline; a send's 403 is classified by its body (`{"error":"off"}` = switch off, empty = key refused);
+the Share extension tries typed and found addresses too and cannot send twice; forgetting a host clears its switch.
+
+After rebasing onto S2 the host's main screen is the page panel: the bridge card is on the **Connection** sheet,
+and the overview shows a **Phone Bridge** button for a computer that reports a bridge (DB-5). The first screenshots
+below were taken before that rebase; the last row of each device was taken after it.
+
+**Not claimed:** a stock macOS agent; background delivery (EX-7); the Control Center control (INV-7, settled in
+`docs/parity-plan.md` as not built).
+
+## iPhone 18 Pro — iOS 27.2 (`6A5E442A-1F89-4E1D-AB75-0302A4259041`)
+
+| Paired, switch off | Copy from the Mac received | Paste sent it back | Clipboard switch off on the Mac |
+| --- | --- | --- | --- |
+| ![](s17-iphone-1-off.png) | ![](s17-iphone-2-received.png) | ![](s17-iphone-3-sent.png) | ![](s17-iphone-4-mac-off.png) |
+
+| After S2: overview with Phone Bridge | Connection sheet: copy received, Paste sent |
+| --- | --- |
+| ![](s17-iphone-5-overview-bridge-button.png) | ![](s17-iphone-6-sheet-sent.png) |
+
+## iPad mini (A17 Pro) — iOS 27.0 (`D6CA172C-20F8-42A3-8AE7-CC3150391194`), landscape with sidebar
+
+| Copy from the Mac received | Paste sent it back |
+| --- | --- |
+| ![](s17-ipad-1-received.png) | ![](s17-ipad-2-sent.png) |
+
+| Off on the Mac (403 / config) | Linux host: not available (501 / config) |
+| --- | --- |
+| ![](s17-ipad-3-mac-off.png) | ![](s17-ipad-4-not-supported.png) |
+
+| Share extension from Safari: computers by name, Send to Studio Mac |
+| --- |
+| ![](s17-ipad-5-share-pick.png) |
+
+| After S2: overview with Phone Bridge | Connection sheet: copy received, Paste sent |
+| --- | --- |
+| ![](s17-ipad-6-overview-bridge-button.png) | ![](s17-ipad-7-sheet-sent.png) |
+
+# Earlier: proof record — S2 layout engine and navigation (2026-12-08)
 
 Build host: Mac mini over SSH, Xcode 27.2, XcodeGen from Homebrew. Linux worker without Xcode.
 

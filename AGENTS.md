@@ -29,7 +29,12 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   app listens on `127.0.0.1:8765` while in front, and each host's `HostConnection` owns its own cable link and route
   choice; a check with a real cable and usbmuxd needs a physical device and is still pending. Still out of scope
   until their slice lands: real widget views (S3–S11, S16), Smart Stack, events and rules on the phone (S12),
-  display behavior and themes (S13), the macOS phone bridge (S17), localization (S18), signing/TestFlight.
+  display behavior and themes (S13), localization (S18), signing/TestFlight. The macOS phone bridge (S17) is in:
+  each host's `HostConnection` owns a `HostBridge` that follows that host's `/api/bridge/stream` and sets the
+  pasteboard only while the app is in front, a `PasteButton` sends to that host, and the Share extension
+  (`NativeDeskPanelShare`, App Group `group.io.github.gorapower.nativedeskpanel` for the hosts' Keychain items and
+  device id) sends to a computer the user picks by name. Background clipboard sync (EX-7), phone notifications on
+  the Mac (MB-3) and a Control Center control (INV-7) are out.
   `docs/feature-matrix.md`, `docs/agent-compatibility.md` and `docs/parity-plan.md` are owned by another task.
 
 ## Widget registry
@@ -102,7 +107,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 185 tests, with 1 test skipped and 0 failures` (the skipped one is the
+Expected: `kit-test` ends with `Executed 203 tests, with 1 test skipped and 0 failures` (the skipped one is the
 stock-agent test). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -133,6 +138,18 @@ curl 'localhost:18767/config/use?file=stock-0.10.19/config/all-templates.json'  
 Start it with `--config stock-0.10.19/config/all-templates.json` to begin with that layout. Other layouts:
 `…/all-templates-tablet-rows.json` (tablet rows on), `…/per-phone.json` (three pages, home page `clock`) and
 `synthetic/config/page-bar-left-idle.json` (docked page bar on the left, 15 s idle return).
+
+With `--os macos` it also serves the phone bridge (`GET /api/bridge/stream`, `POST /api/bridge/clipboard`; any other
+`--os` answers 501 like a stock Linux or Windows agent):
+
+```sh
+curl 'localhost:18767/bridge/copy?text=Hello'   # "copied on the Mac" -> lands on the device's clipboard
+curl localhost:18767/bridge/off                 # the Mac's clipboard switch -> "Off on Computer" (bridge/on back)
+curl localhost:18767/bridge/last                # the last text a device sent with Paste or the Share extension
+```
+
+The bridge's switch "Receive Copies from …" is per computer and starts off. The Share extension is reached from
+Safari's share sheet (`open com.apple.mobilesafari https://example.com`, Share, **Native Desk Panel**).
 
 Each start makes a new one-time code; restart it to pair another simulator.
 

@@ -10,6 +10,10 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
   GET  /api/stream       server-sent events: `state` every whole second, `event` at once, `work` when it changes
   GET  /api/<name>       any other read: the recorded stock answer Fixtures/stock-0.10.19/state/<name>.json
                          (config, push, work, approvals, quotas…; add a fixture file to serve a new route)
+  GET  /api/bridge/stream    macOS phone bridge (`--os macos`): `id:`/`event: clipboard` frames, `: ping` every 15 s,
+                             Last-Event-ID replay of the last 20 copies younger than 2 min; 403 while the clipboard
+                             switch is off, 501 on another --os (A/BridgeApi.cs)
+  POST /api/bridge/clipboard {"text": …} -> {"ok":true}; 403 switch off, 501 not macOS, 400 no text, 413 over 64 KiB
 
 TLS uses a self-signed certificate kept in --state-dir, so its SHA-256 pin stays the same across restarts.
 On start it prints a pairing link (the stock https form and this app's nativedeskpanel:// form) and writes it to
@@ -27,6 +31,9 @@ Control (plain HTTP on 127.0.0.1:--control-port, default 18767), e.g. `curl loca
   /config/bump       change cfgVersion (the app reloads /api/config)
   /config/use?file=stock-0.10.19/config/per-phone.json
                      serve another /api/config fixture (a path under Fixtures/) and change cfgVersion
+  /bridge/copy?text=…   "copy" text on the computer: a clipboard event on every bridge stream
+  /bridge/on, /bridge/off   the computer's "Share copied text with the phone" switch (cfgVersion changes)
+  /bridge/last       the last text a phone sent (POST /api/bridge/clipboard)
   /restart           simulate an agent restart: events start again at seq 1 with one queued notification, and
                      open streams close (the app replays ?ev=0 to get it)
 """
@@ -111,6 +118,33 @@ class Agent:
         self.streams_on = True
         self.stream_gen = 0       # bumped to close every open stream
         self.changed = threading.Condition(self.lock)
+        self.bridge_supported = args.os == "macos"
+        self.bridge_clipboard = self.bridge_supported and not args.bridge_off
+        self.bridge_events = []   # [{seq, text, origin, at}], the last 20, at most 2 minutes old
+        self.bridge_seq = 0
+        self.bridge_last = ""
+
+    def bridge_publish(self, text, origin=None):
+        with self.lock:
+            self.bridge_seq += 1
+            event = {"seq": self.bridge_seq, "text": text, "origin": origin, "at": time.monotonic()}
+            self.bridge_events = (self.bridge_events + [event])[-20:]
+            self.changed.notify_all()
+            return event
+
+    def bridge_since(self, seq, device):
+        with self.lock:
+            cutoff = time.monotonic() - 120
+            self.bridge_events = [e for e in self.bridge_events if e["at"] > cutoff]
+            return [e for e in self.bridge_events if e["seq"] > seq and (device is None or e["origin"] != device)]
+
+    def set_bridge(self, on):
+        with self.lock:
+            self.bridge_clipboard = on and self.bridge_supported
+            if not self.bridge_clipboard:
+                self.bridge_events = []  # like BridgeStream.Clear: no copied text stays in memory
+            self.cfg_version = str(int(time.time() * 1000))
+            self.changed.notify_all()
 
     def use_config(self, path):
         """Serves the /api/config fixture at `path` (absolute, or relative to Fixtures/)."""
@@ -157,6 +191,9 @@ class Agent:
         body = json.loads(json.dumps(self.resources[name]))
         if name == "config":
             body["version"] = self.cfg_version
+            with self.lock:
+                body["config"]["bridge"] = {"clipboard": self.bridge_clipboard, "notifications": False,
+                                            "copyCodes": False, "supported": self.bridge_supported}
         if name == "push":
             body["version"] = self.push_version
         return body
@@ -304,6 +341,8 @@ def make_handler(agent):
                 return self.reply(200, state)
             if path == "/api/stream":
                 return self.stream()
+            if path == "/api/bridge/stream":
+                return self.bridge_stream()
             name = path[len("/api/"):] if path.startswith("/api/") else ""
             if name in agent.resources:
                 return self.reply(200, agent.resource(name))
@@ -353,11 +392,88 @@ def make_handler(agent):
             finally:
                 log("stream closed")
 
+        def bridge_stream(self):
+            if not agent.bridge_supported:
+                return self.reply(501, {"error": "not supported on this system"})
+            if not agent.bridge_clipboard:
+                return self.reply(403, {"error": "off"})
+            device = self.headers.get("X-PhoneBox-Device")
+            last = self.headers.get("Last-Event-ID") or ""
+            with agent.lock:
+                start = agent.bridge_seq
+            replay = []
+            if last.isdigit() and len(last) <= 19 and int(last) <= start:
+                replay = [e for e in agent.bridge_since(int(last), device) if e["seq"] <= start]
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.close_connection = True
+            log(f"bridge stream opened (Last-Event-ID {last or '-'}, replaying {len(replay)})")
+
+            def write(text):
+                data = text.encode()
+                self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
+                self.wfile.flush()
+
+            def frame(e):
+                payload = json.dumps({"seq": e["seq"], "text": e["text"]}, separators=(",", ":"))
+                write(f"id: {e['seq']}\nevent: clipboard\ndata: {payload}\n\n")
+
+            try:
+                write(": ping\n\n")
+                for e in replay:
+                    frame(e)
+                seq, next_ping = start, time.monotonic() + 15
+                while True:
+                    with agent.lock:
+                        if not agent.bridge_clipboard or agent.dropping:
+                            return
+                    for e in agent.bridge_since(seq, device):
+                        frame(e)
+                        seq = e["seq"]
+                    if time.monotonic() >= next_ping:
+                        write(": ping\n\n")
+                        next_ping = time.monotonic() + 15
+                    with agent.lock:
+                        agent.changed.wait(timeout=1)
+            except (BrokenPipeError, ConnectionResetError, ssl.SSLError, OSError):
+                pass
+            finally:
+                log("bridge stream closed")
+
+        def bridge_clipboard(self, length):
+            if not agent.bridge_supported:
+                return self.reply(501, {"error": "not supported on this system"})
+            if not agent.bridge_clipboard:
+                return self.reply(403, {"error": "off"})
+            if length > 512 * 1024:
+                return self.reply(413, {"error": "request too large"})
+            try:
+                text = json.loads(self.rfile.read(length) or b"{}").get("text")
+            except (ValueError, AttributeError, UnicodeDecodeError):
+                return self.reply(400, {"error": "invalid JSON"})
+            if not isinstance(text, str) or not text:
+                return self.reply(400, {"error": "give a text"})
+            if len(text.encode()) > 64 * 1024:
+                return self.reply(413, {"error": "too large"})
+            with agent.lock:
+                agent.bridge_last = text
+            agent.bridge_publish(text, self.headers.get("X-PhoneBox-Device"))
+            log(f"bridge: a phone sent {len(text)} characters to the clipboard")
+            return self.reply(200, {"ok": True})
+
         def do_POST(self):
             if self.dropped():
                 return
             path = urllib.parse.urlsplit(self.path).path
             length = int(self.headers.get("Content-Length") or 0)
+            if path == "/api/bridge/clipboard":
+                authorized = self.headers.get("Authorization") == f"Bearer {agent.token}" and not self.headers.get("Origin")
+                if not authorized:
+                    return self.reply(403, {"error": "not allowed here"})
+                return self.bridge_clipboard(length)
             body = self.rfile.read(min(length, 1024)) if length else b""
             if path != "/api/pair/claim" or length > 1024 or self.headers.get("Origin"):
                 return self.reply(403)
@@ -406,6 +522,21 @@ def control_server(agent, port):
                     return
             elif url.path == "/restart":
                 agent.restart()
+            elif url.path == "/bridge/copy":
+                event = agent.bridge_publish(query.get("text", ["Copied on the computer"])[0])
+                log(f"bridge: copied on the computer (seq {event['seq']})")
+            elif url.path in ("/bridge/on", "/bridge/off"):
+                agent.set_bridge(url.path == "/bridge/on")
+                log(f"bridge clipboard switch {'on' if agent.bridge_clipboard else 'off'}")
+            elif url.path == "/bridge/last":
+                with agent.lock:
+                    data = (agent.bridge_last + "\n").encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             else:
                 self.send_response(404)
                 self.end_headers()
@@ -434,6 +565,7 @@ def main():
     parser.add_argument("--control-port", type=int, default=18767, help="local scenario switches (0 = off)")
     parser.add_argument("--config", default=None,
                         help="/api/config fixture to serve (path under Fixtures/, default stock-0.10.19/state/config.json)")
+    parser.add_argument("--bridge-off", action="store_true", help="start with the bridge clipboard switch off (--os macos)")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     args.advertise = args.advertise or local_address()

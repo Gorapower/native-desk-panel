@@ -1,0 +1,16 @@
+: ping
+
+id: 7
+event: clipboard
+data: {"seq":7,"text":"hello from the Mac"}
+
+: ping
+
+id: 8
+event: clipboard
+data: {"seq":8,"text":"line one\nline two \u00e9\ud83d\ude00"}
+
+id: 9
+event: something-new
+data: {"seq":9,"text":"not a clipboard event"}
+

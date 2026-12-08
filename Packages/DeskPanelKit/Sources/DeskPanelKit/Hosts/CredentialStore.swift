@@ -43,19 +43,64 @@ public enum KeychainError: Error, Equatable, Sendable {
 /// One generic-password Keychain item per host: service `service`, account = the host id (certificate
 /// fingerprint), data = the JSON-encoded `HostCredentials`. Items are `AfterFirstUnlockThisDeviceOnly`, so they are
 /// not migrated by backups to another device.
+///
+/// With an `accessGroup` (the app's App Group), the items are shared with the app's Share extension, which sends to
+/// a computer the user picks there. Only this app and its extensions hold that group.
 public final class KeychainCredentialStore: CredentialStore, @unchecked Sendable {
     public let service: String
+    public let accessGroup: String?
 
-    public init(service: String = "io.github.gorapower.nativedeskpanel.hosts") {
+    public init(service: String = "io.github.gorapower.nativedeskpanel.hosts", accessGroup: String? = nil) {
         self.service = service
+        self.accessGroup = accessGroup
     }
 
     private var baseQuery: [String: Any] {
-        [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecUseDataProtectionKeychain as String: true,
         ]
+        if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
+        return query
+    }
+
+    /// Moves this service's items that an earlier build stored in the app's own access group into `accessGroup`, so
+    /// the Share extension sees them. Returns how many moved. Does nothing without an `accessGroup`.
+    @discardableResult
+    public func migrateToAccessGroup() throws -> Int {
+        guard let accessGroup else { return 0 }
+        let any: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecUseDataProtectionKeychain as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+            kSecReturnAttributes as String: true,
+        ]
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(any as CFDictionary, &result)
+        if status == errSecItemNotFound { return 0 }
+        guard status == errSecSuccess else { throw KeychainError.status(status) }
+        var moved = 0
+        for item in result as? [[String: Any]] ?? [] {
+            guard let account = item[kSecAttrAccount as String] as? String,
+                  let group = item[kSecAttrAccessGroup as String] as? String, group != accessGroup else { continue }
+            let old: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service,
+                kSecAttrAccount as String: account,
+                kSecAttrAccessGroup as String: group,
+                kSecUseDataProtectionKeychain as String: true,
+            ]
+            let updated = SecItemUpdate(old as CFDictionary, [kSecAttrAccessGroup as String: accessGroup] as CFDictionary)
+            if updated == errSecDuplicateItem {
+                SecItemDelete(old as CFDictionary) // the shared group already holds this host (saved since)
+            } else if updated != errSecSuccess {
+                throw KeychainError.status(updated)
+            }
+            moved += 1
+        }
+        return moved
     }
 
     public func loadAll() throws -> [HostCredentials] {

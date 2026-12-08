@@ -125,6 +125,13 @@ private struct OverviewButtons: View {
                         Label("Connection", systemImage: "wifi")
                     }
                     .accessibilityIdentifier("overview-connection")
+                    if connection.bridge.settings?.supported == true {
+                        // The macOS phone bridge's card is on the connection sheet.
+                        Button(action: showConnection) {
+                            Label("Phone Bridge", systemImage: "doc.on.clipboard")
+                        }
+                        .accessibilityIdentifier("overview-bridge")
+                    }
                     Button(action: showComputers) {
                         Label("Computers", systemImage: "desktopcomputer")
                     }
