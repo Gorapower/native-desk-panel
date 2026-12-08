@@ -8,6 +8,9 @@ import SwiftUI
 
 extension WidgetRegistryGroup {
     static let mediaWidgets = WidgetRegistryGroup(slice: .s5, entries: [
-        // WidgetRegistration("type") { context in MyWidgetView(context: context) },
+        WidgetRegistration("media") { context in NowPlayingWidget(context: context) },
+        WidgetRegistration("lyrics") { context in LyricsWidget(context: context) },
+        WidgetRegistration("volume") { context in VolumeWidget(context: context) },
+        WidgetRegistration("spectrum") { context in SpectrumWidget(context: context) },
     ])
 }

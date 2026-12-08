@@ -1,0 +1,137 @@
+import DeskPanelKit
+import SwiftUI
+
+/// Volume (`volume`): the computer's master volume as a bar to drag (vertical in a tall tile), with mute, down and
+/// up. Each change is one `POST /api/volume` to this widget's host; a drag sends while it moves (at most every
+/// 150 ms) and once more where it ends.
+struct VolumeWidget: View {
+    let context: WidgetContext
+    @State private var feed: MediaFeed
+    @State private var drag: Double?
+    @State private var lastSent: (level: Int, at: TimeInterval)?
+    @State private var pending: Task<Void, Never>?
+    @Environment(\.panelLook) private var look
+
+    init(context: WidgetContext) {
+        self.context = context
+        _feed = State(initialValue: MediaFeed(connection: context.connection))
+    }
+
+    var body: some View {
+        let level = feed.level(perApp: false)
+        let usable = level?.canControl == true
+        GeometryReader { geo in
+            let vertical = geo.size.height > geo.size.width * 1.15
+            VStack(alignment: .leading, spacing: 8) {
+                MediaTitle(text: "Volume", symbol: level?.muted == true ? "speaker.slash" : "speaker.wave.2")
+                if vertical {
+                    HStack(spacing: 10) {
+                        bar(level, vertical: true)
+                        VStack(spacing: 8) {
+                            value(level)
+                            Spacer(minLength: 0)
+                            buttons(usable: usable, muted: level?.muted == true, vertical: true)
+                        }
+                    }
+                } else {
+                    HStack(spacing: 10) {
+                        bar(level, vertical: false).frame(maxHeight: 44)
+                        value(level).frame(minWidth: 56)
+                    }
+                    Spacer(minLength: 0)
+                    buttons(usable: usable, muted: level?.muted == true, vertical: false)
+                }
+                MediaStatusLine(feed: feed)
+            }
+            .padding(10)
+            .opacity(usable ? 1 : 0.55)
+        }
+        .accessibilityIdentifier("volume-widget")
+    }
+
+    private func value(_ level: AudioLevel?) -> some View {
+        Text(level.map { $0.muted && drag == nil ? "Muted" : "\(Int((drag ?? Double($0.volume)).rounded()))%" } ?? "n/a")
+            .font(.title2.monospacedDigit().weight(.semibold))
+            .foregroundStyle(level?.muted == true ? Color.red : look.text)
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+            .accessibilityIdentifier("volume-value")
+    }
+
+    private func bar(_ level: AudioLevel?, vertical: Bool) -> some View {
+        let shown = (drag ?? Double(level?.volume ?? 0)) / 100
+        return GeometryReader { geo in
+            ZStack(alignment: vertical ? .bottom : .leading) {
+                RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill))
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(level?.muted == true ? Color.secondary : look.accentColor)
+                    .frame(width: vertical ? nil : geo.size.width * shown, height: vertical ? geo.size.height * shown : nil)
+            }
+            .contentShape(Rectangle())
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { g in
+                        guard level?.canControl == true else { return }
+                        let f = vertical ? 1 - g.location.y / max(1, geo.size.height) : g.location.x / max(1, geo.size.width)
+                        let v = (min(1, max(0, f)) * 100).rounded()
+                        drag = v
+                        sendWhileMoving(Int(v))
+                    }
+                    .onEnded { _ in
+                        guard let v = drag else { return }
+                        let final = Int(v)
+                        let inFlight = pending
+                        Task {
+                            await inFlight?.value // one level at a time: the last one lands last
+                            if lastSent?.level != final { await send(final) }
+                            drag = nil
+                        }
+                    }
+            )
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Volume")
+        .accessibilityValue(level.map { "\($0.volume) percent" } ?? "unavailable")
+        .accessibilityAdjustableAction { direction in
+            Task { await feed.send(.volume(direction == .increment ? .up : .down, perApp: false), key: "step") }
+        }
+        .accessibilityIdentifier("volume-bar")
+    }
+
+    /// At most one level every 150 ms while the finger moves; the last one waits for the release.
+    private func sendWhileMoving(_ level: Int) {
+        let now = MediaFeed.now
+        guard (lastSent.map { now - $0.at >= 0.15 } ?? true), !feed.isBusy("level") else { return }
+        pending = Task { await send(level) }
+    }
+
+    private func send(_ level: Int) async {
+        lastSent = (level, MediaFeed.now)
+        await feed.send(.setVolume(level: level, perApp: false), key: "level")
+    }
+
+    private func buttons(usable: Bool, muted: Bool, vertical: Bool) -> some View {
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            step(.mute, symbol: muted ? "speaker.slash.fill" : "speaker.fill", label: muted ? "Unmute" : "Mute", usable: usable)
+            step(.down, symbol: "minus", label: "Volume down", usable: usable)
+            step(.up, symbol: "plus", label: "Volume up", usable: usable)
+        }
+    }
+
+    private func step(_ op: MediaCommand.VolumeOp, symbol: String, label: String, usable: Bool) -> some View {
+        Button {
+            Task { await feed.send(.volume(op, perApp: false), key: op.rawValue) }
+        } label: {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(look.text)
+        .disabled(!usable || feed.isBusy(op.rawValue))
+        .accessibilityLabel(label)
+        .accessibilityIdentifier("volume-\(op.rawValue)")
+    }
+}
