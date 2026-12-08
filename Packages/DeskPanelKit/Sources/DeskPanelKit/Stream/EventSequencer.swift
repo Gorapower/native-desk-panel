@@ -1,8 +1,9 @@
 // Adapted from PhoneBox (https://github.com/ersinkoc/phonebox), android/app/src/main/assets/www/main.js
 // (evSeq, evReplay, evGen, evSeen, evQueue, evDrop, evPre, applyState, poll, onAgentStream).
 // Copyright (c) 2026 Ersin KOÇ. Licensed under the MIT License; see THIRD-PARTY-NOTICES.md.
-// Changes: a value type with explicit poll tickets; a replay stays armed until an applied answer covers every
-// overflowed sequence number, not just the next one.
+// Changes: a value type with explicit poll tickets; the replay's own answers are kept apart from the capped buffer of
+// held live events and merged when it completes; it completes only when an answer covers every overflowed sequence
+// number; a same-run stream reconnect fetches the events of the gap the same way (catch-up).
 
 import Foundation
 
@@ -12,26 +13,27 @@ import Foundation
 /// Rules (agent-compatibility.md › Reading state):
 /// - Events are delivered once per agent run, by `seq`; the stream and a poll may both carry one.
 /// - Stream events that arrive before the first `state` of a connection are held until that state is applied.
-/// - A fresh state whose `evSeq` is lower than the last one means the agent restarted: forget what was seen and arm
-///   a `?ev=0` replay. While armed, the replay is polled even if a new stream is live (that stream only carries
-///   events emitted after it connected), and live events are held so the backlog is delivered first, in `seq` order.
-/// - The replay disarms only when an applied answer to the current replay covers every event that overflowed the
-///   hold buffer. A failed request, an answer to an older replay (another restart armed a newer one), or an answer
-///   that ends below an overflowed `seq` keeps it armed. The current replay's own events are never pushed out of
-///   the hold buffer: they are the backlog.
-/// - A stream that reconnects within the same run only carries events emitted after it connected. When its first
-///   state reports a higher `evSeq` than before the reconnect, one catch-up poll (`?ev=<old evSeq>`) fetches the
-///   events of the gap, even while the new stream is live.
+/// - Some events only come through a poll, which is then wanted even while a stream is live (a *backlog fetch*):
+///   - after an agent restart (a fresh state whose `evSeq` is lower than before) a `?ev=0` **replay**: a new
+///     stream only carries events emitted after it connected, so the ones queued before arrive only this way;
+///   - after a stream reconnect within the same run whose first state reports a higher `evSeq` than before, a
+///     **catch-up** `?ev=<evSeq before the reconnect>` for the events of the gap.
+/// - While a fetch is pending, live events are held (at most `holdCapacity`; the oldest are pushed out) and the
+///   fetch's own answers are kept apart. The fetch completes when an answer to it reaches both the `evSeq` it must
+///   cover and every `seq` pushed out of the hold buffer; then the backlog and the held events are delivered
+///   together in `seq` order. A failed request, an answer to an older fetch (a restart started a newer one), or an
+///   answer that ends too early keeps it pending.
 /// - A state whose `ts` is older than the newest applied one (a late answer) is not applied; a step back of more
-///   than 10 s is taken as the computer's clock moving and is applied.
+///   than 10 s is taken as the computer's clock moving and is applied. An answer to the pending fetch still
+///   contributes its events.
 public struct EventSequencer: Sendable {
     /// What one poll should ask for, captured when the request is made.
     public struct PollTicket: Equatable, Sendable {
-        /// The `ev` query value: `0` for a replay, the last `evSeq` otherwise, nil before the first state.
+        /// The `ev` query value: `0` for a replay, the cursor before a reconnect for a catch-up, the last `evSeq`
+        /// otherwise, nil before the first state.
         public var ev: Int64?
         public var isReplay: Bool
         public var generation: Int
-        /// A catch-up after a same-run reconnect (`ev` is the cursor from before the reconnect).
         public var isCatchUp = false
     }
 
@@ -39,12 +41,20 @@ public struct EventSequencer: Sendable {
     public struct StateOutcome: Equatable, Sendable {
         /// The state is the newest one: show it.
         public var isFresh: Bool
-        /// Fresh, or the answer to the current replay (whose events count even when streamed states overtook it).
+        /// Fresh, or an answer to the pending fetch (whose events count even when streamed states overtook it).
         public var isAccepted: Bool
         /// This state revealed an agent restart.
         public var restarted: Bool
         /// Events to dispatch now, in order.
         public var delivered: [PanelEvent]
+    }
+
+    private struct Fetch: Equatable, Sendable {
+        var isReplay: Bool
+        /// The `ev` it asks with.
+        var from: Int64
+        /// An answer must reach at least this `evSeq`.
+        var through: Int64
     }
 
     public static let seenCapacity = 400
@@ -53,51 +63,53 @@ public struct EventSequencer: Sendable {
 
     /// The highest event sequence number the agent reported in this run.
     public private(set) var evSeq: Int64?
-    /// A `?ev=0` replay is wanted.
-    public private(set) var isReplayArmed = false
-    /// Advances each time a restart arms a replay, so an answer to an older replay cannot disarm a newer one.
+    /// Advances each time a restart starts a replay, so an answer to an older fetch cannot complete a newer one.
     public private(set) var generation = 0
-    /// The highest `seq` pushed out of the full hold buffer since the replay was armed (0 = none).
+    /// The highest `seq` pushed out of the full hold buffer while the fetch is pending (0 = none).
     public private(set) var droppedThrough: Int64 = 0
-    /// Set when a reconnected stream skipped events: the `ev` of the catch-up poll that is still wanted.
-    public private(set) var catchUpFrom: Int64?
-    /// `evSeq` when the current stream connection opened, until its first state.
-    private var cursorAtOpen: Int64?
 
+    private var pending: Fetch?
     private var newestTs: Int64 = 0
     private var seen = Set<Int64>()
     private var seenOrder: [Int64] = []
+    /// Live events held while a fetch is pending (capped).
     private var held: [PanelEvent] = []
+    /// Events from answers to the pending fetch (bounded by the agent's own queue of 50).
+    private var backlog: [PanelEvent] = []
     /// Stream events before the first state of the current connection; nil once that state arrived.
     private var preState: [PanelEvent]?
+    /// `evSeq` when the current stream connection opened, until its first state.
+    private var cursorAtOpen: Int64?
 
     public init() {}
 
-    /// Events held for a replay, in arrival order (for tests and diagnostics).
+    /// A `?ev=0` replay is pending.
+    public var isReplayArmed: Bool { pending?.isReplay == true }
+    /// The `ev` of a pending catch-up after a same-run reconnect.
+    public var catchUpFrom: Int64? { pending.flatMap { $0.isReplay ? nil : $0.from } }
+    /// A poll is wanted even while a stream is live.
+    public var needsPoll: Bool { pending != nil }
+    /// Live events held for the pending fetch, in arrival order (for tests and diagnostics).
     public var heldEvents: [PanelEvent] { held }
 
     // MARK: - Polling
 
-    /// Whether a poll is wanted even while a stream is live (a replay or a catch-up is pending).
-    public var needsPoll: Bool { isReplayArmed || catchUpFrom != nil }
-
     public func pollTicket() -> PollTicket {
-        if isReplayArmed { return PollTicket(ev: 0, isReplay: true, generation: generation) }
-        if let catchUpFrom { return PollTicket(ev: catchUpFrom, isReplay: false, generation: generation, isCatchUp: true) }
+        if let pending {
+            return PollTicket(ev: pending.from, isReplay: pending.isReplay, generation: generation, isCatchUp: !pending.isReplay)
+        }
         return PollTicket(ev: evSeq, isReplay: false, generation: generation)
     }
 
     /// Applies the answer to a poll made with `ticket`.
     public mutating func applyPolled(_ state: AgentState, ticket: PollTicket) -> StateOutcome {
-        let isCurrentCatchUp = ticket.isCatchUp && ticket.generation == generation && catchUpFrom == ticket.ev
-        var outcome = apply(state, replayGeneration: ticket.isReplay ? ticket.generation : nil,
-                            takeEvents: isCurrentCatchUp)
-        if isCurrentCatchUp, ticket.generation == generation { catchUpFrom = nil }
-        if outcome.isAccepted, ticket.isReplay, ticket.generation == generation, isReplayArmed {
-            if let answerSeq = state.evSeq, answerSeq < droppedThrough {
-                // Overflowed events are newer than this answer: stay armed, the next pass gets them.
-            } else {
-                isReplayArmed = false
+        let answersPending = pending.map { ticket.isReplay == $0.isReplay && ticket.ev == $0.from && ticket.generation == generation } ?? false
+        let generationBefore = generation
+        var outcome = apply(state, answersPending: answersPending)
+        if answersPending, generation == generationBefore, let fetch = pending {
+            let reached = state.evSeq ?? 0
+            if reached >= fetch.through, reached >= droppedThrough {
+                pending = nil
                 droppedThrough = 0
                 outcome.delivered += drain()
             }
@@ -114,11 +126,17 @@ public struct EventSequencer: Sendable {
     }
 
     public mutating func applyStreamed(_ state: AgentState) -> StateOutcome {
-        var outcome = apply(state, replayGeneration: nil)
+        var outcome = apply(state, answersPending: false)
         if let pending = preState {
             preState = nil
-            if !isReplayArmed, let before = cursorAtOpen, let now = state.evSeq, now > before {
-                catchUpFrom = min(catchUpFrom ?? before, before)
+            if !outcome.restarted, let before = cursorAtOpen, let now = state.evSeq, now > before {
+                // Events between the connections came through neither: fetch them, or widen the pending fetch.
+                if var fetch = self.pending {
+                    fetch.through = max(fetch.through, now)
+                    self.pending = fetch
+                } else {
+                    self.pending = Fetch(isReplay: false, from: before, through: now)
+                }
             }
             cursorAtOpen = nil
             for event in pending { offer(event, into: &outcome.delivered) }
@@ -139,7 +157,7 @@ public struct EventSequencer: Sendable {
 
     // MARK: - Core
 
-    private mutating func apply(_ state: AgentState, replayGeneration: Int?, takeEvents: Bool = false) -> StateOutcome {
+    private mutating func apply(_ state: AgentState, answersPending: Bool) -> StateOutcome {
         let isFresh: Bool
         if let ts = state.ts {
             isFresh = ts >= newestTs || newestTs - ts > Self.clockStepTolerance
@@ -154,31 +172,32 @@ public struct EventSequencer: Sendable {
                 seen.removeAll()
                 seenOrder.removeAll()
                 held.removeAll()
+                backlog.removeAll()
                 droppedThrough = 0
-                isReplayArmed = true
+                pending = Fetch(isReplay: true, from: 0, through: new)
                 generation += 1
                 evSeq = 0
-                catchUpFrom = nil // the replay fetches everything
                 restarted = true
             }
         }
-        // Read after a restart may have bumped it: an answer to an older replay is not the current one.
-        let isCurrentReplay = replayGeneration != nil && replayGeneration == generation
+        let isCurrent = answersPending && !restarted
         var delivered: [PanelEvent] = []
-        if isFresh || isCurrentReplay || takeEvents {
-            // The current replay's events are the backlog: they are held whole, never pushed out.
-            for event in state.events { offer(event, into: &delivered, capped: !isCurrentReplay) }
+        if isCurrent {
+            for event in state.events where !seen.contains(event.seq) && !backlog.contains(where: { $0.seq == event.seq }) {
+                backlog.append(event)
+            }
+        } else if isFresh {
+            for event in state.events { offer(event, into: &delivered) }
         }
         if isFresh { evSeq = max(evSeq ?? 0, state.evSeq ?? 0) }
-        return StateOutcome(isFresh: isFresh, isAccepted: isFresh || isCurrentReplay, restarted: restarted,
-                            delivered: delivered)
+        return StateOutcome(isFresh: isFresh, isAccepted: isFresh || isCurrent, restarted: restarted, delivered: delivered)
     }
 
-    private mutating func offer(_ event: PanelEvent, into out: inout [PanelEvent], capped: Bool = true) {
+    private mutating func offer(_ event: PanelEvent, into out: inout [PanelEvent]) {
         guard !seen.contains(event.seq) else { return }
-        if isReplayArmed {
+        if pending != nil {
             if !held.contains(where: { $0.seq == event.seq }) { held.append(event) }
-            while capped, held.count > Self.holdCapacity {
+            if held.count > Self.holdCapacity {
                 droppedThrough = max(droppedThrough, held.removeFirst().seq)
             }
         } else {
@@ -187,12 +206,14 @@ public struct EventSequencer: Sendable {
         }
     }
 
+    /// The backlog and the held events together, in `seq` order, each once.
     private mutating func drain() -> [PanelEvent] {
         var out: [PanelEvent] = []
-        for event in held.sorted(by: { $0.seq < $1.seq }) where !seen.contains(event.seq) {
+        for event in (backlog + held).sorted(by: { $0.seq < $1.seq }) where !seen.contains(event.seq) {
             mark(event.seq)
             out.append(event)
         }
+        backlog.removeAll()
         held.removeAll()
         return out
     }
