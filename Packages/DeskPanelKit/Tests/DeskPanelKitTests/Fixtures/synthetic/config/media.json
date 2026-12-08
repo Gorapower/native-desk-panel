@@ -1,0 +1,437 @@
+{
+ "version": "639400000000000001",
+ "config": {
+  "weather": {
+   "city": "Tallinn",
+   "lat": 59.437,
+   "lon": 24.745,
+   "unit": "celsius",
+   "model": ""
+  },
+  "codexBar": {
+   "providers": [
+    "claude",
+    "codex",
+    "antigravity",
+    "grok",
+    "vibe"
+   ],
+   "rotate": true,
+   "pageSize": 2,
+   "rotateInterval": 8,
+   "codexLiveQuota": false
+  },
+  "night": {
+   "enabled": false,
+   "start": "00:30",
+   "end": "07:30",
+   "brightness": 0.02,
+   "torch": "off",
+   "torchMin": 5
+  },
+  "display": {
+   "appearance": null,
+   "wallpaper": {
+    "dim": 45,
+    "blur": 0
+   },
+   "language": "auto",
+   "showSeconds": true,
+   "weekStart": "monday",
+   "hour12": false,
+   "idleReturnSec": 90,
+   "vibrate": true,
+   "finishToast": true,
+   "finishToastSec": 3,
+   "finishSound": false,
+   "approvalSound": false,
+   "notifySound": false,
+   "finishTone": "rising",
+   "approvalTone": "beeps",
+   "notifyTone": "beeps",
+   "finishSoundVolume": 70,
+   "volumeKeys": true,
+   "standby": "off",
+   "standbyGraceSec": 30,
+   "orientation": "auto",
+   "tabletRows": false,
+   "theme": "default",
+   "eInk": false,
+   "noShadows": false,
+   "widgetFill": 100,
+   "accent": "#2dd4bf",
+   "artTint": true,
+   "autoBrightness": false,
+   "nightWhenDark": false,
+   "nightWhenUnreachable": false,
+   "unreachableNightDelayMin": 5,
+   "proximityWake": true,
+   "pixelShift": false,
+   "controlsTop": false,
+   "controlsSide": "none",
+   "pageBar": "dots",
+   "pageBarSide": "bottom",
+   "idleDimMin": 0,
+   "pin": false,
+   "homeScreen": false,
+   "keepAwake": true,
+   "openOnConnect": true,
+   "followComputerLock": false,
+   "wakeOnUnlock": false,
+   "lockPhoneWithShortcut": false,
+   "homePage": null,
+   "switchCountdownSec": 3,
+   "touchGraceSec": 20,
+   "minDwellSec": 15,
+   "holdMaxMin": 30,
+   "rotationEnabled": false,
+   "rotationSec": 15,
+   "rotationPages": null
+  },
+  "homePage": "music",
+  "wallpaperRev": null,
+  "soundRevs": {
+   "finish": null,
+   "approval": null,
+   "notify": null
+  },
+  "pages": [
+   {
+    "id": "music",
+    "title": "Music",
+    "icon": "\ud83c\udfb5",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "np",
+      "type": "media",
+      "x": 0,
+      "y": 0,
+      "w": 7,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "volume": true
+      }
+     },
+     {
+      "id": "ly",
+      "type": "lyrics",
+      "x": 7,
+      "y": 0,
+      "w": 5,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "lookup": true,
+       "offset": 300,
+       "playerOffsets": [
+        "Apple Music=1000"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "listen",
+    "title": "Listen",
+    "icon": "\ud83d\udd0a",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "np-master",
+      "type": "media",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 4,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "align": "center"
+      }
+     },
+     {
+      "id": "vol",
+      "type": "volume",
+      "x": 6,
+      "y": 0,
+      "w": 3,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     },
+     {
+      "id": "bars",
+      "type": "spectrum",
+      "x": 9,
+      "y": 0,
+      "w": 3,
+      "h": 6,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "bars": 16
+      }
+     },
+     {
+      "id": "ly-off",
+      "type": "lyrics",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Lyrics (lookup off)"
+      }
+     }
+    ]
+   },
+   {
+    "id": "bars",
+    "title": "Spectrum",
+    "icon": "\ud83d\udcca",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "classic",
+      "type": "spectrum",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Classic",
+       "bars": 32
+      }
+     },
+     {
+      "id": "fire",
+      "type": "spectrum",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Fire, smooth",
+       "style": "fire",
+       "segments": false,
+       "falloff": "slow"
+      }
+     },
+     {
+      "id": "album",
+      "type": "spectrum",
+      "x": 0,
+      "y": 3,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Album colours",
+       "style": "album",
+       "bars": 12
+      }
+     },
+     {
+      "id": "single",
+      "type": "spectrum",
+      "x": 4,
+      "y": 3,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "title": "Single",
+       "style": "single",
+       "color": "#a855f7",
+       "peaks": false
+      }
+     },
+     {
+      "id": "vol-wide",
+      "type": "volume",
+      "x": 8,
+      "y": 3,
+      "w": 4,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     }
+    ]
+   },
+   {
+    "id": "small",
+    "title": "Small tiles",
+    "icon": "\ud83d\udd08",
+    "enabled": true,
+    "idleSec": null,
+    "appearance": null,
+    "photoBg": null,
+    "upright": null,
+    "pictureRev": null,
+    "widgets": [
+     {
+      "id": "np-min",
+      "type": "media",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "volume": true
+      }
+     },
+     {
+      "id": "vol-default",
+      "type": "volume",
+      "x": 4,
+      "y": 0,
+      "w": 2,
+      "h": 3,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     },
+     {
+      "id": "vol-min",
+      "type": "volume",
+      "x": 6,
+      "y": 0,
+      "w": 2,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     },
+     {
+      "id": "ly-min",
+      "type": "lyrics",
+      "x": 8,
+      "y": 0,
+      "w": 3,
+      "h": 2,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": {
+       "lookup": true
+      }
+     },
+     {
+      "id": "sp-min",
+      "type": "spectrum",
+      "x": 4,
+      "y": 3,
+      "w": 2,
+      "h": 1,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     },
+     {
+      "id": "np-default",
+      "type": "media",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 4,
+      "appearance": null,
+      "upright": null,
+      "landscapeHidden": null,
+      "options": null
+     }
+    ]
+   }
+  ],
+  "cameras": [],
+  "shortcuts": [],
+  "rules": [],
+  "charge": {
+   "enabled": false,
+   "min": 50,
+   "max": 80,
+   "reminders": false,
+   "reminderAutoDismiss": false
+  },
+  "opencode": {
+   "alwaysCountdownSec": 10
+  },
+  "workBuddy": {
+   "phoneApprovals": false,
+   "sessions": false,
+   "onlyWhenAway": false,
+   "showProgress": false,
+   "shareSessionTitles": false,
+   "alwaysCountdownSec": 10,
+   "progressDetail": "off"
+  },
+  "bridge": {
+   "clipboard": false,
+   "notifications": false,
+   "copyCodes": false,
+   "supported": false
+  },
+  "homeAssistant": null,
+  "mqttActions": null
+ },
+ "fakeAgent": {
+  "values": {
+   "level": {
+    "min": 0,
+    "max": 10,
+    "step": 1
+   }
+  },
+  "cycles": {
+   "scenes": [
+    "scene-a",
+    "scene-b"
+   ]
+  }
+ }
+}

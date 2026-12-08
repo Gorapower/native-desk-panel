@@ -30,6 +30,8 @@ public struct AgentState: Decodable, Equatable, Sendable {
     public var cycles: [String: String]
     /// The readings beside `pc` that system widgets show: ping, microphone and camera use, OBS, agent update notice.
     public var readings = SystemReadings()
+    /// What plays and the volume: `media`, `audio` and `mediaAudio` (S5).
+    public var playback = MediaReadings()
 
     public init(ts: Int64? = nil, host: String? = nil, os: String? = nil, cfgVersion: String? = nil,
                 pushVersion: Int64? = nil, evSeq: Int64? = nil, events: [PanelEvent] = [], pc: PCSnapshot? = nil,
@@ -72,6 +74,7 @@ public struct AgentState: Decodable, Equatable, Sendable {
         cycles = ((try? c.decodeIfPresent([String: JSONValue].self, forKey: .cycles)) ?? nil)?
             .compactMapValues(\.stringValue) ?? [:]
         readings = (try? SystemReadings(from: decoder)) ?? SystemReadings()
+        playback = (try? MediaReadings(from: decoder)) ?? MediaReadings()
     }
 }
 

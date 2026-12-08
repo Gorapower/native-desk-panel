@@ -1,0 +1,17 @@
+{
+ "media": {
+  "app": "Spotify",
+  "title": "Harbour Lights",
+  "artist": "The Fixture Band",
+  "album": "Synthetic Tides",
+  "playing": true,
+  "posMs": 61000,
+  "durMs": 200000,
+  "artId": 7,
+  "canSeek": true,
+  "playbackRate": 1.0,
+  "players": 2,
+  "playerIndex": 0,
+  "ageMs": 420
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "media": {
+  "app": "Apple Music",
+  "title": "Quiet Morning",
+  "artist": "Test Ensemble",
+  "album": "Fixtures Vol. 2",
+  "playing": false,
+  "posMs": 95500,
+  "durMs": 241000,
+  "artId": 3,
+  "canSeek": true,
+  "playbackRate": 1.0,
+  "players": 0,
+  "playerIndex": 0,
+  "ageMs": 800
+ }
+}

@@ -27,6 +27,8 @@ public final class HostSession {
     public private(set) var quotas: JSONValue?
     /// The latest spectrum bands (`{"b":[…]}` frames), while the agent's analyzer runs.
     public private(set) var spectrum: [Double]?
+    /// When the last spectrum frame arrived (also when it carried the same bands as the one before).
+    public private(set) var spectrumAt: Date?
     /// Delivered events, oldest first, at most `eventLogCapacity`. Each is delivered once, in order.
     public private(set) var recentEvents: [PanelEvent] = []
     /// Counts every delivered event (the log above is bounded).
@@ -102,6 +104,7 @@ public final class HostSession {
             if let value = try? AgentStateDecoder.decode(JSONValue.self, from: data),
                let bands = value["b"]?.arrayValue {
                 spectrum = bands.compactMap(\.doubleValue)
+                spectrumAt = date
             }
             return Update()
         default:

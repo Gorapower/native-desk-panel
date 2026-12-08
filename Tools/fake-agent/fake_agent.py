@@ -33,6 +33,10 @@ It speaks the parts of the stock agent's Wi-Fi protocol this app uses, with the 
                          renewal, 60 s cap), power-arm then power within 1.5-6 s, panic, actions, equalizer...
                          Every POST is printed as "ACTION <name> ..." and appended to <state-dir>/actions.log, so a test
                          or screenshot shows which computer received it. Power never does anything.
+  GET  /api/media, /api/art, /api/lyrics, /api/spectrum; POST /api/media/…, /api/volume
+                         Now playing, volume, lyrics and spectrum simulated per --os (media_sim.py): players switch
+                         on Windows only, per-app volume on Windows and Linux, no analyzer on macOS; `spectrum`
+                         stream frames while a panel asks. POSTs are logged like the deck's; nothing plays here.
   GET  /api/wallpaper?v=…[&page=…]   a generated PNG (the wallpaper, or a page's own picture)
   GET  /api/photos, /api/photos/{id} three generated Photo frame pictures, like the stock list and picture routes
   GET/POST /api/obs, /api/controls/obs, /api/discord…, /api/controls/spotify…, /api/controls/plex…,
@@ -106,6 +110,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from integrations import Integrations
+from media_sim import MediaSim
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -207,6 +212,8 @@ class Agent:
         self.changed = threading.Condition(self.lock)
         self.deck = DeckSim(self, args.deck or args.os)
         self.integrations = Integrations(self)  # Discord, OBS, Spotify, Plex (S10): integrations.py
+        self.media = MediaSim(self, args.os, picture_png)  # S5: players, volume, lyrics, spectrum
+        self.pokes = 0  # bumped after a media or volume change: open streams send a state at once
         self.bridge_supported = args.os == "macos"
         self.bridge_clipboard = self.bridge_supported and not args.bridge_off
         self.bridge_events = []   # [{seq, text, origin, at}], the last 20, at most 2 minutes old
@@ -450,7 +457,15 @@ class Agent:
                 self.rules_paused = None
             s["rulesPaused"] = self.rules_paused
         s["toggles"], s["cycles"] = self.deck.key_states()
+        if self.frozen_state is None:
+            s.update(self.media.state_fields())
         return s
+
+    def poke(self):
+        """Like the stock StateSignal.Poke: open streams send a state now, not at the next second."""
+        with self.lock:
+            self.pokes += 1
+            self.changed.notify_all()
 
     def sample(self, seq):
         t = float(seq)
@@ -910,6 +925,10 @@ def make_handler(agent):
                 q = {k: v[-1] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
                 status, answer = agent.integrations.get(path, q)
                 return self.reply(status, answer)
+            media = agent.media.get(path, {k: v[-1] for k, v in query.items()})
+            if media is not None:
+                status, body, content_type = media
+                return self.reply_bytes(body, content_type) if content_type else self.reply(status, body)
             name = path[len("/api/"):] if path.startswith("/api/") else ""
             if name == "procs/detail" and name in agent.resources:
                 # the recorded detail, for whichever app was asked about (one instance, like the stock answer)
@@ -952,6 +971,9 @@ def make_handler(agent):
                 send("work", agent.resource("work"))
                 work_sent = agent.work_version
                 next_tick = 0.0
+                with agent.lock:
+                    seen_pokes = agent.pokes
+                next_bands = 0.0
                 while True:
                     for event in agent.events_since(seq):
                         if reaches(event, device):
@@ -960,15 +982,27 @@ def make_handler(agent):
                     if agent.work_version != work_sent:
                         work_sent = agent.work_version
                         send("work", agent.resource("work"))
-                    if time.time() >= next_tick:
+                    with agent.lock:
+                        poked, seen_pokes = agent.pokes != seen_pokes, agent.pokes
+                    if time.time() >= next_tick or poked:
                         if agent.dropping:
                             return
                         send("state", agent.state())
-                        next_tick = math.floor(time.time()) + 1
+                        if not poked:
+                            next_tick = math.floor(time.time()) + 1
+                    wait = next_tick - time.time()
+                    if agent.media.spectrum_active():
+                        # the analyzer runs while a panel asks (GET /api/spectrum): ~20 frames a second
+                        if time.time() >= next_bands:
+                            send("spectrum", {"b": agent.media.bands()})
+                            next_bands = time.time() + 0.05
+                        wait = min(wait, next_bands - time.time())
                     with agent.lock:
                         if agent.stream_gen != gen:
                             return
-                        agent.changed.wait(timeout=max(0.01, next_tick - time.time()))
+                        if agent.pokes != seen_pokes:
+                            continue
+                        agent.changed.wait(timeout=max(0.01, wait))
                         if agent.stream_gen != gen:
                             return
             except (BrokenPipeError, ConnectionResetError, ssl.SSLError, OSError):
@@ -1133,6 +1167,15 @@ def make_handler(agent):
                 query = {k: v[-1] for k, v in urllib.parse.parse_qs(url.query, keep_blank_values=True).items()}
                 status, answer = agent.integrations.post(path, query)
                 agent.deck.record(self.command, self.path, status, answer)
+                return self.reply(status, answer)
+            if path == "/api/volume" or path.startswith("/api/media/"):
+                if not authorized:
+                    return self.reply(403)
+                query = {k: v[-1] for k, v in urllib.parse.parse_qs(url.query, keep_blank_values=True).items()}
+                status, answer = agent.media.post(path, query) or (404, None)
+                agent.deck.record(self.command, self.path, status, answer)
+                if status == 200:
+                    agent.poke()
                 return self.reply(status, answer)
             if path != "/api/pair/claim" or length > 1024 or self.headers.get("Origin"):
                 return self.reply(403)

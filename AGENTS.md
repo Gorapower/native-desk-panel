@@ -39,10 +39,14 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   for; the card is `App/Sources/Overlays/ApprovalOverlay.swift`, drawn above the pages by `HostPanelView` through
   `AIPanelController` (which also sets `promptShown` and shows the session finish toast). The `github` widget stays a
   placeholder for the integrations work. Still out of scope until their slice lands: other
-  real widget views (S4, S5, S7, S9, S11, S16), localization (S18), signing/TestFlight.
+  real widget views (S4, S7, S9, S11, S16), localization (S18), signing/TestFlight.
   Discord, OBS, Spotify and Plex (S10) are in: `Kit/Discord/`, `Kit/OBS/`, `Kit/Streaming/` (`ServiceClient` wraps a
   host's `DeckClient` and keeps the agent's reason for a 400; `ServiceFeed` is one host's shared read of one route);
-  live services are pending real-host validation. The macOS phone bridge (S17) is in:
+  live services are pending real-host validation.
+  The media and audio widgets (S5) are in: Now playing, Synced lyrics, Volume and Spectrum bars read the host's
+  `state.playback` (`media`, `audio`, `mediaAudio`) and `session.spectrum`, and their commands and reads
+  (`/api/media/…`, `/api/volume`, `/api/art`, `/api/lyrics`, `/api/spectrum`) go through `Kit/Media/`.
+  The macOS phone bridge (S17) is in:
   each host's `HostConnection` owns a `HostBridge` that follows that host's `/api/bridge/stream` and sets the
   pasteboard only while the app is in front, a `PasteButton` sends to that host, and the Share extension
   (`NativeDeskPanelShare`, App Group `group.io.github.gorapower.nativedeskpanel` for the hosts' Keychain items and
@@ -238,6 +242,11 @@ picture on `home`, rotating photos on `music`, a glass `system` page, wallpaper,
 other themes). The fake agent generates the wallpaper, page and photo pictures itself. Night-screen triggers:
 `curl 'localhost:18767/rule/on?id=bedtime'` (and `rule/off`), **Always On** in the overview, `notify?…&wake=1` lifts it
 for 30 s; standby: `kill -USR2 <pid>` and watch **Display › Screen** on the Connection screen. Use `--reusable-code` to pair both simulators with one start.
+
+Media (S5): `--config synthetic/config/media.json` puts every S5 widget on four pages (`music`, `listen`, `bars`, and `small` at the stock default and minimum sizes);
+players, volumes, lyrics, covers and spectrum frames are simulated per `--os` (`Tools/fake-agent/media_sim.py`: two
+players and per-app volume on Windows, per-app volume on Linux, neither and no analyzer on macOS). Its POSTs only change
+that simulation and appear in `curl localhost:18767/actions`.
 
 With `--os macos` it also serves the phone bridge (`GET /api/bridge/stream`, `POST /api/bridge/clipboard`; any other
 `--os` answers 501 like a stock Linux or Windows agent):
