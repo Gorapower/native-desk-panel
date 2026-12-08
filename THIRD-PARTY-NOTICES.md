@@ -55,6 +55,15 @@ Adapted files:
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/System/AppConsole.swift` ← `widgets/console.js` (`W['app-console']`)
   and `agent/PhoneBox.Agent/AppConsole.cs`
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/System/OnAir.swift` ← `widgets/pc.js` (`W.onair`)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Appearance/Standby.swift` ←
+  `android/app/src/main/java/net/oxog/phonebox/deskpanel/MainActivity.kt` (power standby: silence, grace, reconcile)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Appearance/DisplaySettings.swift`, `NightMode.swift`, `BurnIn.swift` and
+  `PhotoRotation.swift` ← `android/app/src/main/assets/www/main.js` (night schedule, AOD, wake times, torch,
+  brightness, pixel-shift steps, idle dim, wallpaper and photo background timing) and `agent/PhoneBox.Agent/Config.cs`
+  (NightConfig, WallpaperConfig, DisplayConfig, PhotoBgConfig)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Appearance/Theme.swift` (appearance presets and `resolve` only; the
+  theme palettes are this project's own) ← `android/app/src/main/assets/www/appearance.js` and
+  `agent/PhoneBox.Agent/AppearanceConfig.cs`
 
 The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/` and `deck/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 

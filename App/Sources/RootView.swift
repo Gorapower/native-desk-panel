@@ -96,6 +96,8 @@ struct RootView: View {
             // was chosen. An explicit choice is never changed.
             if picker.pick == nil, let plugged = ids.first(where: { !old.contains($0) }) { picker.select(plugged) }
         }
+        // The panel on screen hides the status bar (`display.orientation`'s full screen, DS-17).
+        .statusBarHidden(PanelChrome.shared.statusBarHidden)
         .alert("Paired computers unavailable", isPresented: .constant(registry.loadError != nil)) {
             Button("OK", role: .cancel) {}
         } message: {

@@ -91,6 +91,7 @@ final class PanelDisplayController {
     private func applyHardware() {
         guard active, hardware.owns(id) else { return }
         hardware.setOrientation(settings.orientation)
+        PanelChrome.shared.statusBarHidden = true
         hardware.setKeepAwake(standby.keepAwake)
         keepsAwake = standby.keepAwake
         applyBrightness()

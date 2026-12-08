@@ -25,7 +25,8 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
 - Deployment target iOS 17.0; Swift 5 language mode; XCTest.
 - Scope follows the slices of `docs/parity-plan.md`. Pages, paging, the grid rules and the widget registry are in
   (S2); each widget type renders as a placeholder card until its slice registers a view (see
-  [Widget registry](#widget-registry)). The multi-computer picker (S14) and the USB cable relay (S15) are in: the
+  [Widget registry](#widget-registry)). Display behavior and themes (S13) are in; see [Display](#display). The
+  multi-computer picker (S14) and the USB cable relay (S15) are in: the
   app listens on `127.0.0.1:8765` while in front, and each host's `HostConnection` owns its own cable link and route
   choice; a check with a real cable and usbmuxd needs a physical device and is still pending. Events and rules on
   the phone (S12) are in; see [Events](#events). Shortcuts and the Control Deck (S6) are in: `Kit/Deck/`
@@ -33,7 +34,7 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   views read the host's `state` (with `state.readings` for ping, privacy, OBS and the agent update notice) and its
   per-sample history, and their reads and one-shot actions (`/api/procs`, `/api/apps`, `/api/console`,
   `/api/batteries`, `/api/widget/…`) go through `Kit/System/`. Still out of scope until their slice lands: other
-  real widget views (S4, S5, S7–S11, S16), display behavior and themes (S13), localization (S18), signing/TestFlight.
+  real widget views (S4, S5, S7–S11, S16), localization (S18), signing/TestFlight.
   The macOS phone bridge (S17) is in:
   each host's `HostConnection` owns a `HostBridge` that follows that host's `/api/bridge/stream` and sets the
   pasteboard only while the app is in front, a `PasteButton` sends to that host, and the Share extension
@@ -105,6 +106,23 @@ The panel showing a host (`App/Sources/Events/PanelEventsController.swift`) subs
 runs `PageSwitcher` (`Kit/Events/`): the calm `goto` queue (touch grace, dwell, countdown with Stay and Go, holds
 and `back`), the idle return, rotation and the page pause. Its `Context` has `night` and `promptShown` inputs for
 S13 and S8. Widgets move the panel through `@Environment(\.panelNavigation)`.
+
+## Display
+
+Each host's panel has a `PanelDisplayController` (`App/Sources/Display/`, logic in `Kit/Appearance/`) built from that
+host's `/api/config`: keep-awake with power standby (`StandbyMonitor`: agent silent 12 s, then `standbyGraceSec`, lets
+the idle timer run), the night screen (`NightMode`: schedule, unreachable delay, the `night` rule, AOD from the
+overview kept in the host's `HostLocalStore`), idle dim and pixel shift (`BurnIn.swift`), the flashlight, brightness,
+orientation and the Guided Access request. Only the panel on screen with the app in front drives the device
+(`ScreenHardware`), and it gives everything back when it leaves. Notifications go through `display.notified` (a
+`wake` lights the night screen; chimes and vibration keep quiet at night).
+
+- **Widgets** read the theme with `@Environment(\.panelLook)` (`text`, `accentColor`, `surface`, `fontStyle`,
+  `refreshInterval`, 5 s with e-ink) and their resolved appearance with `@Environment(\.widgetAppearance)`; the card
+  (`widgetCard()`) already applies corners, padding, fill, border, shadow and font. Draw with those rather than fixed
+  colors.
+- **Prompts and alarms** (S8, S4): set `display.promptShown` while a prompt is up and call `display.alert()` when a
+  prompt, timer or alarm needs to be seen; it lifts the night screen for a minute.
 
 ## Proof
 
@@ -181,7 +199,12 @@ command reads come from `stock-0.10.19/state/`, the Windows console, apps and ba
 `…/all-templates-tablet-rows.json` (tablet rows on), `…/per-phone.json` (three pages, home page `clock`),
 `synthetic/config/page-bar-left-idle.json` (docked page bar on the left, 15 s idle return) and
 `synthetic/config/smart-stack-events.json` (a Smart Stack, page buttons and the rules widget; pages `ai`, `music`,
-`system`, `focus` for the event triggers). Use `--reusable-code` to pair both simulators with one start.
+`system`, `focus` for the event triggers) and `synthetic/display/display-behavior.json` (S13: Midnight theme, a page
+picture on `home`, rotating photos on `music`, a glass `system` page, wallpaper, data standby with 10 s grace, night
+22:00–06:30 with the flashlight, the `bedtime` night rule, 1 min idle dim, pixel shift, `pin`; `theme-*.json` for
+other themes). The fake agent generates the wallpaper, page and photo pictures itself. Night-screen triggers:
+`curl 'localhost:18767/rule/on?id=bedtime'` (and `rule/off`), **Always On** in the overview, `notify?…&wake=1` lifts it
+for 30 s; standby: `kill -USR2 <pid>` and watch **Display › Screen** on the Connection screen. Use `--reusable-code` to pair both simulators with one start.
 
 With `--os macos` it also serves the phone bridge (`GET /api/bridge/stream`, `POST /api/bridge/clipboard`; any other
 `--os` answers 501 like a stock Linux or Windows agent):

@@ -179,6 +179,18 @@ and send the same id to every paired computer.
 | `GET /api/push` | Webhook values `{version, items}`; reload when `state.pushVersion` changes |
 | Per-feature reads | `/api/approvals` (5 s), `/api/work` (3 s without stream), `/api/quotas` (30 s), `/api/calendar` (2 min), `/api/media` (5 s while Now Playing is visible), `/api/procs` (2 s while shown), `/api/controls/state` (per Control Deck widget), `/api/controls/levels` (100 ms while a meter is visible) |
 
+Display settings (S13) are read from this device's `/api/config`: `config.display` (theme, accent, appearance,
+wallpaper look, `standby`, `standbyGraceSec`, `nightWhenUnreachable`, `unreachableNightDelayMin`, `proximityWake`,
+`pixelShift`, `idleDimMin`, `eInk`, `orientation`, `pin`, `volumeKeys`; the per-phone `idleDimMin` and `pixelShift`
+overrides are already applied by the agent), `config.night`, `config.wallpaperRev`, `pages[].appearance`,
+`pages[].photoBg` with `pictureRev`, and the rules' `then: "night"`. Pictures come from `GET /api/wallpaper?v=<rev>`
+(`&page=<id>` for a page's own picture) and the Photo frame's `GET /api/photos` and `GET /api/photos/{id}`, over the
+pinned session like every other read. **Standby against a stock agent:** the agent sends the saved `standby` only on
+its adb USB listener to the Android phone it drives, and `"off"` to every other client (`A/Program.cs:1402-1410`,
+`A/Config.cs:153,385-396`); this client is never that phone (its cable relay reaches the Wi-Fi listener), so with a
+stock 0.10.19 agent it always holds the screen. The release path is implemented and covered by unit tests and the
+fake agent for an agent that sends `data` or `power`.
+
 `URLSession.bytes(for:)` with the pinning delegate reads the stream on iOS 15+. On iOS the stream lives only while
 the app is in the foreground; reconnect on `scenePhase == .active` and fall back to polling while reconnecting.
 

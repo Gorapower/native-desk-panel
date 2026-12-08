@@ -20,6 +20,10 @@ struct HostPanelView: View {
     /// This host's display behavior on this panel: keep-awake, night screen, dim, pixel shift, theme.
     @State private var display: PanelDisplayController
     @State private var backdrop: PanelBackdropModel
+    /// The panel's clock while it is on screen. Started and stopped with the view's appearance rather than with
+    /// `.task`: a `.task` started as the pairing sheet closes can be cancelled at once and is then never restarted,
+    /// which stopped the idle return, the event queue and the display behavior on a freshly paired computer.
+    @State private var ticker: Task<Void, Never>?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
 
@@ -106,11 +110,10 @@ struct HostPanelView: View {
         .tint(scene.layout != nil ? display.look.accentColor : nil)
         .transaction { if display.look.eInk { $0.animation = nil } }
         .animation(display.look.eInk ? nil : .easeInOut(duration: 0.6), value: display.nightOn)
-        .statusBarHidden(scene.layout != nil)
         .persistentSystemOverlays(scene.layout != nil ? .hidden : .automatic)
         .navigationTitle(connection.credentials.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar((verticalSizeClass == .compact || display.nightOn) && scene.layout != nil ? .hidden : .visible,
+        .toolbar((verticalSizeClass == .compact || display.nightOn || display.dimmed) && scene.layout != nil ? .hidden : .visible,
                  for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -150,6 +153,7 @@ struct HostPanelView: View {
         }
         .onAppear {
             applyLayout()
+            startTicking()
             if scenePhase == .active { display.activate() }
         }
         .onChange(of: connection.session.layout) { applyLayout() }
@@ -161,22 +165,9 @@ struct HostPanelView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { display.activate() } else { display.deactivate() }
         }
-        .onDisappear { display.deactivate() }
-        .task(id: connection.id) {
-            startEvents()
-            defer { events.stop() }
-            var last = Date.distantPast
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 250_000_000)
-                let now = Date()
-                events.tick(at: now)
-                if now.timeIntervalSince(last) >= 1 {
-                    last = now
-                    tick(now)
-                    display.tick(at: now)
-                    backdrop.tick(pageID: scene.pageID, look: display.look, nightOn: display.nightOn, at: now)
-                }
-            }
+        .onDisappear {
+            stopTicking()
+            display.deactivate()
         }
         .accessibilityIdentifier("panel-view")
     }
@@ -243,6 +234,32 @@ struct HostPanelView: View {
         guard index != scene.pageIndex else { return }
         scene.show(page: index)
         flashTitle(index)
+    }
+
+    private func startTicking() {
+        guard ticker == nil else { return }
+        startEvents()
+        ticker = Task { @MainActor in
+            var last = Date.distantPast
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard !Task.isCancelled else { break }
+                let now = Date()
+                events.tick(at: now)
+                if now.timeIntervalSince(last) >= 1 {
+                    last = now
+                    tick(now)
+                    display.tick(at: now)
+                    backdrop.tick(pageID: scene.pageID, look: display.look, nightOn: display.nightOn, at: now)
+                }
+            }
+        }
+    }
+
+    private func stopTicking() {
+        ticker?.cancel()
+        ticker = nil
+        events.stop()
     }
 
     /// `display.hour12` of this host: true, false, or nil ("auto": the phone's own setting).

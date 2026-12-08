@@ -37,6 +37,7 @@ final class ScreenHardware {
         setTorch(false)
         setProximity(nil)
         setOrientation(.auto)
+        PanelChrome.shared.statusBarHidden = false
     }
 
     func owns(_ id: ObjectIdentifier) -> Bool { owner == id }
@@ -167,4 +168,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                      supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         MainActor.assumeIsolated { ScreenHardware.shared.orientationMask }
     }
+}
+
+/// Whether the panel on screen hides the status bar (DS-17). iOS reads the status bar from the root of the window,
+/// so the panel sets this and `RootView` applies it; it is device chrome, not a host choice.
+@MainActor
+@Observable
+final class PanelChrome {
+    static let shared = PanelChrome()
+    var statusBarHidden = false
 }
