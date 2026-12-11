@@ -56,7 +56,14 @@ Tools/mac-remote.sh app-test && Tools/mac-remote.sh build
 python3 Tools/l10n/l10n.py check
 ```
 
-TEST-TABLE
+| Check (branch `t3/p2-all-computers`, 2026-12-11, staged on `/Volumes/Work`) | Result |
+| --- | --- |
+| `Tools/mac-remote.sh kit-test` (macOS) | 685 run, 4 skipped (stock-agent tests without a link), 0 failures (phase 1: 663) |
+| `Tools/mac-remote.sh sim-test`, iPhone 17 / iOS 27.2 | 680 passed, 4 skipped |
+| `Tools/mac-remote.sh app-test` | 11 passed |
+| `Tools/mac-remote.sh build` | green |
+| `OverviewTests` (`SimultaneousHostsTests`, `TargetedActionTests`, `OverviewSummaryTests`) 10 runs in a row | 15 tests, 0 failures each run |
+| `python3 Tools/l10n/l10n.py check` | 1428 texts, 0 problems (53 new texts in all 24 languages) |
 
 New tests (`Packages/DeskPanelKit/Tests/DeskPanelKitTests/OverviewTests.swift`): `OverviewSummaryTests` (metrics,
 sessions, stale/offline, a connection's overview is its own and ages while the other stays current),
@@ -84,7 +91,7 @@ No stock Windows or macOS agent was run (phase 1 V-1, V-2).
 [proof/p2/README.md](proof/p2/README.md): iPhone 17 / iOS 27.2 and iPad mini (A17 Pro) / iOS 27.0, both orientations,
 both computers together; one action per computer with the agents' logs; one computer offline on each simulator
 (the fake one on the iPhone, the stock one on the iPad) while the other kept updating and taking its actions; recovery;
-the per-computer detail and the way back. SECOND-WINDOW-LINE
+the per-computer detail and the way back. On the iPad, **Open in New Window** opened a second window on Mac Studio while the first stayed on All Computers (a new scene in the log); it needed a simulator restart because SpringBoard still treated the app as single-window from earlier builds.
 
 ## Pending
 

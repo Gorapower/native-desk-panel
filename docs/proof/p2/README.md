@@ -62,10 +62,39 @@ title menu now starts with **All Computers** to go back.
 
 Card menu (Open Pages, Open in New Window, Customize…, Move Earlier/Later, Hide): ![](ipad-09-card-menu.png)
 
-SECOND-WINDOW-RESULT
+## 5. A second window with another computer (iPad)
 
-THREE-COMPUTERS-RESULT
+**Open in New Window** on Mac Studio's card opened a second window showing Mac Studio's pages, with its own sidebar
+selection, while the first window (All Computers) stayed open. The simulator's log:
+
+```
+11:38:49.802 SpringBoard  SBMainWorkspaceTransitionRequest; eventLabel: SceneCreationRequest
+11:38:49.883 NativeDeskPanel  new UIWindowScene persistentIdentifier: F6906AC2-C5A3-4741-97FE-7F858522DB84
+             (the first window's scene, C1DA974B-0CC6-4454-8986-6E253282645C, stays connected)
+```
+
+![](ipad-10-second-window-mac.png)
+
+The first attempt (11:29) was refused by SpringBoard ("declined to create a scene"), which answered by re-activating
+the existing window. Its log showed it still treated the app as single-window: every earlier build on this simulator
+had `UIApplicationSupportsMultipleScenes` off, and SpringBoard had been running since before the change. After the
+simulator was restarted (Device tools: close with shutdown, open) the same tap opened the window, with no code
+change. Showing both windows side by side needs the iPadOS window controls, which the test runner cannot reach; that
+check is left to the physical iPad (P2-V2 in the handoff).
+
+## 6. Three computers
+
+A third fake agent ("Studio PC", `--os windows`, port 28786) paired on the iPhone: three rows, nothing truncated, one
+card below. ![](iphone-10-three-computers.png) On iPad the grid adds a column per computer up to what fits (three in
+landscape at 1133 pt), then wraps.
 
 ## Tests
 
-TEST-RESULTS
+| Check (branch `t3/p2-all-computers`, 2026-12-11, staged on `/Volumes/Work`) | Result |
+| --- | --- |
+| `Tools/mac-remote.sh kit-test` (macOS) | 685 run, 4 skipped (stock-agent tests without a link), 0 failures (phase 1: 663) |
+| `Tools/mac-remote.sh sim-test`, iPhone 17 / iOS 27.2 | 680 passed, 4 skipped |
+| `Tools/mac-remote.sh app-test` | 11 passed |
+| `Tools/mac-remote.sh build` | green |
+| `OverviewTests` (`SimultaneousHostsTests`, `TargetedActionTests`, `OverviewSummaryTests`) 10 runs in a row | 15 tests, 0 failures each run |
+| `python3 Tools/l10n/l10n.py check` | 1428 texts, 0 problems (53 new texts in all 24 languages) |
