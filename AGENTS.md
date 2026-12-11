@@ -48,6 +48,11 @@ Native Desk Panel is a native SwiftUI iPhone and iPad client for existing PhoneB
   `battery`, `chargecare` and `dictate` widgets are in `App/Sources/Widgets/Phone/`; the battery reminder card is
   `PhonePanelController`. Haptics for new views go through `PhoneHaptics` (a no-op on iPad). Broadcast Wake-on-LAN on
   a device waits for Apple's multicast entitlement (INV-3).
+  All Computers (P2, phase 2) is in: `Kit/Overview/` (`HostOverview` per host, `OverviewHostSettings` in each host's
+  `HostLocalStore`, `TargetedActionRunner` bound to one host: an overview action runs once on the computer it names and
+  is never sent while that computer is offline) and `App/Sources/Overview/`; the overview never fails over, a window
+  showing one computer keeps the phase 1 failover. On iPad a computer can open in its own window
+  (`WindowGroup(id: "computer")`); each window has its own `HostPicker`.
   Still out of scope: signing/TestFlight. Localization (S18) is in; see [Localization](#localization).
   The Trackpad (S7) is in: `Kit/Trackpad/` (`TrackpadEngine` turns touches into the stock messages, `TrackpadLink` is
   one widget's line to its host: a WebSocket `/api/trackpad` on the host's pinned TLS through
@@ -235,7 +240,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 663 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
+Expected: `kit-test` ends with `Executed 685 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
