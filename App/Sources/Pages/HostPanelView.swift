@@ -32,6 +32,8 @@ struct HostPanelView: View {
     @State private var phone: PhonePanelController
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
+    /// The window's computer switch, handed to each page for the Computers widget (`pcswitch`).
+    @Environment(\.computerSwitch) private var computerSwitch
 
     private struct Flash: Equatable {
         let index: Int
@@ -213,6 +215,7 @@ struct HostPanelView: View {
                     // Each page is its own hosting controller: hand the theme over explicitly.
                     .environment(\.panelLook, display.look)
                     .environment(\.panelCovered, display.nightOn)
+                    .environment(\.computerSwitch, computerSwitch)
             }
             if showsBar {
                 PageBar(pages: layout.pages, current: scene.pageIndex, expanded: expanded, edge: edge,

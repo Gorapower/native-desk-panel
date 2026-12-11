@@ -5,12 +5,15 @@ import UIKit
 
 /// The Trackpad widget (`trackpad`): a multi-touch pad that moves the pointer of the computer whose page it is on.
 /// Its line to that computer (`TrackpadLink`, a WebSocket on the host's pinned TLS with a POST fallback) is open only
-/// while the pad is on screen with the app in front; leaving closes it, after releasing a held button.
+/// while the pad is on screen, not under the night screen, with the app in front; leaving closes it, after releasing a
+/// held button.
 struct TrackpadWidget: View {
     let context: WidgetContext
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.panelLook) private var look
+    /// The night screen covers the panel: a page under it still counts as on screen, so the line closes here.
+    @Environment(\.panelCovered) private var covered
     @State private var link: TrackpadLink?
     @State private var onScreen = false
     @State private var barActive = false
@@ -44,6 +47,7 @@ struct TrackpadWidget: View {
             update()
         }
         .onChange(of: scenePhase) { _, _ in update() }
+        .onChange(of: covered) { _, _ in update() }
         .onChange(of: options.control) { _, _ in update() }
     }
 
@@ -108,9 +112,10 @@ struct TrackpadWidget: View {
             : options.hint
     }
 
-    /// Opens the line while on screen with the app in front (and control on); otherwise releases and closes it.
+    /// Opens the line while on screen, uncovered, with the app in front (and control on); otherwise releases and closes
+    /// it.
     private func update() {
-        let shouldRun = onScreen && scenePhase == .active && options.control
+        let shouldRun = onScreen && !covered && scenePhase == .active && options.control
         if shouldRun {
             if link == nil { link = TrackpadLink(host: context.connection) }
             link?.start()

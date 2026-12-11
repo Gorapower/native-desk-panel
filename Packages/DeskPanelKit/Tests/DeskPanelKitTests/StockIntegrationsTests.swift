@@ -36,8 +36,18 @@ final class StockIntegrationsTests: XCTestCase {
         XCTAssertFalse(clipboard.recording)
         let stars = try await client.read(GitHubStarsAnswer.path, as: GitHubStarsAnswer.self)
         XCTAssertTrue(stars.repos.isEmpty)
-        let sites = try await client.read(WebsitesAnswer.path, as: WebsitesAnswer.self)
-        XCTAssertFalse(sites.enabled)
+        if stockAgentPredates("0.10.14") {
+            // `/api/websites` arrived in 0.10.14; an older agent refuses the unknown route with 403
+            do {
+                _ = try await client.read(WebsitesAnswer.path, as: WebsitesAnswer.self)
+                XCTFail("websites answered on an agent before 0.10.14")
+            } catch let error as ServiceError {
+                XCTAssertEqual(error, .notAllowed)
+            }
+        } else {
+            let sites = try await client.read(WebsitesAnswer.path, as: WebsitesAnswer.self)
+            XCTAssertFalse(sites.enabled)
+        }
         for kind in PrinterKind.allCases {
             let printers = try await client.read(kind.path, as: PrintersAnswer.self)
             XCTAssertFalse(printers.enabled, kind.rawValue)

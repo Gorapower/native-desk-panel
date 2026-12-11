@@ -8,6 +8,6 @@ import SwiftUI
 
 extension WidgetRegistryGroup {
     static let computerWidgets = WidgetRegistryGroup(slice: .s14, entries: [
-        // WidgetRegistration("type") { context in MyWidgetView(context: context) },
+        WidgetRegistration("pcswitch") { context in ComputersWidget(context: context) },
     ])
 }

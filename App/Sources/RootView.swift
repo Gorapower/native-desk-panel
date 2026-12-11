@@ -47,6 +47,9 @@ struct RootView: View {
                 })
                 // the connection object, not only its id: re-pairing a computer replaces its connection under the same id
                 .id(ObjectIdentifier(connection))
+                // the Computers widget (`pcswitch`) switches this window's computer, as the title menu does
+                .environment(\.computerSwitch, ComputerSwitch(registry: registry, picker: picker,
+                                                               pair: { pairing = PairingRequest(link: nil) }))
                 .safeAreaInset(edge: .top, spacing: 0) {
                     VStack(spacing: 0) {
                         FailoverBanner(registry: registry, picker: picker)

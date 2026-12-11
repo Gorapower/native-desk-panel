@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 
 /// Camera (`camera`): frames of the IP camera (or the computer's screen) this widget picked, at the camera's rate,
-/// through the computer. Asks only while the widget is on screen and the app is in front; a state answer clears
-/// the picture and says why.
+/// through the computer. Asks only while the widget is on screen, not covered by the night screen, and the app is in
+/// front; a state answer clears the picture and says why.
 struct CameraWidget: View {
     let context: WidgetContext
     @State private var image: UIImage?
@@ -13,6 +13,8 @@ struct CameraWidget: View {
     @State private var answer: CameraAnswer?
     @State private var onScreen = false
     @Environment(\.scenePhase) private var scenePhase
+    /// The night screen covers the panel: a page under it still counts as on screen, so the camera stops here.
+    @Environment(\.panelCovered) private var covered
 
     private var options: CameraOptions { CameraOptions(context.options) }
 
@@ -50,12 +52,12 @@ struct CameraWidget: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .onScreenChange { onScreen = $0 }
-        .task(id: "\(onScreen)|\(scenePhase == .active)|\(options.camera ?? "")") { await run() }
+        .task(id: "\(onScreen)|\(covered)|\(scenePhase == .active)|\(options.camera ?? "")") { await run() }
         .accessibilityIdentifier("camera-\(context.widget.id)")
     }
 
     private func run() async {
-        guard onScreen, scenePhase == .active, options.camera != nil else {
+        guard onScreen, !covered, scenePhase == .active, options.camera != nil else {
             image = nil
             return
         }

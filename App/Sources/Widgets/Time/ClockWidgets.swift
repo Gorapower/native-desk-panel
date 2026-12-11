@@ -1,22 +1,27 @@
 import DeskPanelKit
 import SwiftUI
 
-/// Clock (`clock`, bare): the time big, an optional status line (computer, connection, waiting AI sessions) and the
-/// date. 12 or 24 hours and seconds follow the computer's display settings (DS-13). The weather line belongs to S11.
+/// Clock (`clock`, bare): the time big, an optional status line (computer, connection, waiting AI sessions), the
+/// date and the weather line (on by default, like the stock widget). 12 or 24 hours and seconds follow the computer's
+/// display settings (DS-13). The weather comes from the phone's own Open-Meteo read for the computer's place (S11),
+/// asked only while the line is shown (not under the night screen); without a forecast there is no line, never an error.
 struct ClockWidget: View {
     let context: WidgetContext
     @Environment(\.panelLook) private var look
+    /// Under the night screen the clock stays mounted; its weather read stops there.
+    @Environment(\.panelCovered) private var covered
 
     var body: some View {
         let showsStatus = context.options["status"]?.boolValue != false
         let showsDate = context.options["date"]?.boolValue != false
+        let showsWeather = context.options["weather"]?.boolValue != false
         let centered = context.optionText("align") == "center"
         let settings = context.clockSettings
         let twelve = settings.hourCycle.uses12Hours()
         TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
             let face = ClockFace(timeline.date, twelveHour: twelve)
             GeometryReader { proxy in
-                let share = 0.84 - (showsStatus ? 0.1 : 0) - (showsDate ? 0.11 : 0)
+                let share = 0.84 - (showsStatus ? 0.1 : 0) - (showsDate ? 0.11 : 0) - (showsWeather ? 0.2 : 0)
                 let size = min(proxy.size.height * share, proxy.size.width / (settings.showSeconds ? 3.4 : 2.6))
                 VStack(alignment: centered ? .center : .leading, spacing: 2) {
                     if showsStatus { ClockStatusLine(context: context, now: timeline.date) }
@@ -43,13 +48,36 @@ struct ClockWidget: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                     }
+                    if showsWeather { ClockWeatherLine(context: context, size: size) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: centered ? .center : .leading)
                 .padding(.horizontal, 8)
             }
         }
+        .watching(showsWeather && !covered ? [context.weatherFeed as ServiceWatchable] : [])
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("time-clock")
+    }
+}
+
+/// The clock's weather line: the sky, the temperature and the place, from the forecast the phone read itself.
+private struct ClockWeatherLine: View {
+    let context: WidgetContext
+    let size: CGFloat
+
+    var body: some View {
+        let place = context.weatherPlace
+        if let now = context.weatherFeed.value.flatMap({ WeatherNow(forecast: $0.forecast, place: place) }) {
+            HStack(spacing: 6) {
+                Image(systemName: now.symbol).symbolRenderingMode(.hierarchical)
+                Text(verbatim: now.temperature).monospacedDigit()
+                Text(now.description).foregroundStyle(.secondary)
+            }
+            .font(.system(size: max(12, size * 0.2), weight: .medium))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityIdentifier("time-clock-weather")
+        }
     }
 }
 

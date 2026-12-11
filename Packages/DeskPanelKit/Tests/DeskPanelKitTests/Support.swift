@@ -188,3 +188,15 @@ func waitUntil(_ what: String, timeout: TimeInterval = 5, file: StaticString = #
         try? await Task.sleep(nanoseconds: 10_000_000)
     }
 }
+
+/// Whether the stock agent under test is older than `version`. The stock-agent tests run against v0.10.19 unless
+/// `NDP_STOCK_AGENT_VERSION` names another release of the supported range (for example `0.10.13`); routes and fields
+/// added after that release are then checked as absent instead of present.
+func stockAgentPredates(_ version: String) -> Bool {
+    let env = ProcessInfo.processInfo.environment
+    guard let raw = env["NDP_STOCK_AGENT_VERSION"] ?? env["TEST_RUNNER_NDP_STOCK_AGENT_VERSION"], !raw.isEmpty else {
+        return false
+    }
+    let parts = { (text: String) in text.split(separator: ".").map { Int($0) ?? 0 } }
+    return parts(raw).lexicographicallyPrecedes(parts(version))
+}

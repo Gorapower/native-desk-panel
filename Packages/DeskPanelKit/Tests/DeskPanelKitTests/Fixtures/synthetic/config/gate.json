@@ -1,0 +1,515 @@
+{
+  "version": "639323089383833064",
+  "config": {
+    "weather": {
+      "city": "Tallinn",
+      "lat": 59.437,
+      "lon": 24.745,
+      "unit": "celsius",
+      "model": ""
+    },
+    "codexBar": {
+      "providers": [
+        "claude",
+        "codex",
+        "antigravity",
+        "grok",
+        "vibe"
+      ],
+      "rotate": true,
+      "pageSize": 2,
+      "rotateInterval": 8,
+      "codexLiveQuota": false
+    },
+    "night": {
+      "enabled": true,
+      "start": "00:30",
+      "end": "07:30",
+      "brightness": 0.02,
+      "torch": "off",
+      "torchMin": 5
+    },
+    "display": {
+      "appearance": null,
+      "wallpaper": {
+        "dim": 45,
+        "blur": 0
+      },
+      "language": "auto",
+      "showSeconds": true,
+      "weekStart": "monday",
+      "hour12": false,
+      "idleReturnSec": 90,
+      "vibrate": true,
+      "finishToast": true,
+      "finishToastSec": 3,
+      "finishSound": false,
+      "approvalSound": false,
+      "notifySound": false,
+      "finishTone": "rising",
+      "approvalTone": "beeps",
+      "notifyTone": "beeps",
+      "finishSoundVolume": 70,
+      "volumeKeys": true,
+      "standby": "off",
+      "standbyGraceSec": 30,
+      "orientation": "landscape",
+      "tabletRows": false,
+      "theme": "default",
+      "eInk": false,
+      "noShadows": false,
+      "widgetFill": 100,
+      "accent": "#2dd4bf",
+      "artTint": true,
+      "autoBrightness": false,
+      "nightWhenDark": false,
+      "nightWhenUnreachable": false,
+      "unreachableNightDelayMin": 5,
+      "proximityWake": true,
+      "pixelShift": false,
+      "controlsTop": false,
+      "controlsSide": "none",
+      "pageBar": "dots",
+      "pageBarSide": "bottom",
+      "idleDimMin": 0,
+      "pin": false,
+      "homeScreen": false,
+      "keepAwake": true,
+      "openOnConnect": true,
+      "followComputerLock": false,
+      "wakeOnUnlock": false,
+      "lockPhoneWithShortcut": false,
+      "homePage": null,
+      "switchCountdownSec": 3,
+      "touchGraceSec": 20,
+      "minDwellSec": 15,
+      "holdMaxMin": 30,
+      "rotationEnabled": false,
+      "rotationSec": 15,
+      "rotationPages": null
+    },
+    "homePage": "system",
+    "wallpaperRev": null,
+    "soundRevs": {
+      "finish": null,
+      "approval": null,
+      "notify": null
+    },
+    "pages": [
+      {
+        "id": "system",
+        "title": "System",
+        "icon": "▫️",
+        "enabled": true,
+        "idleSec": null,
+        "appearance": null,
+        "photoBg": null,
+        "upright": null,
+        "pictureRev": null,
+        "widgets": [
+          {
+            "id": "cpu",
+            "type": "stat",
+            "x": 0,
+            "y": 0,
+            "w": 3,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "metric": "cpu"
+            }
+          },
+          {
+            "id": "ram",
+            "type": "gauge",
+            "x": 3,
+            "y": 0,
+            "w": 3,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "metric": "ram"
+            }
+          },
+          {
+            "id": "hist",
+            "type": "chart",
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "metrics": [
+                "cpu",
+                "gpu",
+                "ram"
+              ]
+            }
+          },
+          {
+            "id": "mem",
+            "type": "meters",
+            "x": 0,
+            "y": 2,
+            "w": 4,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": null
+          },
+          {
+            "id": "gpu",
+            "type": "gpu",
+            "x": 4,
+            "y": 2,
+            "w": 4,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "adapter": "0"
+            }
+          },
+          {
+            "id": "top",
+            "type": "topprocs",
+            "x": 8,
+            "y": 2,
+            "w": 4,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "sort": "cpu"
+            }
+          },
+          {
+            "id": "cmd",
+            "type": "command",
+            "x": 0,
+            "y": 4,
+            "w": 4,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "title": "Uptime",
+              "interval": 30
+            }
+          },
+          {
+            "id": "bat",
+            "type": "batteries",
+            "x": 4,
+            "y": 4,
+            "w": 4,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": null
+          },
+          {
+            "id": "air",
+            "type": "onair",
+            "x": 8,
+            "y": 4,
+            "w": 2,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": null
+          },
+          {
+            "id": "meet",
+            "type": "meeting-status",
+            "x": 10,
+            "y": 4,
+            "w": 2,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": null
+          }
+        ]
+      },
+      {
+        "id": "keys",
+        "title": "Keys",
+        "icon": "⌨️",
+        "enabled": true,
+        "idleSec": null,
+        "appearance": null,
+        "photoBg": null,
+        "upright": null,
+        "pictureRev": null,
+        "widgets": [
+          {
+            "id": "grid",
+            "type": "shortcuts",
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 4,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "columns": 4
+            }
+          },
+          {
+            "id": "big",
+            "type": "button",
+            "x": 8,
+            "y": 0,
+            "w": 4,
+            "h": 4,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "id": "marker"
+            }
+          },
+          {
+            "id": "ptt",
+            "type": "push-to-talk",
+            "x": 0,
+            "y": 4,
+            "w": 4,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": null
+          },
+          {
+            "id": "power",
+            "type": "power-controls",
+            "x": 4,
+            "y": 4,
+            "w": 8,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "showHibernate": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "computers",
+        "title": "Computers",
+        "icon": "🖥️",
+        "enabled": true,
+        "idleSec": null,
+        "appearance": null,
+        "photoBg": null,
+        "upright": null,
+        "pictureRev": null,
+        "widgets": [
+          {
+            "id": "pcs",
+            "type": "pcswitch",
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 3,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "title": "Computers"
+            }
+          },
+          {
+            "id": "pcs-small",
+            "type": "pcswitch",
+            "x": 6,
+            "y": 0,
+            "w": 4,
+            "h": 2,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "title": ""
+            }
+          },
+          {
+            "id": "pcs-min",
+            "type": "pcswitch",
+            "x": 10,
+            "y": 0,
+            "w": 2,
+            "h": 1,
+            "appearance": null,
+            "upright": null,
+            "landscapeHidden": null,
+            "options": {
+              "title": "Computers"
+            }
+          }
+        ]
+      }
+    ],
+    "cameras": [],
+    "shortcuts": [
+      {
+        "id": "marker",
+        "label": "Write marker",
+        "icon": "📝",
+        "color": "#2f80ed",
+        "iconSize": null,
+        "toggle": false,
+        "hold": true,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "marker-held",
+        "label": "Held marker",
+        "icon": "✋",
+        "color": "#a855f7",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "lamp",
+        "label": "Lamp",
+        "icon": "💡",
+        "color": "#f59e0b",
+        "iconSize": null,
+        "toggle": true,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "scene-a",
+        "label": "Scene A",
+        "icon": "🅰️",
+        "color": "#10b981",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "scene-b",
+        "label": "Scene B",
+        "icon": "🅱️",
+        "color": "#ef4444",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "scenes",
+        "label": "Scenes",
+        "icon": "🔁",
+        "color": "#64748b",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": true,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "level",
+        "label": "Level",
+        "icon": "🎚️",
+        "color": "#0ea5e9",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": null,
+        "iconUpload": false
+      },
+      {
+        "id": "terminal",
+        "label": "Terminal",
+        "icon": "⌨️",
+        "color": "#4b5563",
+        "iconSize": null,
+        "toggle": false,
+        "hold": false,
+        "cycle": false,
+        "iconRev": 12345,
+        "iconUpload": false
+      }
+    ],
+    "rules": [],
+    "charge": {
+      "enabled": false,
+      "min": 50,
+      "max": 80,
+      "reminders": false,
+      "reminderAutoDismiss": false
+    },
+    "opencode": {
+      "alwaysCountdownSec": 10
+    },
+    "workBuddy": {
+      "phoneApprovals": false,
+      "sessions": false,
+      "onlyWhenAway": false,
+      "showProgress": false,
+      "shareSessionTitles": false,
+      "alwaysCountdownSec": 10,
+      "progressDetail": "off"
+    },
+    "bridge": {
+      "clipboard": false,
+      "notifications": false,
+      "copyCodes": false,
+      "supported": false
+    },
+    "homeAssistant": null,
+    "mqttActions": null
+  },
+  "fakeAgent": {
+    "values": {
+      "level": {
+        "min": 0,
+        "max": 10,
+        "step": 1
+      }
+    },
+    "cycles": {
+      "scenes": [
+        "scene-a",
+        "scene-b"
+      ]
+    }
+  }
+}
