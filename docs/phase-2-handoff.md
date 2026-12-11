@@ -11,7 +11,7 @@ pair on the physical iPad (below) and the phase 1 items, which stay open.
 | --- | --- |
 | Repository | `Gorapower/native-desk-panel` |
 | Base | `main` at `506ea5f` ("Close the phase 1 gate's gaps…", #24) |
-| Change | SOURCE-COMMIT |
+| Change | Branch `t3/p2-all-computers` (PR "All Computers: two computers live side by side with actions bound to each"), squash-merged into `main`; the merge commit carries that title. Tests and proof ran on the branch head before the merge |
 | Upstream reference | `ersinkoc/phonebox` at `93f0f1f` (agent identical to v0.10.19), read only; no agent change |
 
 ## What was built
