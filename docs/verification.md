@@ -20,14 +20,15 @@ mini over SSH). A few early widget passes also used an iPhone 17e or iPhone 18 P
 during the build are in git history (`docs/proof/`, removed after phase 2); the README keeps a few.
 
 Last full run (`main` with All Computers, 2026-12-11): `kit-test` 687 run, 4 skipped (the stock-agent tests without a
-pairing link), 0 failures; `sim-test` 681 passed, 4 skipped (one timing test failed once and passed on re-runs, FU-4); `app-test` 11 passed; `build` green;
+pairing link), 0 failures; `sim-test` 681 passed, 4 skipped, 1 failed (`PhoneTests.testKeysGoOutInOrderWithModifiersReleased`, a timing test,
+FU-4), which then passed 3 standalone runs of 3; `app-test` 11 passed; `build` green;
 `Tools/l10n/l10n.py check` 1428 texts in 24 languages, 0 problems.
 
 ## Agent versions
 
 | Version | How | What ran |
 | --- | --- | --- |
-| **0.10.19** (Linux x64) | Exercised in every area and again at the phase 1 gate and for All Computers | The four stock tests passed: `StockAgentIntegrationTests` (pair, pinned TLS, wrong pin refused before sending, `/api/state`, wrong key refused, `/api/stream` with a live `notify`, config matching `cfgVersion`, the stream over the USB relay with a simulated dialer, then back on Wi-Fi), `StockDeckIntegrationTests` (tap, long press, toggle, cycle and value, each writing a marker file; refusals), `StockPhoneIntegrationTests` (battery report into the charge guard, claim and `/api/wake/macs` MACs, dictation refused), `StockIntegrationsTests` (every agent-fed read, refusals, a webhook push reaching the session). Fixtures recorded from it per area (below) |
+| **0.10.19** (Linux x64) | Exercised for each area with agent routes (below), at the phase 1 gate and for All Computers. Areas that add no request were checked with unit tests and fake agents only (failover and manual addresses, S14) | The four stock tests passed: `StockAgentIntegrationTests` (pair, pinned TLS, wrong pin refused before sending, `/api/state`, wrong key refused, `/api/stream` with a live `notify`, config matching `cfgVersion`, the stream over the USB relay with a simulated dialer, then back on Wi-Fi), `StockDeckIntegrationTests` (tap, long press, toggle, cycle and value, each writing a marker file; refusals), `StockPhoneIntegrationTests` (battery report into the charge guard, claim and `/api/wake/macs` MACs, dictation refused), `StockIntegrationsTests` (every agent-fed read, refusals, a webhook push reaching the session). Fixtures recorded from it per area (below) |
 | **0.10.13** (Linux x64) | Exercised at the phase 1 gate (2026-12-08) with `NDP_STOCK_AGENT_VERSION=0.10.13` | The same four tests passed; `/api/websites` and the equalizer (added in 0.10.14) are absent, as expected |
 | 0.10.14 – 0.10.18 | Source reading only | Every change after 0.10.13 is additive ([agent-compatibility.md](agent-compatibility.md)); not run |
 | Windows and macOS builds | Not run | Windows- and macOS-only behaviour is fixture-proven from the agent's C# records (V-1, V-2) |
@@ -81,8 +82,9 @@ Fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.1
   pairing with the check code, the stock System page with live widgets, one harmless control each
   (`POST /api/run/lamp`, `POST /api/run/scenes`, seen once in the agent's action log), an approval and a question
   answered once each, Stale, Offline with the Wake button, recovery. Then the gate fixes: the Computers widget, the
-  clock and AOD weather lines (live Open-Meteo), camera polling and the trackpad socket stopped under the night screen,
-  own-game tiles (one confirmed tap sent one `POST /api/run/…`).
+  clock and AOD weather lines (live Open-Meteo), own-game tiles (on the iPhone one confirmed tap sent one
+  `POST /api/run/…`), and, on the iPhone only, camera polling (0 requests in 10 s) and the trackpad socket stopped
+  under the night screen (FU-6: the clock's weather read there was not observed).
 - **All Computers (2026-12-11).** An isolated stock 0.10.19 agent (three marker shortcuts) and a fake agent
   (`--os macos`) paired together on both simulators, both orientations: each favorite reached only its own computer
   (the stock agent's log and marker files, the fake agent's action log); the stock agent stopped with `SIGSTOP` (cards

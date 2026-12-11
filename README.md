@@ -33,7 +33,8 @@ The app speaks the stock agent's Wi-Fi protocol, kept per computer in its own `H
   media and audio, shortcuts and the Control Deck, trackpad, AI coding sessions and permission prompts, Discord, OBS,
   Spotify and Plex, agent-fed integrations (Docker, Home Assistant, MQTT, Slack, GitHub, printers, cameras, Steam…),
   phone-fetched web data and Custom HTML, Smart Stack, phone battery, dictation. Every command is a POST sent once to
-  the computer whose page shows it, never retried; refusals (403, 404, 501) are shown as the agent's reason.
+  the computer whose page shows it, never retried; a refusal (403, 404, 501) gets a plain message from the app, with
+the agent's own reason where it gives one.
 - **Display**: themes, keep-awake with power standby, the night screen and AOD, idle dim, pixel shift, flashlight,
   brightness, orientation and Guided Access, from each computer's display settings.
 - **USB cable** (iPhone, agent 0.9.30+): while in front the app listens on `127.0.0.1:8765` for the agent's
@@ -52,7 +53,7 @@ What each upstream feature maps to, and its verification status, is in
 
 | Agent version | How it was checked |
 | --- | --- |
-| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent for every area, and live runs of the four stock-agent tests against an isolated agent (pairing, pinned TLS, stream and live events, the USB relay with a simulated dialer, the Control Deck with harmless marker shortcuts, battery report, agent-fed reads, a webhook push); both simulators paired with it for All Computers |
+| 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent for each area that has agent routes, and live runs of the four stock-agent tests against an isolated agent (pairing, pinned TLS, stream and live events, the USB relay with a simulated dialer, the Control Deck with harmless marker shortcuts, battery report, agent-fed reads, a webhook push); both simulators paired with it for All Computers |
 | 0.10.13 (Linux x64 release zip) | The same four stock-agent tests (2026-12-08); routes added in 0.10.14 (`/api/websites`, the equalizer) are absent, as expected |
 | 0.10.14 – 0.10.18 | Source reading only: every change after 0.10.13 is additive |
 | Windows and macOS agents | Not run: their own features are checked against fixtures written from the agent's source |

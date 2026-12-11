@@ -16,7 +16,7 @@ fake or stock agent: [AGENTS.md › Proof](../AGENTS.md#proof). What has been ve
 | --- | --- | --- |
 | [V-1](#v-1-stock-windows-agent) | Stock Windows agent | owner: a Windows VM |
 | [V-2](#v-2-stock-macos-agent) | Stock macOS agent | owner: a spare Mac or macOS user, two permission prompts |
-| [V-3](#v-3-live-services) | Live services (S9, S10 integrations) | agent for the local part; owner for accounts |
+| [V-3](#v-3-live-services) | Live services: integrations, desktop audio, coding agents, charge switching | agent for the local part; owner for accounts and devices |
 | [V-4](#v-4-trackpad-on-a-real-pointer) | Trackpad on a real pointer | agent on Linux (throwaway X session); owner for macOS (V-2) |
 | [V-5](#v-5-tailscale-transport) | Tailscale transport | owner: a tailnet |
 | [V-6](#v-6-physical-devices) | Physical iPhone and iPad checks | owner: devices and signing |
@@ -34,6 +34,8 @@ fake or stock agent: [AGENTS.md › Proof](../AGENTS.md#proof). What has been ve
 | [FU-2](#fu-2-automatic-address-search-rotation) | Automatic address search does not rotate past two hosts | agent (S) |
 | [FU-3](#fu-3-two-ipad-windows-share-the-screen-hardware) | Two iPad windows: screen hardware follows the last panel shown | owner: decision |
 | [FU-4](#fu-4-timing-sensitive-tests) | Two timing-sensitive tests failed once under load | agent |
+| [FU-5](#fu-5-album-art-tint-on-the-panel-background) | Album-art tint of the panel background | agent (S) |
+| [FU-6](#fu-6-clock-weather-read-under-the-night-screen) | Clock weather read paused under the night screen, not observed | agent (XS) |
 | [INV-8](#inv-8-accessory-notifications) | Accessory Notifications as a route for phone notifications | agent (reading), owner (decision) |
 
 ## Validation on real platforms
@@ -86,6 +88,9 @@ never against a real service.
 | --- | --- | --- |
 | Local | Docker or Podman with real containers and the agent's `control` on; Home Assistant entities, toggles and its dashboard in the web view; an MQTT broker (subscriptions, buttons, toggles, sliders); website checks; Klipper/Moonraker and OctoPrint; an ICS calendar; a photo folder | **agent**: each runs locally on Linux (containers or files) next to the isolated stock Linux agent |
 | Accounts | Slack (user token); GitHub (`gh` signed in: review requests, CI; stars from api.github.com); Discord (voice, mute, deafen, join, input mode, soundboard, chat; screen share on Windows); OBS Studio with obs-websocket (scenes, mixer, sources, recording, streaming, replay buffer, virtual camera); Spotify (an account in a Development Mode app: queue, library pages, saving, playing, covers from `i.scdn.co`); Plex with Caldera Amp (queue, playlists); Steam (Web API key, library, games from other launchers); Bambu Lab printers; IP cameras through ffmpeg; an Immich album | **owner**: the accounts, tokens and devices; nothing of the owner's is used without them |
+| Desktop audio | Audio deck with real devices and meters (CD-7), push-to-talk with a real microphone (CD-8), emergency mute (CD-9), media deck with a real player (CD-10), listening to the PC's audio from PipeWire or Windows (CD-18); the stock run had no audio backend | **agent** on Linux (a throwaway session with PipeWire or PulseAudio and a test tone); Windows parts with V-1 |
+| Coding agents | Real coding sessions (IN-AI-1) and quota providers (IN-AI-4); approvals are already checked with synthetic hook requests | **owner**: the coding-agent accounts; run only harmless prompts |
+| Charge guard | The switching itself (a smart plug or shortcuts) and the power-back-on when the phone goes silent (PH-11); the battery report is verified | **owner**: a smart plug or switch the agent can drive, with a phone (V-6) |
 
 **Check.** Configure the service in the isolated stock agent, pair a simulator, put the widgets on a page
 (`synthetic/config/agent-fed.json` and `synthetic/config/streaming.json` show which), and confirm reads, each
@@ -97,8 +102,9 @@ command once (agent log) and the refusal states. Never act on the owner's own ac
 off). Nothing has moved a real pointer.
 
 **Needs.** Linux (**agent**): the isolated stock Linux agent in a throwaway X session (Xvfb or a disposable VM) with
-`xdotool`, which the Linux agent drives the pointer with (`KeySender.cs`), and the trackpad's `control: true`. Never
-the owner's desktop: never point the app at an agent whose trackpad has control on. macOS gestures stay with V-2.
+`xdotool`, which the Linux agent drives the pointer with (`KeySender.cs`), and the trackpad's `control: true` on
+that isolated test agent only. Never pair the app with any other agent whose trackpad has control on, and never the
+owner's desktop. macOS gestures stay with V-2.
 
 **Check.** Drag, tap, two-finger scroll and the left bar's buttons on a simulator; read the pointer back with
 `xdotool getmouselocation` and watch for clicks in a test window.
@@ -121,8 +127,13 @@ Local Network permission wait during pairing; keep-awake and the Auto-Lock relea
 brightness and its restore; the night torch lit without a camera prompt; proximity wake on an iPhone; Guided Access
 and Single App Mode on a supervised device; the microphone and speech recognition prompts, on-device dictation;
 haptics on an iPhone (including the trackpad's); the notification chime, a custom notification sound from
-`GET /api/sound/notify` and the approval sound; a real battery level and charging state and the battery reminder;
-Wake-on-LAN of a sleeping machine (direct packet; broadcast needs O-1).
+`GET /api/sound/notify` and the approval sound; a real battery level and charging state, and the battery reminder
+during a real USB cable session; `power` standby with a real charger; Wake-on-LAN of a sleeping machine (direct
+packet; broadcast needs O-1).
+
+A stock agent sends `standby: "off"` to every iOS client, so the standby checks (Auto-Lock release, `power` standby)
+need the fake agent: `--config synthetic/display/display-behavior.json` (data standby with a 10 s grace) or a copy with
+`display.standby` set to `"power"`.
 
 **Needs (owner).** An iPhone and an iPad, and signing. The owner's iPad Pro already runs a personal-team build: that
 build has no App Group, so the hosts' Keychain items stay in the app's own group and the Share extension cannot see
@@ -251,12 +262,34 @@ Two tests failed once each under heavy Mac load and passed on re-runs: `PhoneTes
 (sim-test) and `HostStateTests.testStartPollsUntilStopped`. Make them independent of wall-clock timing if they fail
 again.
 
+### FU-5 Album-art tint on the panel background
+
+Upstream tints the panel background with the album colour of what is playing (DS-14). Here only the Now Playing
+widget tints its own card (`NowPlayingWidget`, `look.artTint`). Fix: let the panel backdrop (`App/Sources/Display/`)
+take the colour of the host's current art while the setting is on, with a screenshot on both simulators.
+
+### FU-6 Clock weather read under the night screen
+
+The clock's weather line stops its read under the night screen through the same `panelCovered` switch as the camera,
+but that request was not observed on its own (the camera's polling was: 0 requests in 10 s under the night screen, on
+the iPhone only). Check: the fake agent's night rule (`rule/on?id=bedtime`) with a clock on the page and a proxy or log
+of the phone's Open-Meteo requests.
+
 ### INV-8 Accessory Notifications
 
 [Accessory Notifications](https://developer.apple.com/documentation/accessorynotifications) (iOS 26.5+, EU devices,
 iPhone only) forwards notification content to an accessory companion app's extension with the user's consent. Check
 whether a desktop agent can count as the "accessory" under its terms and transport. Even if so, it is EU-only, so
 iOS exception EX-1 (phone notifications on the Mac) stays for everyone else.
+
+## Matrix rows waiting on these items
+
+Generated from the **Status** column of [feature-matrix.md](feature-matrix.md) when this file was written; the matrix
+is authoritative.
+
+- **Pending real host** (V-3, or V-4 for the trackpad and V-5 for Tailscale): PT-5, CD-7, CD-8, CD-9, CD-10, CD-13, CD-14, CD-15, CD-16, CD-18, IN-AI-1, IN-AI-4, IN-GH, IN-DOCKER, IN-HA, IN-MQTT, IN-DISCORD, IN-OBS, IN-MISC-1, IN-MISC-2, IN-MISC-3, IN-MISC-4, IN-MISC-5, IN-MISC-6, PH-11, `slack`, `ha`, `hadash`, `klipper`, `bambu`, `octoprint`, `websites`, `mqtt`, `camera`, `nextup`, `agenda`, `photos`, `trackpad`, `docker`, `discord`, `discord-bar`, `discord-chat`, `discord-pings`, `clipboard`, `steam`, `steam-activity`, `steam-library`, `obs`, `github`, `github-stars`, `playlists`, `obs-mixer`, `obs-scenes`, `obs-sources`, `obs-recording`, `obs-replay`, `obs-transition`, `obs-camera`, `media-queue`, `spotify-library`, `plex-queue`, `plex-playlists`, `media-favorites`.
+- **Pending device** (V-6; P2-5 is P2-V2): P2-5, PT-1, PT-7, PT-9, CD-13, EV-4, DS-1, DS-2, DS-7, DS-8, DS-10, DS-16, DS-18, DS-22, MC-4, MC-5, PH-1, PH-2, PH-3, PH-4, `battery`, `dictate`, `chargecare`.
+- **Fixture-proven** rows that only a Windows or macOS agent provides wait for V-1 and V-2.
 
 ## Outside this repository
 

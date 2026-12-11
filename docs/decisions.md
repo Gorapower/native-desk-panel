@@ -13,8 +13,9 @@ iOS exceptions and settled investigation items, with their evidence, are in
 - **Read-only against the agent's layout.** Pages, widgets, shortcuts and rules are edited on the desktop settings
   page; the phone renders `/api/config`. The only phone-side writes are Note, Checklist and Discord favorites, each
   over the loaded config version (a 409 reloads).
-- **Never retry a POST** that may have reached the agent. One exception: a shortcut value answered 429 did not run, so
-  it is tried once more a second later, as the stock panel does.
+- **Never retry a POST** that may have reached the agent. `ShortcutValueRunner` can retry a value answered 429 (which
+  did not run) once, as the stock panel does, but its only user, the Custom HTML bridge, turns that off: there a 429 is
+  reported, not retried.
 - **Gate on what the agent reports** (config entries, `state` fields, 403/404/501), never on a version string or the
   host OS. The agent exposes no version to the phone.
 - **Original UI.** Behaviour is reproduced, not upstream's look: no copied CSS, icons, artwork or layouts. Protocol
@@ -65,8 +66,8 @@ per host too.
 ## Control Deck
 
 - **Value keys (CD-4).** The agent never sends a key's value range to a phone, so no stock widget offers a slider for
-  it (on the web panel only Custom HTML pages send values). `ShortcutValueRunner` (pacing, newest value wins, one
-  retry after 429, 400 reported) serves the Custom HTML bridge.
+  it (on the web panel only Custom HTML pages send values). `ShortcutValueRunner` (pacing, newest value wins, 400
+  reported; an optional retry after 429, off for the bridge) serves the Custom HTML bridge.
 - **Macros (CD-6)** need nothing beyond running the key; their `page:` steps arrive as `goto` events.
 - **Widgets that leave the screen** are detected by their place in the window, because the pager keeps a neighbouring
   page alive off screen: push-to-talk ends, a power hold is dropped, listening stops and the deck feed stops reading.
