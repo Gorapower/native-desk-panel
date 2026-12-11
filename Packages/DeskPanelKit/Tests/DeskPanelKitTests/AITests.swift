@@ -834,3 +834,115 @@ final class StockApprovalFixtureTests: XCTestCase {
         XCTAssertEqual(llama.configured, false)
     }
 }
+
+/// The Summary follows the rows the agent sends, on the stream and on the polling path: several threads of one project
+/// each count, and a dropped stream hands the feed to polling.
+@MainActor
+final class SessionsFeedLiveTests: XCTestCase {
+    final class Box: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _value: String
+        init(_ value: String) { _value = value }
+        var value: String {
+            get { lock.lock(); defer { lock.unlock() }; return _value }
+            set { lock.lock(); _value = newValue; lock.unlock() }
+        }
+    }
+
+    static func row(_ id: String, _ status: String, since: Int64, project: String = "release-tools") -> String {
+        #"{"id":"t3:\#(id)","tool":"t3","name":"\#(project)","project":"\#(project)","status":"\#(status)","since":\#(since),"pid":null,"model":"gpt-6.1-terra"}"#
+    }
+
+    static func feed(_ rows: [String]) -> String { #"{"sessions":["# + rows.joined(separator: ",") + "]}" }
+
+    func counts(_ connection: HostConnection) -> [Int] {
+        let s = SessionsSummary(WorkFeed(connection.session.work))
+        return [s.running, s.needsInput, s.finished]
+    }
+
+    func testTwoThreadsOfOneProjectEachCount() throws {
+        let feed = WorkFeed(try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("synthetic/ai/work-t3-one-project.json")))
+        let s = SessionsSummary(feed)
+        XCTAssertEqual(feed.sessions.count, 4, "rows that share a project name are all kept")
+        XCTAssertEqual(s.running, 2, "two busy threads in one project: Running 2")
+        XCTAssertEqual(s.needsInput, 1)
+        XCTAssertEqual(s.finished, 0)
+        XCTAssertEqual(s.actions.map(\.id), ["t3:fixture-thread-c"])
+    }
+
+    func testALostWorkFrameIsCaughtUpWhileTheStreamStaysLive() async {
+        let agent = ScriptedAgent()
+        let polled = Box(Self.feed([]))
+        agent.override { request in
+            request.url?.path == "/api/work" ? (200, Data(polled.value.utf8)) : nil
+        }
+        let stream = ScriptedStream()
+        agent.queue(stream)
+        let policy = RetryPolicy(pollInterval: 0.05, initialBackoff: 0.1, maxBackoff: 0.2, streamLiveWindow: 0.4,
+                                 streamReopenDelay: 0.05, streamInitialBackoff: 0.1, streamMaxBackoff: 0.2,
+                                 refreshIntervals: [.config: 60, .approvals: 60, .quotas: 60, .work: 0.1],
+                                 streamingWorkInterval: 0.3)
+        let transport = FakeTransport(pin: Fixture.stockFingerprint, handler: { try agent.handle($0) },
+                                      streamHandler: { try agent.openStream($0) })
+        let connection = HostConnection(credentials: credentials(fingerprint: Fixture.stockFingerprint),
+                                        makeTransport: { _, _ in transport }, identity: .test, policy: policy)
+        connection.start()
+        let pump = agent.pump(stream)
+        defer { pump.cancel() }
+        await waitUntil("streaming") { connection.isStreaming(at: Date()) }
+        stream.send("event: work\ndata: " + Self.feed([Self.row("a", "busy", since: 1)]) + "\n\n")
+        await waitUntil("1 running") { counts(connection) == [1, 0, 0] }
+
+        // The next feed is lost on the way (a line longer than the parser keeps); the agent will not send it again
+        // until it changes, and state frames keep the stream live.
+        let rows = [Self.row("a", "busy", since: 2), Self.row("b", "busy", since: 3), Self.row("c", "waiting", since: 4)]
+        polled.value = Self.feed(rows)
+        stream.send("event: work\ndata: " + Self.feed(rows) + String(repeating: " ", count: SSEParser.maxLineBytes) + "\n\n")
+        await waitUntil("caught up from /api/work", timeout: 3) { counts(connection) == [2, 1, 0] }
+        XCTAssertTrue(connection.isStreaming(at: Date()), "the stream stayed live meanwhile")
+        connection.stop()
+    }
+
+    func testTheSummaryFollowsStreamFramesThenPollsThenTheNextStream() async {
+        let agent = ScriptedAgent()
+        let polled = Box(Self.feed([]))
+        agent.override { request in
+            request.url?.path == "/api/work" ? (200, Data(polled.value.utf8)) : nil
+        }
+        let first = ScriptedStream()
+        agent.queue(first)
+        let policy = RetryPolicy(pollInterval: 0.05, initialBackoff: 0.1, maxBackoff: 0.2, streamLiveWindow: 0.4,
+                                 streamReopenDelay: 0.05, streamInitialBackoff: 0.1, streamMaxBackoff: 0.2,
+                                 refreshIntervals: [.config: 60, .approvals: 60, .quotas: 60, .work: 0.1])
+        let transport = FakeTransport(pin: Fixture.stockFingerprint, handler: { try agent.handle($0) },
+                                      streamHandler: { try agent.openStream($0) })
+        let connection = HostConnection(credentials: credentials(fingerprint: Fixture.stockFingerprint),
+                                        makeTransport: { _, _ in transport }, identity: .test, policy: policy)
+        connection.start()
+        var pump = agent.pump(first)
+        defer { pump.cancel() }
+        await waitUntil("streaming") { connection.isStreaming(at: Date()) }
+
+        // On the stream: two busy threads and a waiting one, all in one project.
+        func work(_ stream: ScriptedStream, _ json: String) { stream.send("event: work\ndata: " + json + "\n\n") }
+        work(first, Self.feed([Self.row("a", "busy", since: 3), Self.row("b", "busy", since: 2), Self.row("c", "waiting", since: 1)]))
+        await waitUntil("2 running, 1 waiting") { counts(connection) == [2, 1, 0] }
+        work(first, Self.feed([Self.row("a", "completed", since: 4), Self.row("b", "busy", since: 2), Self.row("c", "busy", since: 5)]))
+        await waitUntil("the next frame replaces the rows") { counts(connection) == [2, 0, 1] }
+
+        // The stream drops and cannot reconnect: the feed is polled.
+        pump.cancel()
+        first.breakConnection()
+        polled.value = Self.feed([Self.row("a", "completed", since: 4), Self.row("b", "failed", since: 6), Self.row("c", "waiting", since: 7)])
+        await waitUntil("polled rows", timeout: 3) { counts(connection) == [0, 1, 2] }
+
+        // A new stream takes over again and its frames win.
+        let second = ScriptedStream()
+        agent.queue(second)
+        pump = agent.pump(second)
+        await waitUntil("streaming again", timeout: 3) { connection.isStreaming(at: Date()) }
+        work(second, Self.feed([Self.row("a", "busy", since: 8), Self.row("b", "busy", since: 9), Self.row("c", "busy", since: 10)]))
+        await waitUntil("3 running from the new stream") { counts(connection) == [3, 0, 0] }
+        connection.stop()
+    }
+}

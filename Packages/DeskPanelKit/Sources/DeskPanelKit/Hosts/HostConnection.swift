@@ -515,11 +515,11 @@ public final class HostConnection: Identifiable {
     }
 
     /// Loads the periodic resources that are due (config every 60 s, approvals 5 s, quotas 30 s, work 3 s without
-    /// a stream), only while the host answers.
+    /// a stream and every `streamingWorkInterval` beside one), only while the host answers.
     private func loadDueResources(at date: Date) {
         guard isRunning, health.lastSuccessAt != nil, health.consecutiveFailures == 0, !health.unauthorized else { return }
-        for (resource, interval) in policy.refreshIntervals {
-            if resource == .work, isStreaming(at: date) { continue }
+        for (resource, var interval) in policy.refreshIntervals {
+            if resource == .work, isStreaming(at: date) { interval = policy.streamingWorkInterval }
             if let last = lastLoadStartedAt[resource], date.timeIntervalSince(last) < interval { continue }
             load(resource)
         }
