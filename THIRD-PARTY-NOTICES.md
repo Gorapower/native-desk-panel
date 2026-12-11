@@ -123,6 +123,8 @@ Adapted files:
 - `Packages/DeskPanelKit/Sources/DeskPanelKit/Trackpad/TrackpadEngine.swift` ← `android/app/src/main/assets/www/widgets/controls.js`
   (`W.trackpad`: pointer gain curve, tap, hold and double-tap drag, two-finger scroll with axis lock and coasting, scroll
   bar, multi-finger swipe, spread and pinch, haptic kinds)
+- `Packages/DeskPanelKit/Sources/DeskPanelKit/Trackpad/TrackpadHaptics.swift` ← `android/app/src/main/assets/www/widgets/controls.js`
+  (`W.trackpad`: `patterns`, `feel`) and `www/main.js` (`buzz`)
 
 The protocol fixtures under `Packages/DeskPanelKit/Tests/DeskPanelKitTests/Fixtures/stock-0.10.19` (including its `state/`, `sse/`, `config/`, `deck/`, `media/`, `edits/`, `phone/`, `web/` and `trackpad/` folders) were recorded from an unmodified PhoneBox agent 0.10.19 release (tokens, names and addresses replaced).
 

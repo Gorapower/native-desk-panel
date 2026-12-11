@@ -946,7 +946,14 @@ def make_handler(agent):
                 return self.reply(200, agent.deck.levels())
             if path == "/api/controls/listen":
                 return self.listen()
-            if path in ("/api/shortcuts/icon", "/api/controls/radio-logo"):
+            if path == "/api/shortcuts/icon":
+                # a shortcut whose fixture says it has an uploaded picture (iconRev, iconUpload) gets a made-up one
+                sid = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("id", [""])[0]
+                key = agent.deck.shortcuts().get(sid) or {}
+                if key.get("iconRev") is not None and key.get("iconUpload") is True:
+                    return self.reply_bytes(picture_png("shortcut:" + sid, 300, 450), "image/png")
+                return self.reply(404)
+            if path == "/api/controls/radio-logo":
                 return self.reply(404)
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             if path[len("/api/"):] in agent.overridden and path[len("/api/"):] != "push" and agent.agentfed.handles(path):

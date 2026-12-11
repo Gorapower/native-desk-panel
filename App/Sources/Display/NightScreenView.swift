@@ -1,7 +1,8 @@
 import DeskPanelKit
 import SwiftUI
 
-/// The night clock (DS-4, DS-6): a large dim time and the date on black, drifting with pixel shift. A tap wakes the
+/// The night clock (DS-4, DS-6): a large dim time and the date on black, drifting with pixel shift; in AOD, the
+/// weather under it when the computer set a place (the phone's own Open-Meteo read). A tap wakes the
 /// panel for 30 s; in AOD a tap shows the way out instead. The flashlight button sits under the clock when the
 /// computer turned it on (DS-7); while it is lit, the white screen (or the flash) stays until a tap or its time.
 struct NightScreenView: View {
@@ -25,6 +26,10 @@ struct NightScreenView: View {
                             .accessibilityIdentifier("night-clock")
                         Text(context.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Localization.locale)))
                             .font(.system(size: max(14, short * 0.055), weight: .regular, design: .rounded))
+                        if let place = WeatherPlace.aod(display.aodOn, config: display.connection.session.config?.config) {
+                            NightWeatherLine(feed: WeatherReport.feed(host: display.connection.id, place: place), place: place,
+                                             size: max(14, short * 0.055))
+                        }
                         if display.torchAvailable {
                             Button {
                                 display.turnTorchOn()
@@ -83,6 +88,34 @@ struct NightScreenView: View {
             style = style.locale(Locale(identifier: hour12 ? "en_US_POSIX" : "en_GB"))
         }
         return date.formatted(style)
+    }
+}
+
+/// The weather line under the AOD clock: the sky, the temperature and the place. Read only while it is shown; no
+/// forecast, no line (never an error).
+private struct NightWeatherLine: View {
+    let feed: WebFeed<WeatherReport>
+    let place: WeatherPlace
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let now = feed.value.flatMap({ WeatherNow(forecast: $0.forecast, place: place) }) {
+                HStack(spacing: 8) {
+                    Image(systemName: now.symbol)
+                    Text(verbatim: now.temperature).monospacedDigit()
+                    Text(now.description)
+                }
+                .font(.system(size: size, weight: .regular, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("night-weather")
+            } else {
+                Color.clear.frame(width: 1, height: 1)
+            }
+        }
+        .watching([feed])
     }
 }
 

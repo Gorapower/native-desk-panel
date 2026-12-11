@@ -152,17 +152,21 @@ struct IntegrationCard<Value: Decodable & Sendable, Trailing: View, Content: Vie
     let feed: ServiceFeed<Value>
     var model: ServiceWidgetModel?
     var also: [ServiceWatchable] = []
+    /// Drawn while the feed has no value (not read yet, or unreachable), instead of the spinner or the error: what
+    /// the widget can show without the computer's answer (the Game library's own games).
+    var fallback: Value?
     @ViewBuilder var trailing: (Value) -> Trailing
     @ViewBuilder let content: (Value) -> Content
 
     var body: some View {
+        let shown = feed.lastError == .notAllowed ? nil : feed.value ?? fallback
         VStack(alignment: .leading, spacing: 6) {
             IntegrationHeader(title: title, symbol: symbol) {
-                if let value = feed.value, feed.lastError != .notAllowed { trailing(value) }
+                if let shown { trailing(shown) }
             }
             Group {
-                if let value = feed.value, feed.lastError != .notAllowed {
-                    content(value)
+                if let shown {
+                    content(shown)
                 } else if let error = feed.lastError {
                     DeckMessage(text: error.message, symbol: error == .notAllowed ? "lock" : "wifi.exclamationmark")
                 } else {

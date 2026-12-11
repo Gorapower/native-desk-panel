@@ -1,5 +1,6 @@
 // Behavior reproduced from PhoneBox `android/app/src/main/assets/www/widgets/pc.js` (the `steam` and
-// `steam-activity` widgets) and `www/widgets/steam-library.js` (tiles, favourites, launch answers).
+// `steam-activity` widgets) and `www/widgets/steam-library.js` (tiles, favourites, launch answers, your own games:
+// `ownGames`, `otherGames`, `foundTwins`, `pickGames`).
 // Copyright (c) 2026 Ersin KOÇ. MIT License; see THIRD-PARTY-NOTICES.md.
 import Foundation
 
@@ -201,6 +202,18 @@ public struct SteamLibraryAnswer: Decodable, Equatable, Sendable {
 
     public static let path = "/api/steam/library"
 
+    /// Nothing read yet: no Steam games and none found outside Steam (the widget still shows your own games).
+    public static let unread = SteamLibraryAnswer()
+
+    private init() {
+        enabled = false
+        found = false
+        error = nil
+        running = nil
+        games = []
+        others = []
+    }
+
     public static func coverPath(_ id: String) -> String { ServicePath.make("/api/steam/cover", [("id", id)]) }
 
     /// `POST /api/steam/launch?id=&widget=<page>/<widget>`, sent once.
@@ -267,6 +280,8 @@ public struct SteamLibraryOptions: Sendable {
     public var allowLaunchOthers: Bool
     /// The first tap arms, a second within 4 s starts.
     public var confirm: Bool
+    /// "Other games": shortcut ids shown as your own games, next to the Steam ones.
+    public var games: [String]
 
     public init(_ options: JSONValue) {
         let o = DeckOptions(options)
@@ -276,6 +291,7 @@ public struct SteamLibraryOptions: Sendable {
         allowLaunch = o.bool("allowLaunch") ?? false
         allowLaunchOthers = o.bool("allowLaunchOthers") ?? false
         confirm = o.bool("confirm") ?? true
+        games = o.strings("games")
     }
 
     public struct Tile: Equatable, Sendable, Identifiable {
@@ -288,6 +304,25 @@ public struct SteamLibraryOptions: Sendable {
         public var running: Bool
         public var state: String
         public var progress: Double?
+        /// One of your own games: the id of the shortcut that starts it (`POST /api/run/{id}`, like its key).
+        public var shortcut: String?
+        /// The shortcut picture's revision: a new upload is a new address, so the phone does not keep the old one.
+        public var coverRev: Int64?
+
+        /// Where the cover comes from: Steam's library cache, or the picture uploaded for your own game's shortcut.
+        public var coverPath: String {
+            if let shortcut {
+                return "/api/shortcuts/icon?id=\(DeckPath.encode(shortcut))&upload=true" + (coverRev.map { "&v=\($0)" } ?? "")
+            }
+            return SteamLibraryAnswer.coverPath(id)
+        }
+
+        /// The request a confirmed tap sends once: your own game runs its shortcut; any other game starts through
+        /// `/api/steam/launch` for this widget.
+        public func launchPath(widget: WidgetKey) -> String {
+            if let shortcut { return ShortcutRun.tap(id: shortcut).path }
+            return SteamLibraryAnswer.launchPath(id, widget: widget)
+        }
 
         /// "Playing now", "Updating 41%", "Paused at 8%", "Update queued".
         public var status: String? {
@@ -309,8 +344,30 @@ public struct SteamLibraryOptions: Sendable {
         }
     }
 
-    /// Favourites first in their order, then the rest; at most `limit`. Steam games only when Steam was found.
-    public func tiles(_ answer: SteamLibraryAnswer) -> [Tile] {
+    /// Your own games: the shortcuts ticked in "Other games", in the order of the computer's shortcut list (a removed
+    /// shortcut is skipped). Their id starts with `sc:`, which no Steam app id does.
+    public func ownGames(_ shortcuts: [PanelShortcut]) -> [Tile] {
+        let wanted = Set(games)
+        return shortcuts.filter { wanted.contains($0.id) }.map { key in
+            let label = key.label.trimmingCharacters(in: .whitespacesAndNewlines)
+            return Tile(id: "sc:" + key.id, name: label.isEmpty ? key.id : label, other: false,
+                        cover: key.iconRev != nil && key.iconUpload, favorite: false, running: false, state: "ready",
+                        progress: nil, shortcut: key.id, coverRev: key.iconRev)
+        }
+    }
+
+    /// The own game that stands for a found game: first one whose shortcut the agent names as starting a program in
+    /// the game's folder, else one with the game's name.
+    private static func twin(of game: OtherGame, in own: [Tile]) -> Tile? {
+        if let byShortcut = own.first(where: { game.shortcuts.contains($0.shortcut ?? "") }) { return byShortcut }
+        let name = game.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return own.first { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == name }
+    }
+
+    /// The games a widget can show before the limit: Steam's (when Steam was found) and the ones found outside it,
+    /// without a found game that is already one of your own games.
+    private func found(_ answer: SteamLibraryAnswer?, own: [Tile]) -> [Tile] {
+        guard let answer else { return [] }
         var all: [Tile] = []
         if answer.enabled, answer.found {
             all += answer.games.map {
@@ -318,25 +375,52 @@ public struct SteamLibraryOptions: Sendable {
                      running: answer.running == $0.id, state: $0.state, progress: $0.state == "ready" ? nil : $0.progress)
             }
         }
-        all += answer.others.map {
+        all += answer.others.filter { $0.id.hasPrefix("x:") && Self.twin(of: $0, in: own) == nil }.map {
             Tile(id: $0.id, name: $0.name, other: true, cover: $0.cover, favorite: favorites.contains($0.id),
                  running: false, state: "ready", progress: nil)
         }
+        return all
+    }
+
+    /// Favourites first in their order (a favourite found game that is one of your own games keeps its place as that
+    /// game), then your own games (picked by hand, so they count as chosen), then the rest unless only favourites are
+    /// shown; at most `limit`. Your own games are shown also while the library is unread, off or without Steam.
+    public func tiles(_ answer: SteamLibraryAnswer?, shortcuts: [PanelShortcut] = []) -> [Tile] {
+        let own = ownGames(shortcuts)
+        let all = found(answer, own: own)
+        var twins: [String: Tile] = [:]
+        for game in answer?.others ?? [] where game.id.hasPrefix("x:") {
+            if let twin = Self.twin(of: game, in: own) { twins[game.id] = twin }
+        }
         let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        var picked = favorites.compactMap { byID[$0] }
+        var picked: [Tile] = []
+        for id in favorites {
+            guard var tile = byID[id] ?? twins[id], !picked.contains(where: { $0.id == tile.id }) else { continue }
+            tile.favorite = true
+            picked.append(tile)
+        }
+        picked += own.filter { tile in !picked.contains { $0.id == tile.id } }
         if !onlyFavorites { picked += all.filter { !favorites.contains($0.id) } }
         return Array(picked.prefix(limit))
     }
 
-    public func message(_ answer: SteamLibraryAnswer?, tiles: [Tile]) -> String? {
-        guard let answer else { return L("Loading…") }
+    /// How many games the computer has for this widget: Steam's, the found ones that are not your own, and your own.
+    public func count(_ answer: SteamLibraryAnswer?, shortcuts: [PanelShortcut] = []) -> Int {
+        let own = ownGames(shortcuts)
+        return found(answer, own: own).count + own.count
+    }
+
+    public func message(_ answer: SteamLibraryAnswer?, tiles: [Tile], shortcuts: [PanelShortcut] = []) -> String? {
         guard tiles.isEmpty else { return nil }
-        if answer.others.isEmpty {
+        let own = ownGames(shortcuts)
+        let others = found(answer, own: own).filter(\.other)
+        guard let answer else { return L("Loading…") }
+        if own.isEmpty, others.isEmpty {
             if !answer.enabled { return L("Put this widget on an enabled page to read the library.") }
             if !answer.found { return L("Steam was not found on this computer.") }
             if answer.error != nil { return L("The Steam library could not be read.") }
         }
-        return answer.games.isEmpty && answer.others.isEmpty ? L("No installed games found.") : L("None of the favorite games is installed.")
+        return count(answer, shortcuts: shortcuts) == 0 ? L("No installed games found.") : L("None of the favorite games is installed.")
     }
 
     /// Why a tap does not start this tile, before anything is sent.

@@ -1,5 +1,7 @@
 Phase 1 gate (2026-12-08): see [gate/README.md](gate/README.md) and [../phase-1-handoff.md](../phase-1-handoff.md) (full test run on `main` and after the gate fixes, stock agents 0.10.19 and 0.10.13, an end-to-end pass on both simulators, the Computers widget, the clock weather line, camera and trackpad paused under the night screen).
 
+F-1 to F-3 (2026-12-11): see [f1/README.md](f1/README.md): the AOD weather line, own-game tiles in Game library and the trackpad's haptics following `display.vibrate` and the night screen.
+
 S7 trackpad: see [s7/README.md](s7/README.md) (stock agent 0.10.19 refused the WebSocket upgrade and the POST with 403 while the trackpad's control was off; frames from a drag and a tap on both simulators recorded by the fake agent over the WebSocket, the POST fallback and the 403 state; a real pointer is pending real-host validation).
 
 S18 localization: see [s18/README.md](s18/README.md) (24 languages from one string catalog, key and placeholder test, pseudo-language and Arabic RTL screenshots on both simulators, a computer's own `display.language`).

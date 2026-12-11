@@ -68,6 +68,24 @@ final class WeatherTests: XCTestCase {
         XCTAssertEqual(WeatherPlace(config: .object(["weather": .object(["lat": .number(200), "lon": .number(2)])])).latitude, 59.437)
     }
 
+    /// F-1: the weather line under the AOD clock asks for a forecast only in AOD and only with a place set
+    /// (`main.js` `aodWeatherWanted`: a city and numeric coordinates).
+    func testAODWeatherLineNeedsAODAndAPlace() throws {
+        let oslo: JSONValue = .object(["weather": .object(["city": .string("Oslo"), "lat": .number(59.91), "lon": .number(10.75),
+                                                           "unit": .string("fahrenheit")])])
+        let place = try XCTUnwrap(WeatherPlace.aod(true, config: oslo))
+        XCTAssertEqual(place.city, "Oslo")
+        XCTAssertEqual(place.latitude, 59.91)
+        XCTAssertTrue(place.fahrenheit)
+        XCTAssertNil(WeatherPlace.aod(false, config: oslo), "the night screen without AOD has no weather line")
+        XCTAssertNil(WeatherPlace.aod(true, config: nil), "no place: never the stock default place")
+        XCTAssertNil(WeatherPlace.aod(true, config: .object(["weather": .object(["city": .string(""), "lat": .number(1), "lon": .number(2)])])))
+        XCTAssertNil(WeatherPlace.aod(true, config: .object(["weather": .object(["city": .string("Oslo"), "lat": .null, "lon": .number(2)])])))
+        XCTAssertNil(WeatherPlace.aod(true, config: .object(["weather": .object(["city": .string("Oslo"), "lat": .string("59"), "lon": .number(2)])])))
+        let stock = try JSONDecoder().decode(JSONValue.self, from: Fixture.data("stock-0.10.19/config/system.json"))
+        XCTAssertEqual(WeatherPlace.aod(true, config: stock["config"] ?? stock)?.city, "Tallinn")
+    }
+
     func testRecordedForecastDecodesAndReadsLikeTheStockPanel() throws {
         let f = try forecast()
         XCTAssertEqual(f.utcOffsetSeconds, 7200)

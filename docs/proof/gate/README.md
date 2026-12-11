@@ -90,7 +90,8 @@ trackpad (control on) on one page and the `bedtime` night rule, iPhone 17:
 
 ![](iphone-13-camera-trackpad-uncovered.png) ![](iphone-14-night-covers-camera-trackpad.png)
 
-The night screen above also shows the missing AOD weather line (follow-up F-1 in the handoff).
+The night screen above was entered by the `bedtime` rule, not AOD, so it has no weather line (upstream shows it only
+in AOD with a place set). The AOD weather line (follow-up F-1) is shown in [../f1/README.md](../f1/README.md).
 
 **Clock weather line (stock default `weather: true`).** The phone's own Open-Meteo read for the computer's place:
 "3° Overcast · Tallinn" under the date. After review round 1 the clock also stops its weather read under the night

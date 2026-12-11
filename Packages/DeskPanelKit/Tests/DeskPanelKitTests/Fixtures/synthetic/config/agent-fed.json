@@ -635,7 +635,11 @@
        "limit": 8,
        "allowLaunch": true,
        "allowLaunchOthers": false,
-       "confirm": true
+       "confirm": true,
+       "games": [
+        "sc-moonfall",
+        "sc-rally"
+       ]
       }
      }
     ]
@@ -658,7 +662,32 @@
     "screen": true
    }
   ],
-  "shortcuts": [],
+  "shortcuts": [
+   {
+    "id": "sc-rally",
+    "label": "Desert Rally",
+    "icon": "🏁",
+    "color": "#d97706",
+    "iconSize": null,
+    "toggle": false,
+    "hold": false,
+    "cycle": false,
+    "iconRev": 3,
+    "iconUpload": true
+   },
+   {
+    "id": "sc-moonfall",
+    "label": "Moonfall (modded)",
+    "icon": "🌙",
+    "color": "#4f46e5",
+    "iconSize": null,
+    "toggle": false,
+    "hold": false,
+    "cycle": false,
+    "iconRev": null,
+    "iconUpload": false
+   }
+  ],
   "rules": [],
   "charge": {
    "enabled": false,

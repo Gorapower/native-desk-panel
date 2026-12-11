@@ -601,3 +601,44 @@ final class TrackpadHostTests: XCTestCase {
         link.stop()
     }
 }
+
+// MARK: - Haptics
+
+/// F-3: the pad's vibrations go through `PhoneHaptics`, so the computer's `display.vibrate` and the night screen keep
+/// them quiet like every other vibration of the panel (controls.js `feel` → main.js `buzz`).
+@MainActor
+final class TrackpadHapticsTests: XCTestCase {
+    func testFeelsFollowTheComputersVibrationSettingAndTheNight() throws {
+        let iPhone = FakeHaptics(supportsHaptics: true)
+        let haptics = PhoneHaptics(hardware: iPhone)
+        let on = FeedbackSettings(config: .object(["display": .object([:])]))
+        let off = FeedbackSettings(config: .object(["display": .object(["vibrate": .bool(false)])]))
+        XCTAssertTrue(on.vibrate)
+        XCTAssertFalse(off.vibrate)
+
+        haptics.feel(.click, strength: 1, settings: off, night: false)
+        haptics.feel(.drag, strength: 1.8, settings: off, night: false)
+        XCTAssertEqual(iPhone.patterns, [], "display.vibrate off: the pad never vibrates")
+        haptics.feel(.click, strength: 1, settings: on, night: true)
+        XCTAssertEqual(iPhone.patterns, [], "quiet on the night screen")
+        haptics.feel(.click, strength: 0, settings: on, night: false)
+        XCTAssertEqual(iPhone.patterns, [], "the widget's haptics off")
+
+        haptics.feel(.click, strength: 1, settings: on, night: false)
+        haptics.feel(.rightClick, strength: 0.6, settings: on, night: false)
+        XCTAssertEqual(iPhone.patterns, [VibrationPattern("0,14")!, VibrationPattern("0,8,70,8")!])
+        XCTAssertEqual(iPhone.ticks, 0)
+
+        let iPad = FakeHaptics(supportsHaptics: false)
+        PhoneHaptics(hardware: iPad).feel(.click, strength: 1, settings: on, night: false)
+        XCTAssertEqual(iPad.patterns, [])
+    }
+
+    func testStockPatternsScaleOnlyTheVibrations() throws {
+        XCTAssertEqual(TrackpadFeel.click.vibration(strength: 1.8), VibrationPattern("0,25"))
+        XCTAssertEqual(TrackpadFeel.swipe.vibration(strength: 1), VibrationPattern("0,20,45,20"))
+        XCTAssertEqual(TrackpadFeel.pinch.vibration(strength: 0.6), VibrationPattern("0,27"))
+        XCTAssertEqual(TrackpadFeel.scroll.vibration(strength: 0.3), VibrationPattern("0,4"), "never under 4 ms")
+        XCTAssertNil(TrackpadFeel.drag.vibration(strength: 0))
+    }
+}
