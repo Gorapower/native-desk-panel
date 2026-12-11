@@ -24,6 +24,10 @@ public struct RetryPolicy: Equatable, Sendable {
     public static let cableMaxRetryInterval: TimeInterval = 300
     /// How often each resource is loaded while the host answers (besides version changes and events).
     public var refreshIntervals: [HostResource: TimeInterval]
+    /// How often the work feed is loaded while a live stream carries it. The agent sends a `work` frame only when the
+    /// feed changed, so one frame lost on the way (too long for the parser, undecodable) would otherwise keep the old
+    /// sessions on screen for as long as the stream lives.
+    public var streamingWorkInterval: TimeInterval
     /// How each host's phone bridge stream reconnects.
     public var bridge: BridgeTiming
 
@@ -32,7 +36,7 @@ public struct RetryPolicy: Equatable, Sendable {
                 streamInitialBackoff: TimeInterval = 2, streamMaxBackoff: TimeInterval = 30,
                 cableRetryInterval: TimeInterval = 10,
                 refreshIntervals: [HostResource: TimeInterval] = RetryPolicy.standardRefreshIntervals,
-                bridge: BridgeTiming = .standard) {
+                bridge: BridgeTiming = .standard, streamingWorkInterval: TimeInterval = 30) {
         self.pollInterval = pollInterval
         self.initialBackoff = initialBackoff
         self.maxBackoff = maxBackoff
@@ -44,11 +48,13 @@ public struct RetryPolicy: Equatable, Sendable {
         self.cableRetryInterval = cableRetryInterval
         self.refreshIntervals = refreshIntervals
         self.bridge = bridge
+        self.streamingWorkInterval = streamingWorkInterval
     }
 
     public static let standard = RetryPolicy()
 
-    /// Config every 60 s, approvals 5 s, quotas 30 s, work 3 s (only without a live stream, which carries it).
+    /// Config every 60 s, approvals 5 s, quotas 30 s, work 3 s (with a live stream, which carries it, every
+    /// `streamingWorkInterval`).
     /// Pushed values reload on `pushVersion` changes only.
     public static let standardRefreshIntervals: [HostResource: TimeInterval] = [
         .config: 60, .approvals: 5, .quotas: 30, .work: 3,

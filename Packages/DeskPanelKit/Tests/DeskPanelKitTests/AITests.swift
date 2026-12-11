@@ -870,6 +870,39 @@ final class SessionsFeedLiveTests: XCTestCase {
         XCTAssertEqual(s.actions.map(\.id), ["t3:fixture-thread-c"])
     }
 
+    func testALostWorkFrameIsCaughtUpWhileTheStreamStaysLive() async {
+        let agent = ScriptedAgent()
+        let polled = Box(Self.feed([]))
+        agent.override { request in
+            request.url?.path == "/api/work" ? (200, Data(polled.value.utf8)) : nil
+        }
+        let stream = ScriptedStream()
+        agent.queue(stream)
+        let policy = RetryPolicy(pollInterval: 0.05, initialBackoff: 0.1, maxBackoff: 0.2, streamLiveWindow: 0.4,
+                                 streamReopenDelay: 0.05, streamInitialBackoff: 0.1, streamMaxBackoff: 0.2,
+                                 refreshIntervals: [.config: 60, .approvals: 60, .quotas: 60, .work: 0.1],
+                                 streamingWorkInterval: 0.3)
+        let transport = FakeTransport(pin: Fixture.stockFingerprint, handler: { try agent.handle($0) },
+                                      streamHandler: { try agent.openStream($0) })
+        let connection = HostConnection(credentials: credentials(fingerprint: Fixture.stockFingerprint),
+                                        makeTransport: { _, _ in transport }, identity: .test, policy: policy)
+        connection.start()
+        let pump = agent.pump(stream)
+        defer { pump.cancel() }
+        await waitUntil("streaming") { connection.isStreaming(at: Date()) }
+        stream.send("event: work\ndata: " + Self.feed([Self.row("a", "busy", since: 1)]) + "\n\n")
+        await waitUntil("1 running") { counts(connection) == [1, 0, 0] }
+
+        // The next feed is lost on the way (a line longer than the parser keeps); the agent will not send it again
+        // until it changes, and state frames keep the stream live.
+        let rows = [Self.row("a", "busy", since: 2), Self.row("b", "busy", since: 3), Self.row("c", "waiting", since: 4)]
+        polled.value = Self.feed(rows)
+        stream.send("event: work\ndata: " + Self.feed(rows) + String(repeating: " ", count: SSEParser.maxLineBytes) + "\n\n")
+        await waitUntil("caught up from /api/work", timeout: 3) { counts(connection) == [2, 1, 0] }
+        XCTAssertTrue(connection.isStreaming(at: Date()), "the stream stayed live meanwhile")
+        connection.stop()
+    }
+
     func testTheSummaryFollowsStreamFramesThenPollsThenTheNextStream() async {
         let agent = ScriptedAgent()
         let polled = Box(Self.feed([]))
