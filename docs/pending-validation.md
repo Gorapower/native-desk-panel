@@ -261,9 +261,8 @@ should take over instead; check on the device with P2-V2.
 
 ### FU-4 Timing-sensitive tests
 
-Two tests failed once each under heavy Mac load and passed on re-runs: `PhoneTests.testKeysGoOutInOrderWithModifiersReleased`
-(sim-test) and `HostStateTests.testStartPollsUntilStopped`. Make them independent of wall-clock timing if they fail
-again.
+`PhoneTests.testKeysGoOutInOrderWithModifiersReleased` failed once under heavy Mac load (sim-test) and passed on
+re-runs. Make it independent of wall-clock timing if it fails again.
 
 ### FU-5 Album-art tint on the panel background
 
