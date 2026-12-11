@@ -31,7 +31,7 @@ enum AppEnvironment {
     /// One Keychain item per host in the App Group's access group, so the Share extension can send to a computer
     /// the user picks there. Items an earlier build kept in the app's own group move over once.
     static var credentialStore: KeychainCredentialStore {
-        let store = KeychainCredentialStore(accessGroup: SharedStorage.appGroup)
+        let store = KeychainCredentialStore(accessGroup: SharedStorage.keychainAccessGroup)
         _ = try? store.migrateToAccessGroup()
         return store
     }

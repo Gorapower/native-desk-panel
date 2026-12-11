@@ -52,7 +52,7 @@ final class ShareModel {
     func load(_ items: [NSExtensionItem]) async {
         text = await Self.sharedText(items)
         do {
-            let hosts = try KeychainCredentialStore(accessGroup: SharedStorage.appGroup).loadAll()
+            let hosts = try KeychainCredentialStore(accessGroup: SharedStorage.keychainAccessGroup).loadAll()
             targets = hosts.map { Target(credentials: $0, check: .checking) }
             if hosts.count == 1 { selection = hosts[0].id }
         } catch {
