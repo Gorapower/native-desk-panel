@@ -106,6 +106,9 @@ Validation still pending (implemented, not verified; the matrix marks each row):
 | V-5 | **Tailscale transport** (S14, PT-5) | a phone and agent on a tailnet | S |
 | V-6 | **Physical devices**: QR scan, a real USB cable with usbmuxd on macOS/Linux/Windows (S15), keep-awake and Auto-Lock release, brightness, torch without a camera prompt, proximity wake, Guided Access/Single App Mode (supervised), microphone and dictation, haptics, real battery and the battery reminder, Wake-on-LAN of a sleeping machine, the Local Network permission wait | an iPhone and an iPad, signing | M, about 2 days |
 
+Since this review ran (2026-12-10), another task has installed the app on the owner's physical iPad. That install
+was not used here and none of V-6 was checked on it; it is the natural place to start V-6.
+
 Owner actions and open decisions:
 
 | # | Item |

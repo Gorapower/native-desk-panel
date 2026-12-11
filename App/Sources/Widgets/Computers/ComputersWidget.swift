@@ -88,11 +88,16 @@ struct ComputersWidget: View {
                 .accessibilityIdentifier("computers-menu")
             } else {
                 Button(action: computerSwitch.pair) {
-                    Label("Pair Another Computer", systemImage: "plus")
-                        .font(.caption)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    VStack(spacing: 1) {
+                        if case let .custom(title) = options.title {
+                            Text(verbatim: title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                        Label("Pair Another Computer", systemImage: "plus")
+                            .font(.caption)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
