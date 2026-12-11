@@ -1,11 +1,13 @@
 # Phase 1 handoff
 
 **Verdict: gate not met.** The client is complete for every planned slice (S0–S18) and passes its tests, stock-agent
-checks and simulator proof, but the gate asks for the supported behaviors to be verified on the platforms and agent
-versions claimed, and that is not true yet: three small functional gaps remain, no stock Windows or macOS agent was
-run, and the live-service, real-cable and physical-device checks are pending. [Blockers](#what-blocks-the-gate) lists
-exactly what stands between this state and a met gate. Phase 2 (two computers at once) should not start until the
-owner either clears those items or re-scopes them.
+checks and simulator proof, and the three functional gaps the review found (F-1 to F-3) are closed (2026-12-11, below).
+The gate still asks for the supported behaviors to be verified on the platforms and agent versions claimed, and that
+is not true yet: no stock Windows or macOS agent was run (V-1, V-2), and the live-service, real-pointer, Tailscale,
+real-cable and physical-device checks are pending (V-3 to V-6), as is the multicast entitlement (O-1). Nothing in the
+client is known to be missing; what remains is verification and owner decisions. [Blockers](#what-blocks-the-gate)
+lists exactly what stands between this state and a met gate. Phase 2 (two computers at once) should not start until
+the owner either clears those items or re-scopes them.
 
 Review date: 2026-12-08, rebased and brought up to date on 2026-12-11. Matrix statuses: [feature-matrix.md](feature-matrix.md) (every row re-rated in this review).
 Proof of this review: [proof/gate/README.md](proof/gate/README.md).
@@ -37,9 +39,10 @@ Tools/mac-remote.sh install    # both proof simulators
 | `main` `2afbac8` | 649 run, 4 skipped, 0 failures | 644 passed, 4 skipped | 11 passed | green |
 | Gate branch before the rebase | 652 run, 4 skipped, 0 failures | 647 passed, 4 skipped | 11 passed | green |
 | Gate branch head, rebased on `e272c1c` (2026-12-11, staged on `/Volumes/Work`) | 659 run, 4 skipped, 0 failures | 654 passed, 4 skipped | 11 passed | green |
+| F-1 to F-3 closed, on `8a08077` (2026-12-11, staged on `/Volumes/Work`) | 663 run, 4 skipped, 0 failures | 658 passed, 4 skipped | 11 passed | green |
 
 The 4 skipped tests are the stock-agent tests, which need a pairing link (below). `Tools/l10n/l10n.py check`: 1375
-texts, 0 problems (the gate fixes add no text).
+texts, 0 problems (the gate fixes and F-1 to F-3 add no text).
 
 ## Agent versions
 
@@ -97,24 +100,84 @@ matrix; INV-7 (Control Center send) was not built and is out of phase 1.
 
 ## Gaps and follow-ups
 
-Open gaps (claimed, missing on the gate branch):
+### Closed after the review (2026-12-11)
 
-| # | Gap | Size |
-| --- | --- | --- |
-| F-1 | **AOD weather line** (DS-6): the night screen turned on from the overview should show the weather under the clock when the computer has a place set. The feed exists (`WeatherReport.feed(host:place:)`); the night screen is drawn by the display controller, outside a widget, so it needs its own watch | S, about half a day |
-| F-2 | **Own-game tiles in Game library** (`steam-library` option `games`): shortcut tiles that run through the deck (S9 follow-up) | S–M, about a day |
-| F-3 | **Trackpad haptics ignore `display.vibrate` and the night quiet**: the widget plays `UIImpactFeedbackGenerator` directly instead of through `PhoneHaptics` (S7 follow-up) | XS, a couple of hours |
+The three functional gaps the review found. Each has a unit test that does not build without its fix (checked on a
+copy with the Kit sources of `8a08077`) and passes with it. Proof: [proof/f1/README.md](proof/f1/README.md).
+
+| # | Gap | Fix | Proof |
+| --- | --- | --- | --- |
+| F-1 | **AOD weather line** (DS-6) | The night screen in AOD shows the weather under the date (sky, temperature, place) when the computer set a place (a city and numeric coordinates), from the phone's own Open-Meteo read for that host (`WeatherReport.feed(host:place:)`), read only while the line is shown; without a place it is neither shown nor asked for, as upstream (`main.js` `aodWeatherWanted`). The plain night screen (schedule, rule) has no line, as upstream. Logic `WeatherPlace.aod(_:config:)`, view `NightScreenView` | `WeatherTests.testAODWeatherLineNeedsAODAndAPlace`; both simulators, both orientations ("-1° Overcast · Tallinn", live Open-Meteo) |
+| F-2 | **Own-game tiles in Game library** (`steam-library` option `games`) | The shortcuts ticked in "Other games" are tiles next to Steam's, in the shortcut list's order, with the shortcut's uploaded picture as cover (`/api/shortcuts/icon?id=&upload=true`) or initials; a confirmed tap runs the shortcut once (`POST /api/run/{id}`, like its key), behind "Let the phone start games"; a found game that one of them stands for (its shortcut, or the same name) is shown once, as that game, keeping a favourite's place; they are shown also while the library is unread, unreachable, off or without Steam (upstream `ownGames`, `otherGames`, `foundTwins`, `pickGames`). Logic `SteamLibraryOptions` (`Kit/Integrations/Steam.swift`) | `IntegrationsTests.testOwnGameTiles`; both simulators, both orientations; on the iPhone one confirmed tap sent exactly one `POST /api/run/sc-rally` (200) to the fake agent |
+| F-3 | **Trackpad haptics ignored `display.vibrate` and the night quiet** (S7) | The pad's feels now go through `PhoneHaptics` (`feel`, then `buzz`) with the stock panel's patterns scaled by the widget's strength (`controls.js` `feel`), so the computer's `display.vibrate` off and the night screen keep them quiet, and a device without a vibration motor plays nothing | `TrackpadHapticsTests` (setting off, night, strength off: nothing played; on: the stock patterns). The vibration itself needs an iPhone (V-6) |
+
+### Open
+
+Nothing claimed is missing from the client. What is open is verification on real platforms, services and devices,
+and owner decisions. The validation items V-1 to V-6 and the owner items stay open until someone runs them; none of
+them is marked done here.
 
 Validation still pending (implemented, not verified; the matrix marks each row):
 
 | # | Item | Needs | Size |
 | --- | --- | --- | --- |
-| V-1 | Stock **Windows** agent: App console, per-app audio, ducking, power plans, desktops, window layouts, services, MIDI/Voicemeeter, clipboard history, screen camera, Discord screen share | an isolated Windows VM | M, 2–3 days |
-| V-2 | Stock **macOS** agent: phone bridge (MB-1/2/4), trackpad gestures | a spare Mac or user account (not the shared desktop's clipboard) | M, 1–2 days |
-| V-3 | **Live services** for S9 and S10: Docker/Podman, Home Assistant (and dashboard), MQTT broker, Slack, GitHub (`gh`), websites, Klipper/OctoPrint/Bambu, IP cameras, photo folder and Immich, ICS calendars, Steam, Discord, OBS (obs-websocket), Spotify (Development Mode app), Plex | the owner's accounts and services | L, 3–5 days |
+| V-1 | Stock **Windows** agent: App console, per-app audio, ducking, power plans, desktops, window layouts, services, MIDI/Voicemeeter, clipboard history, screen camera, Discord screen share | an isolated Windows VM (below) | M, 2–3 days |
+| V-2 | Stock **macOS** agent: phone bridge (MB-1/2/4), trackpad gestures | a spare Mac or user account, not the shared desktop's clipboard (below) | M, 1–2 days |
+| V-3 | **Live services** for S9 and S10: Docker/Podman, Home Assistant (and dashboard), MQTT broker, Slack, GitHub (`gh`), websites, Klipper/OctoPrint/Bambu, IP cameras, photo folder and Immich, ICS calendars, Steam, Discord, OBS (obs-websocket), Spotify (Development Mode app), Plex | the services; split below | L, 3–5 days |
 | V-4 | **Trackpad on a real pointer** (S7) | a disposable VM with the agent's trackpad control on; never the owner's desktop | S |
 | V-5 | **Tailscale transport** (S14, PT-5) | a phone and agent on a tailnet | S |
-| V-6 | **Physical devices**: QR scan, a real USB cable with usbmuxd on macOS/Linux/Windows (S15), keep-awake and Auto-Lock release, brightness, torch without a camera prompt, proximity wake, Guided Access/Single App Mode (supervised), microphone and dictation, haptics, real battery and the battery reminder, Wake-on-LAN of a sleeping machine, the Local Network permission wait | an iPhone and an iPad, signing | M, about 2 days |
+| V-6 | **Physical devices**: QR scan, a real USB cable with usbmuxd on macOS/Linux/Windows (S15), keep-awake and Auto-Lock release, brightness, torch without a camera prompt, proximity wake, Guided Access/Single App Mode (supervised), microphone and dictation, haptics (including the trackpad's, F-3), real battery and the battery reminder, Wake-on-LAN of a sleeping machine, the Local Network permission wait | an iPhone and an iPad, signing | M, about 2 days |
+
+**V-1 and V-2: what an isolated stock agent run needs.** The same procedure as the Linux run (`AGENTS.md` › Proof › 4):
+the release asset from `ersinkoc/phonebox` checked against `SHA256SUMS-<version>.txt`, a first start to write the
+config, then `lan.enabled: true` with its own LAN port, `update.auto: false`, only harmless marker shortcuts (the
+config in `docs/proof/s6/README.md`), and the four stock tests (`StockAgentIntegrationTests`,
+`StockDeckIntegrationTests`, `StockPhoneIntegrationTests`, `StockIntegrationsTests`) run from the Mac with the pairing
+link, plus the simulators paired to that agent for the rows only a screen shows. Per platform:
+
+- **Windows (V-1).** A disposable Windows 10/11 x64 VM (or arm64 with `PhoneBoxAgent-0.10.19-win-arm64.zip`) on the
+  Mac's LAN, with `PhoneBoxAgent-0.10.19-win-x64.zip` (the portable zip, not `PhoneBox-0.10.19-win-x64-setup.exe`,
+  which installs and auto-starts). The agent keeps its settings in `%APPDATA%\PhoneBox` and its log in
+  `%LOCALAPPDATA%\PhoneBox` (`AppPaths.cs`); Windows resolves those through the user profile, not environment
+  variables, so isolation means a VM or a separate local user, never the owner's account. A firewall rule for the LAN
+  port. For the rows themselves: an audio output (a virtual audio device is enough) and two programs playing sound for
+  per-app volume and ducking, two monitors or a virtual display for window layouts, Voicemeeter and a virtual MIDI
+  port (loopMIDI) for MIDI/Voicemeeter, a harmless service to start and stop, Discord for screen share (V-3 account).
+  Power plans and desktops are switched only inside the VM. Who provides: the owner (a Windows licence and a VM host);
+  an agent can then run it end to end over SSH/WinRM.
+- **macOS (V-2).** `PhoneBoxAgent-0.10.19-osx-arm64.zip` (not the `.dmg`, which installs the menu bar app), the
+  quarantine attribute removed, run as a separate macOS user or on a spare Mac. On macOS the agent keeps settings and
+  log in `~/Library/Application Support/PhoneBox` (`AppPaths.cs`), so a scratch `HOME` isolates the files, but the
+  phone bridge reads and writes the logged-in user's pasteboard and the trackpad drives that user's pointer: on the
+  shared Mac that would be the owner's clipboard and mouse, so it must be another user session (Fast User Switching or
+  a spare Mac). Both ports must differ from the fork agent already running there (8765, 8766): `--port 18765` and LAN
+  port 18766, as in `AGENTS.md` › 2b. macOS asks for Local Network access (the process must stay attached to its ssh
+  session) and the trackpad needs Accessibility permission for the agent, which only someone at that user's desktop
+  can grant. Who provides: the owner (the account or Mac and the two permission prompts); an agent can run the rest.
+
+**Needs the owner's hardware, accounts or decision** (an agent cannot start these alone):
+
+| # | Item | What the owner provides |
+| --- | --- | --- |
+| V-1 | Stock Windows agent | a Windows VM (above) |
+| V-2 | Stock macOS agent | a spare Mac or macOS user, and the Local Network and Accessibility prompts (above) |
+| V-3 (accounts) | Slack, GitHub (`gh` login), Discord, OBS on a desktop, Spotify (a Development Mode app), Plex, Steam, Bambu, IP cameras, Immich | the accounts, tokens and devices; nothing of the owner's is used without them |
+| V-5 | Tailscale | a tailnet with the phone and an agent on it |
+| V-6 | Physical devices | an iPhone and an iPad, signing; the owner's iPad Pro (personal team, no App Group) is the natural start, against a stock agent |
+| O-1 | Multicast entitlement | **Request Apple's multicast entitlement** (`com.apple.developer.networking.multicast`) for Wake-on-LAN broadcasts from a device (S16, INV-3). The direct packet to the computer's own address works without it |
+| O-2 | Translations | **362 low-confidence translations** in [proof/s18/translation-doubts.md](proof/s18/translation-doubts.md) need a native speaker's review; the catalog is complete (`l10n.py check`: 0 problems) |
+| D-1 | Failover health | **PR 5 reviewer dispute (open).** `HostPicker` decides failover from the health each host's own connection already keeps (its stream and poll), never sending a probe of its own; the reviewer asked for fresh probes, as the upstream iOS client does (`AgentClient` probes the other computers on the `Failover` schedule). Trade-off: no request ever goes to a computer only because of the picker, and no request is resent elsewhere, but "answers" can be as old as that host's poll interval. Unit-tested (`MultiComputerTests`) and shown on the simulators (S14). The owner should accept the cached-health design or ask for probes |
+| D-2 | Cable wins only when nothing is chosen | Upstream switches to the computer on the cable and disables the picker while it is plugged in; here a window keeps an explicit choice and the cable computer is shown only when none was made (S15, `RootView`), and neither the title menu nor the Computers widget is disabled. This follows the host-scoped, per-window model; confirm or change before phase 2 |
+| — | Scope | whether phase 1 accepts the rows that stay fixture-proven or pending as they are, so phase 2 may start |
+
+**An agent can still do** (no owner hardware or account; each needs only the owner's go-ahead to spend the time):
+
+| # | Item | How |
+| --- | --- | --- |
+| V-3 (local) | Docker/Podman, Home Assistant (and its dashboard), an MQTT broker, websites, Klipper/OctoPrint (Moonraker), an ICS calendar, a photo folder | each runs locally on Linux (containers or files) next to the isolated stock Linux agent; Docker/Podman on Linux, the rest from their public images |
+| V-4 | Trackpad on a real pointer, Linux | the isolated stock Linux agent in a throwaway X session (Xvfb or a disposable VM, with `xdotool`, which the Linux agent drives the pointer with: `KeySender.cs`) and `control: true`, its pointer read back with `xdotool getmouselocation`; never the owner's desktop. macOS gestures stay with V-2 |
+| D-3 | Approval send reservation durability (PR 13 limit) | An answer is reserved in the host's `HostLocalStore` before it is sent, so a relaunch does not send it again. The store is `UserDefaults`, whose writes are not flushed synchronously: if the app is killed in the moment between the tap and the system's flush, the reservation can be lost and the card, if the agent still lists it, is shown again after relaunch (a second tap would send a second answer). A file write with `fsync` before the send would close it (XS) |
+| D-4 | Smaller notes from slice proof | pinning turned back on while a disable request is still out can stay unpinned until the next activation (S13); the Home Assistant dashboard's web view takes horizontal swipes over it (S9); the `auto` page bar mode and the rules pause button against a live agent were not exercised on the simulators (S2): the last two can be run against the isolated stock Linux agent |
 
 **Owner-observed, not verified in this review.** The app now runs on the owner's physical iPad Pro, built with a
 personal signing team: that build has no App Group, so the hosts' Keychain items stay in the app's own group and the
@@ -123,27 +186,16 @@ paired it with a fork of the agent (Gorapower/phonebox) that reports version 0.1
 sessions findings in [proof/d2/findings.md](proof/d2/findings.md) come from that pairing. This review did not use the
 iPad, so none of V-6 is checked on it; it is the natural place to start V-6, against a stock agent.
 
-Owner actions and open decisions:
-
-| # | Item |
-| --- | --- |
-| O-1 | **Request Apple's multicast entitlement** (`com.apple.developer.networking.multicast`) for Wake-on-LAN broadcasts from a device (S16, INV-3). The direct packet to the computer's own address works without it |
-| O-2 | **362 low-confidence translations** in [proof/s18/translation-doubts.md](proof/s18/translation-doubts.md) need a native speaker's review; the catalog is complete (`l10n.py check`: 0 problems) |
-| D-1 | **Failover health, PR 5 reviewer dispute (open).** `HostPicker` decides failover from the health each host's own connection already keeps (its stream and poll), never sending a probe of its own; the reviewer asked for fresh probes, as the upstream iOS client does (`AgentClient` probes the other computers on the `Failover` schedule). Trade-off: no request ever goes to a computer only because of the picker, and no request is resent elsewhere, but "answers" can be as old as that host's poll interval. Unit-tested (`MultiComputerTests`) and shown on the simulators (S14). The owner should accept the cached-health design or ask for probes |
-| D-2 | **Cable wins only when nothing is chosen.** Upstream switches to the computer on the cable and disables the picker while it is plugged in; here a window keeps an explicit choice and the cable computer is shown only when none was made (S15, `RootView`), and neither the title menu nor the Computers widget is disabled. This follows the host-scoped, per-window model; confirm or change before phase 2 |
-| D-3 | **Approval send reservation durability (PR 13 limit).** An answer is reserved in the host's `HostLocalStore` before it is sent, so a relaunch does not send it again. The store is `UserDefaults`, whose writes are not flushed synchronously: if the app is killed in the moment between the tap and the system's flush, the reservation can be lost and the card, if the agent still lists it, is shown again after relaunch (a second tap would send a second answer). Not reproducible on the Simulator without killing the process at that instant; a file write with `fsync` before the send would close it (XS) |
-| D-4 | Smaller notes from slice proof: pinning turned back on while a disable request is still out can stay unpinned until the next activation (S13); the Home Assistant dashboard's web view takes horizontal swipes over it (S9); the `auto` page bar mode and the rules pause button against a live agent were not exercised on the simulators (S2) |
-
 ## What blocks the gate
 
-1. The open gaps F-1, F-2 and F-3 (about two days together).
+1. ~~The open gaps F-1, F-2 and F-3~~: closed on 2026-12-11 ([above](#closed-after-the-review-2026-12-11)).
 2. The supported Windows and macOS hosts were never run with a stock agent (V-1, V-2); rows that only those hosts
    provide are fixture-proven, not verified.
 3. Real-host validation of the S9 and S10 integrations, the trackpad pointer and Tailscale (V-3, V-4, V-5).
 4. The physical-device items, including the real USB cable (V-6), and the multicast entitlement for Wake-on-LAN
    broadcasts (O-1).
 
-Recommendation: fix F-1 to F-3 first (they are small and need nothing from the owner). For 2–4, either run them
-(they need the owner's machines, accounts and devices) or record an explicit owner decision that phase 1 accepts
-those rows as fixture-proven or pending and phase 2 may start; the decisions D-1 and D-2 should be settled before
-phase 2 builds on the per-window picker.
+Recommendation: the local part of V-3, V-4 on Linux and D-3 need nothing from the owner and can be done next. For the
+rest of 2–4, either run them (they need the owner's machines, accounts and devices) or record an explicit owner
+decision that phase 1 accepts those rows as fixture-proven or pending and phase 2 may start; the decisions D-1 and D-2
+should be settled before phase 2 builds on the per-window picker.

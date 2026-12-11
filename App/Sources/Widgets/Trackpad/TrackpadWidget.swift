@@ -83,6 +83,7 @@ struct TrackpadWidget: View {
             // refused by the computer: the pad stops taking touches (pages swipe over it) while the link retries
             if enabled, let link {
                 TrackpadSurface(engine: engine, options: options, gesturesAct: context.session.state?.os == "macos",
+                                feedback: FeedbackSettings(config: context.session.config?.config), night: covered,
                                 link: link, barActive: $barActive, touching: $touching)
                     .accessibilityIdentifier("trackpad-surface")
                     .accessibilityLabel(options.title ?? L("Trackpad"))
@@ -158,6 +159,9 @@ private struct TrackpadSurface: UIViewRepresentable {
     let engine: TrackpadEngine
     let options: TrackpadOptions
     let gesturesAct: Bool
+    /// The computer's `display.vibrate` and the night screen: the pad's vibrations follow them like the panel's.
+    let feedback: FeedbackSettings
+    let night: Bool
     let link: TrackpadLink
     @Binding var barActive: Bool
     @Binding var touching: Bool
@@ -184,6 +188,8 @@ private struct TrackpadSurface: UIViewRepresentable {
         view.link = link
         view.engine.options = options
         view.engine.gesturesAct = gesturesAct
+        view.feedback = feedback
+        view.night = night
         view.onBarActive = { active in if barActive != active { barActive = active } }
         view.onTouching = { active in if touching != active { touching = active } }
     }
@@ -192,6 +198,8 @@ private struct TrackpadSurface: UIViewRepresentable {
 final class TrackpadTouchView: UIView {
     let engine: TrackpadEngine
     weak var link: TrackpadLink?
+    var feedback = FeedbackSettings()
+    var night = false
     var onBarActive: ((Bool) -> Void)?
     var onTouching: ((Bool) -> Void)?
     private var displayLink: CADisplayLink?
@@ -249,7 +257,8 @@ final class TrackpadTouchView: UIView {
         for effect in effects {
             switch effect {
             case let .send(message): link?.send(message)
-            case let .feel(kind): TrackpadHaptics.play(kind, strength: engine.options.hapticStrength)
+            case let .feel(kind):
+                Haptics.phone.feel(kind, strength: engine.options.hapticStrength, settings: feedback, night: night)
             }
         }
         onBarActive?(engine.isBarActive)
@@ -328,26 +337,5 @@ private final class TouchCapture: UIGestureRecognizer {
     override func reset() {
         super.reset()
         down.removeAll()
-    }
-}
-
-/// The pad's vibrations: a tick for a click, two for a right click, a firmer press for a drag, a longer one for a
-/// gesture, a light tick per scroll notch; scaled by the widget's "Haptic feedback" setting. A device without a
-/// vibration motor (iPad, the Simulator) does nothing.
-enum TrackpadHaptics {
-    @MainActor static func play(_ kind: TrackpadFeel, strength: Double) {
-        guard strength > 0 else { return }
-        func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle, _ intensity: Double, after delay: TimeInterval = 0) {
-            let fire = { UIImpactFeedbackGenerator(style: style).impactOccurred(intensity: CGFloat(min(1, intensity * strength))) }
-            if delay > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: fire) } else { fire() }
-        }
-        switch kind {
-        case .click: impact(.light, 0.7)
-        case .rightClick: impact(.light, 0.7); impact(.light, 0.7, after: 0.084)
-        case .drag: impact(.medium, 0.8)
-        case .swipe: impact(.medium, 0.7); impact(.medium, 0.7, after: 0.065)
-        case .spread, .pinch: impact(.heavy, 0.8)
-        case .scroll: impact(.soft, 0.4)
-        }
     }
 }

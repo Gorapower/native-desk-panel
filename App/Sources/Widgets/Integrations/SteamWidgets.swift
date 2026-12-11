@@ -114,8 +114,10 @@ private struct SteamPerson: View {
     }
 }
 
-/// Game library (`steam-library`): installed Steam games (and games found outside Steam) with covers; tap to start
-/// one on the computer when the widget allows it, after a second tap unless `confirm` is off. Sent once.
+/// Game library (`steam-library`): installed Steam games (and games found outside Steam) with covers, and your own
+/// games (the shortcuts ticked in its "Other games", run like their keys); tap to start one on the computer when the
+/// widget allows it, after a second tap unless `confirm` is off. Sent once. Your own games are shown also while the
+/// library is unread or unreachable.
 struct SteamLibraryWidget: View {
     let context: WidgetContext
     @State private var model: ServiceWidgetModel
@@ -132,15 +134,19 @@ struct SteamLibraryWidget: View {
     }
 
     private var options: SteamLibraryOptions { SteamLibraryOptions(context.options) }
+    /// The computer's shortcut keys: the layout is rebuilt when they change, like upstream.
+    private var shortcuts: [PanelShortcut] { ShortcutKeys.all(in: context.session.config?.config) }
 
     var body: some View {
+        let shortcuts = shortcuts
+        let ownFallback: SteamLibraryAnswer? = options.ownGames(shortcuts).isEmpty ? nil : .unread
         IntegrationCard(title: DeckOptions(context.options).title ?? L("Game library"), symbol: "square.grid.2x2",
-                        feed: feed, model: model) { answer in
-            let count = (answer.enabled && answer.found ? answer.games.count : 0) + answer.others.count
+                        feed: feed, model: model, fallback: ownFallback) { answer in
+            let count = options.count(answer, shortcuts: shortcuts)
             if count > 0 { Text(verbatim: "\(count)").font(.caption2).foregroundStyle(.secondary) }
         } content: { answer in
-            let tiles = options.tiles(answer)
-            if let message = options.message(answer, tiles: tiles) {
+            let tiles = options.tiles(answer, shortcuts: shortcuts)
+            if let message = options.message(answer, tiles: tiles, shortcuts: shortcuts) {
                 DeckMessage(text: message, symbol: "square.grid.2x2")
             } else {
                 ScrollView {
@@ -162,9 +168,10 @@ struct SteamLibraryWidget: View {
             }
             guard armed.tap(tile.id, askFirst: options.confirm) else { return }
             Task {
-                await model.perform(tile.id, done: L("Starting \(tile.name)"),
-                                    describe: { SteamLibraryOptions.describe($0, game: tile.name) }) { client in
-                    try await client.action(SteamLibraryAnswer.launchPath(tile.id, widget: context.key))
+                await model.perform(tile.id, done: L("Starting \(tile.name)"), describe: { error in
+                    tile.shortcut == nil ? SteamLibraryOptions.describe(error, game: tile.name) : L("Could not start \(tile.name).")
+                }) { client in
+                    try await client.action(tile.launchPath(widget: context.key))
                 }
             }
         } label: {
@@ -173,7 +180,7 @@ struct SteamLibraryWidget: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous).fill(InitialsAvatar.tint(tile.name).gradient)
                     Text(tile.initials).font(.title3.weight(.bold)).foregroundStyle(.white)
                     if tile.cover {
-                        IntegrationPicture(connection: context.connection, path: SteamLibraryAnswer.coverPath(tile.id)) { EmptyView() }
+                        IntegrationPicture(connection: context.connection, path: tile.coverPath) { EmptyView() }
                     }
                     if armed.armed == tile.id {
                         RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.55))

@@ -1,5 +1,5 @@
 // Adapted from PhoneBox `android/app/src/main/assets/www/main.js` (`WX`, `wxIcon`, `wxText`, `wxDeg`, `loadWeather`,
-// `wxLines`) and `www/widgets/basic.js` (`W.weather`, `W.forecast`).
+// `wxLines`, `aodWeatherWanted`) and `www/widgets/basic.js` (`W.weather`, `W.forecast`).
 // Copyright (c) 2026 Ersin KOÇ. Licensed under the MIT License; see THIRD-PARTY-NOTICES.md.
 
 import Foundation
@@ -43,6 +43,17 @@ public struct WeatherPlace: Equatable, Sendable {
         let model = weather?["model"]?.stringValue ?? ""
         // the agent passes only known model names; this keeps anything else out of the address
         self.model = model.range(of: "^[a-z0-9_]{1,40}$", options: .regularExpression) != nil ? model : ""
+    }
+
+    /// The place for the weather line under the AOD clock (DS-6), or nil: only in AOD and only when the computer set
+    /// a place (a city and numeric coordinates); without one the line is neither shown nor asked for (`main.js`
+    /// `aodWeatherWanted`, PRIVACY.md).
+    public static func aod(_ aodOn: Bool, config: JSONValue?) -> WeatherPlace? {
+        guard aodOn, let weather = config?["weather"],
+              let city = weather["city"]?.stringValue, !city.isEmpty,
+              let lat = weather["lat"]?.doubleValue, let lon = weather["lon"]?.doubleValue,
+              lat.isFinite, lon.isFinite, (-90...90).contains(lat), (-180...180).contains(lon) else { return nil }
+        return WeatherPlace(config: config)
     }
 
     /// Another place or model is another forecast; the unit is not (it only changes how it is drawn).

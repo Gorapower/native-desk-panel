@@ -538,6 +538,57 @@ final class SteamTests: XCTestCase {
         XCTAssertEqual(options.message(off, tiles: []), "Put this widget on an enabled page to read the library.")
     }
 
+    /// F-2: your own games (`games`, shortcuts ticked in "Other games") as tiles next to Steam's (steam-library.js
+    /// `ownGames`, `otherGames`, `foundTwins`, `pickGames`).
+    func testOwnGameTiles() throws {
+        let answer = try decode(SteamLibraryAnswer.self, "synthetic/steam/steam-library.json")
+        let shortcuts = [
+            PanelShortcut(id: "lamp", label: "Lamp"),
+            PanelShortcut(id: "sc-rally", label: " Desert Rally ", iconRev: 3, iconUpload: true),
+            PanelShortcut(id: "mod", label: "  "),
+        ]
+        // "gone" was removed from the computer's shortcuts; own games follow the shortcut list's order
+        let options = SteamLibraryOptions(.object([
+            "games": .array([.string("mod"), .string("sc-rally"), .string("gone")]),
+            "favorites": .array([.string("x:8b20e6a4c1d93f07")]), "limit": .number(60), "allowLaunch": .bool(true),
+        ]))
+        let own = options.ownGames(shortcuts)
+        XCTAssertEqual(own.map(\.id), ["sc:sc-rally", "sc:mod"])
+        XCTAssertEqual(own.map(\.name), ["Desert Rally", "mod"])
+        XCTAssertEqual(own.map(\.cover), [true, false], "an uploaded picture is the cover")
+        XCTAssertEqual(own[0].coverPath, "/api/shortcuts/icon?id=sc-rally&upload=true")
+        XCTAssertEqual(own[0].launchPath(widget: widget), "/api/run/sc-rally", "run like its key, never /api/steam/launch")
+        XCTAssertEqual(SteamLibraryOptions.Tile(id: "1940340", name: "Harbor Lights", other: false, cover: true, favorite: false,
+                                                running: false, state: "ready").launchPath(widget: widget),
+                       "/api/steam/launch?id=1940340&widget=home%2Fw7")
+
+        let tiles = options.tiles(answer, shortcuts: shortcuts)
+        // the favourite found game Desert Rally is one of your own games (its shortcut starts it): shown first as
+        // that game, and only there; then the other own game, then Steam's, then the other found games
+        XCTAssertEqual(tiles.map(\.id), ["sc:sc-rally", "sc:mod", "1940340", "2215430", "1145360", "2379780", "413150",
+                                         "x:3f9a1c0d72be4e15", "x:c47d2e91a0b5f368"])
+        XCTAssertTrue(tiles[0].favorite)
+        XCTAssertEqual(options.count(answer, shortcuts: shortcuts), 9)
+        XCTAssertNil(options.refusal(tiles[1]), "own games need only “Let the phone start games”")
+        XCTAssertNotNil(SteamLibraryOptions(.object(["games": .array([.string("mod")])])).refusal(tiles[1]))
+
+        // a shortcut with a found game's name stands for it too
+        let byName = SteamLibraryOptions(.object(["games": .array([.string("siege")])]))
+        let named = byName.tiles(answer, shortcuts: [PanelShortcut(id: "siege", label: "castle siege")])
+        XCTAssertEqual(named.first?.id, "sc:siege")
+        XCTAssertFalse(named.contains { $0.id == "x:3f9a1c0d72be4e15" })
+
+        // own games count as chosen: shown with "only favorites", and also while the library is unread, off or
+        // without Steam
+        let only = SteamLibraryOptions(.object(["games": .array([.string("mod")]), "onlyFavorites": .bool(true)]))
+        XCTAssertEqual(only.tiles(answer, shortcuts: shortcuts).map(\.id), ["sc:mod"])
+        XCTAssertEqual(only.tiles(nil, shortcuts: shortcuts).map(\.id), ["sc:mod"])
+        XCTAssertEqual(only.tiles(.unread, shortcuts: shortcuts).map(\.id), ["sc:mod"])
+        let off = try decode(SteamLibraryAnswer.self, "synthetic/steam/steam-library-off.json")
+        XCTAssertNil(only.message(off, tiles: only.tiles(off, shortcuts: shortcuts), shortcuts: shortcuts))
+        XCTAssertEqual(SteamLibraryOptions(.object([:])).message(nil, tiles: []), "Loading…")
+    }
+
     @MainActor
     func testLaunchRefusalCodes() async throws {
         let host = FakeServiceHost()
