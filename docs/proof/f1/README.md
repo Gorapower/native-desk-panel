@@ -20,7 +20,7 @@ New tests, one per gap:
 | Gap | Test |
 | --- | --- |
 | F-1 | `WeatherTests.testAODWeatherLineNeedsAODAndAPlace`: a place only in AOD and only with a city and numeric coordinates; never the stock default place when none is set |
-| F-2 | `IntegrationsTests.testOwnGameTiles`: shortcut-list order, removed shortcuts skipped, uploaded picture as cover, `POST /api/run/{id}` (never `/api/steam/launch`), the found twin shown once as the own game keeping a favourite's place (by shortcut and by name), shown with "only favorites" and while the library is unread or off, refused without "Let the phone start games" |
+| F-2 | `SteamTests.testOwnGameTiles`: shortcut-list order, removed shortcuts skipped, uploaded picture as cover, `POST /api/run/{id}` (never `/api/steam/launch`), the found twin shown once as the own game keeping a favourite's place (by shortcut and by name), shown with "only favorites" and while the library is unread or off, refused without "Let the phone start games" |
 | F-3 | `TrackpadHapticsTests`: with `display.vibrate` off, on the night screen or with the widget's haptics off nothing plays; otherwise the stock patterns (`0,14`, `0,14,70,14` …) with only the vibrations scaled; nothing on a device without haptics |
 
 Without the fixes: the three tests were built on a scratch copy (on `/Volumes/Work`, deleted afterwards) with the Kit
@@ -32,14 +32,16 @@ on `WeatherPlace` has no member `aod`, `SteamLibraryOptions.Tile` has no member 
 
 Fake agent on Linux: `python3 Tools/fake-agent/fake_agent.py --name "Studio PC" --port 28766 --config
 synthetic/config/agent-fed.json --reusable-code`. The fixture config now has two shortcuts, `sc-rally` ("Desert Rally",
-with an uploaded picture, which the fake agent now draws for `/api/shortcuts/icon?…&upload=true`) and `sc-moonfall`
+with an uploaded picture, which the fake agent now draws for `/api/shortcuts/icon?…&upload=true`; the phone adds
+`&v=<iconRev>` so a new upload is a new address) and `sc-moonfall`
 (no picture: initials), ticked in the Game library's `games`. The library's found game "Desert Rally" names
 `sc-rally` as its shortcut, so it is shown once, as the own game. Both simulators paired from an empty pairing
 (check code FE4B 4D29), driven through the T3 Device tools only.
 
 **F-2, own-game tiles.** The favourite (Orbit Mechanic) first, then the own games Desert Rally (uploaded picture) and
 Moonfall (initials), then the Steam and found games; the count says 9 (5 Steam, 2 found outside Steam, 2 own). On the
-iPhone, two taps on Desert Rally ("Tap again to play", then "Starting Desert Rally") sent exactly one request:
+iPhone, two taps on Desert Rally ("Tap again to play", then "Starting Desert Rally") sent exactly one request to the
+fake agent (fixture-proven; the iPad showed the tiles, no launch was sent from it):
 
 ```
 "path": "/api/run/sc-rally", "status": 200, "ok": true

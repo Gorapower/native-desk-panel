@@ -179,7 +179,8 @@ struct SteamLibraryWidget: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8, style: .continuous).fill(InitialsAvatar.tint(tile.name).gradient)
                     Text(tile.initials).font(.title3.weight(.bold)).foregroundStyle(.white)
-                    if tile.cover {
+                    // only once the computer answered: a failed picture read is not asked again (AgentImageCache)
+                    if tile.cover, feed.value != nil {
                         IntegrationPicture(connection: context.connection, path: tile.coverPath) { EmptyView() }
                     }
                     if armed.armed == tile.id {

@@ -556,7 +556,7 @@ final class SteamTests: XCTestCase {
         XCTAssertEqual(own.map(\.id), ["sc:sc-rally", "sc:mod"])
         XCTAssertEqual(own.map(\.name), ["Desert Rally", "mod"])
         XCTAssertEqual(own.map(\.cover), [true, false], "an uploaded picture is the cover")
-        XCTAssertEqual(own[0].coverPath, "/api/shortcuts/icon?id=sc-rally&upload=true")
+        XCTAssertEqual(own[0].coverPath, "/api/shortcuts/icon?id=sc-rally&upload=true&v=3", "a new upload is a new address")
         XCTAssertEqual(own[0].launchPath(widget: widget), "/api/run/sc-rally", "run like its key, never /api/steam/launch")
         XCTAssertEqual(SteamLibraryOptions.Tile(id: "1940340", name: "Harbor Lights", other: false, cover: true, favorite: false,
                                                 running: false, state: "ready").launchPath(widget: widget),

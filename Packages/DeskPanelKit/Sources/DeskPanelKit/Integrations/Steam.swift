@@ -306,10 +306,14 @@ public struct SteamLibraryOptions: Sendable {
         public var progress: Double?
         /// One of your own games: the id of the shortcut that starts it (`POST /api/run/{id}`, like its key).
         public var shortcut: String?
+        /// The shortcut picture's revision: a new upload is a new address, so the phone does not keep the old one.
+        public var coverRev: Int64?
 
         /// Where the cover comes from: Steam's library cache, or the picture uploaded for your own game's shortcut.
         public var coverPath: String {
-            if let shortcut { return "/api/shortcuts/icon?id=\(DeckPath.encode(shortcut))&upload=true" }
+            if let shortcut {
+                return "/api/shortcuts/icon?id=\(DeckPath.encode(shortcut))&upload=true" + (coverRev.map { "&v=\($0)" } ?? "")
+            }
             return SteamLibraryAnswer.coverPath(id)
         }
 
@@ -348,7 +352,7 @@ public struct SteamLibraryOptions: Sendable {
             let label = key.label.trimmingCharacters(in: .whitespacesAndNewlines)
             return Tile(id: "sc:" + key.id, name: label.isEmpty ? key.id : label, other: false,
                         cover: key.iconRev != nil && key.iconUpload, favorite: false, running: false, state: "ready",
-                        progress: nil, shortcut: key.id)
+                        progress: nil, shortcut: key.id, coverRev: key.iconRev)
         }
     }
 
