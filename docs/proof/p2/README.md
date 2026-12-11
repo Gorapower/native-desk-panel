@@ -92,9 +92,9 @@ landscape at 1133 pt), then wraps.
 
 | Check (branch `t3/p2-all-computers`, 2026-12-11, staged on `/Volumes/Work`) | Result |
 | --- | --- |
-| `Tools/mac-remote.sh kit-test` (macOS) | 685 run, 4 skipped (stock-agent tests without a link), 0 failures (phase 1: 663) |
-| `Tools/mac-remote.sh sim-test`, iPhone 17 / iOS 27.2 | 680 passed, 4 skipped |
-| `Tools/mac-remote.sh app-test` | 11 passed |
+| `Tools/mac-remote.sh kit-test` (macOS) | 687 run, 4 skipped (stock-agent tests without a link), 0 failures (phase 1: 663) |
+| `Tools/mac-remote.sh sim-test`, iPhone 17 / iOS 27.2 | 680 passed, 4 skipped; after review round 1: 681 passed, 4 skipped, 1 failed (`PhoneTests.testKeysGoOutInOrderWithModifiersReleased`, a phase 1 dictation timing test this change does not touch), which then passed 3 runs of 3 on its own |
+| `Tools/mac-remote.sh app-test` | 11 passed (before and after review round 1) |
 | `Tools/mac-remote.sh build` | green |
 | `OverviewTests` (`SimultaneousHostsTests`, `TargetedActionTests`, `OverviewSummaryTests`) 10 runs in a row | 15 tests, 0 failures each run |
 | `python3 Tools/l10n/l10n.py check` | 1428 texts, 0 problems (53 new texts in all 24 languages) |

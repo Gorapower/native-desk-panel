@@ -58,9 +58,9 @@ python3 Tools/l10n/l10n.py check
 
 | Check (branch `t3/p2-all-computers`, 2026-12-11, staged on `/Volumes/Work`) | Result |
 | --- | --- |
-| `Tools/mac-remote.sh kit-test` (macOS) | 685 run, 4 skipped (stock-agent tests without a link), 0 failures (phase 1: 663) |
-| `Tools/mac-remote.sh sim-test`, iPhone 17 / iOS 27.2 | 680 passed, 4 skipped |
-| `Tools/mac-remote.sh app-test` | 11 passed |
+| `Tools/mac-remote.sh kit-test` (macOS) | 687 run, 4 skipped (stock-agent tests without a link), 0 failures (phase 1: 663) |
+| `Tools/mac-remote.sh sim-test`, iPhone 17 / iOS 27.2 | 680 passed, 4 skipped; after review round 1: 681 passed, 4 skipped, 1 failed (`PhoneTests.testKeysGoOutInOrderWithModifiersReleased`, a phase 1 dictation timing test this change does not touch), which then passed 3 runs of 3 on its own |
+| `Tools/mac-remote.sh app-test` | 11 passed (before and after review round 1) |
 | `Tools/mac-remote.sh build` | green |
 | `OverviewTests` (`SimultaneousHostsTests`, `TargetedActionTests`, `OverviewSummaryTests`) 10 runs in a row | 15 tests, 0 failures each run |
 | `python3 Tools/l10n/l10n.py check` | 1428 texts, 0 problems (53 new texts in all 24 languages) |
@@ -106,9 +106,16 @@ the per-computer detail and the way back. On the iPad, **Open in New Window** op
 
 **Known follow-ups (not fixed here)**
 
-- `AgentImageCache` (`App/Sources/Widgets/Streaming/ServiceCommon.swift`) never retries a picture that failed to load
+- **`AgentImageCache` never retries a failed picture**: `AgentImageCache` (`App/Sources/Widgets/Streaming/ServiceCommon.swift`) never retries a picture that failed to load
   once (an avatar, cover or logo stays as initials until the app restarts). Fix: keep the failure time and retry after
   a minute, with a test through a fake host.
+- The automatic address search (opt-in) takes turns only between the two hosts it searched last
+  (`HostRegistry.searchAutomaticallyIfNeeded` skips just the last one): with three or more computers unreachable at
+  once while All Computers is shown, the third is not searched until one of the others answers. Fix: rotate through
+  the list after the last searched host.
+- An iPad that ran a single-window build may keep treating the app as single-window until SpringBoard restarts (seen
+  on the simulator: "declined to create a scene" until the simulator was restarted); check after an update on the
+  physical iPad (P2-V2).
 - With two iPad windows both showing pages, the hardware (keep-awake, brightness, torch, orientation) is driven by the
   panel that appeared last (`ScreenHardware.claim`), and the status bar setting is app-wide.
 
