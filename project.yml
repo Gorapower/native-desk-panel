@@ -49,7 +49,9 @@ targets:
               - nativedeskpanel
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
-        UIApplicationSupportsMultipleScenes: false
+        # iPad: a computer from All Computers can open in a window of its own beside another (P2).
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

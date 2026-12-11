@@ -151,6 +151,38 @@ public enum Localization {
         return true
     }
 
+    nonisolated(unsafe) private static var windowLanguages: [String: String?] = [:]
+
+    /// The language one window asks for (`nil`: the system's). `L(_:)` texts are app-wide, so with several windows
+    /// (iPad) the app follows a language only while every open window asks for the same one; else the system's.
+    /// Returns the language now in force.
+    @discardableResult
+    public static func setOverrideLanguage(_ language: String?, window: String) -> String? {
+        lock.lock()
+        windowLanguages[window] = .some(language)
+        let common = commonLanguage(Array(windowLanguages.values))
+        lock.unlock()
+        setOverrideLanguage(common)
+        return common
+    }
+
+    /// A window closed: its language no longer counts.
+    public static func removeWindow(_ window: String) {
+        lock.lock()
+        guard windowLanguages.removeValue(forKey: window) != nil else { lock.unlock(); return }
+        let common = commonLanguage(Array(windowLanguages.values))
+        lock.unlock()
+        setOverrideLanguage(common)
+    }
+
+    /// The language all of `languages` ask for, or nil when one asks for none or two differ (the All Computers
+    /// overview shows several computers, and an iPad can show several windows).
+    public static func commonLanguage(_ languages: [String?]) -> String? {
+        guard let first = languages.first, let language = first,
+              languages.allSatisfy({ $0 == language }) else { return nil }
+        return language
+    }
+
     /// Counts language changes; reading it (every `L(_:)` does) makes a SwiftUI view that shows a text depend on it.
     public static let changes = LanguageChanges()
 
@@ -159,6 +191,7 @@ public enum Localization {
         lock.lock(); defer { lock.unlock() }
         bundleProvider = provider
         override = nil
+        windowLanguages = [:]
         sourceTable = nil
     }
 
