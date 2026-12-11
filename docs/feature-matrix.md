@@ -21,7 +21,7 @@ v0.10.19 source; where no earlier tag was traced, the column says `0.10.19 (veri
 extra tool on that OS; an absent letter means the feature is not available there. Source: `docs/SETUP.md`
 "What works where", `docs/CONTROL-DECK.md` "Platforms", and the OS guards in the agent code.
 
-**Status.** Each row's status is what the phase 1 gate review (2026-12-08, `main` at `2afbac8` plus the gate fixes;
+**Status.** Each row's status is what the phase 1 gate review (2026-12-08, `main` at `2afbac8` plus the gate fixes, rebased on `e272c1c` on 2026-12-11;
 see [phase-1-handoff.md](phase-1-handoff.md)) observed, not what was planned. The planned scope is unchanged: every
 row below that is not an iOS exception was a phase 1 supported target.
 
@@ -126,7 +126,7 @@ as events and state.
 
 | ID | Feature | Client behavior to reproduce | Agent endpoint or message | Since | Hosts | iOS approach | Status | Slice |
 |---|---|---|---|---|---|---|---|---|
-| IN-AI-1 | AI coding sessions | Sessions of Claude Code, Codex, Cursor, OpenCode, Antigravity, Grok, Pi, Gentle Shell, WorkBuddy and Mistral Vibe with status counts; tap for model, timing and tokens; Claude conversation view (read-only) | `GET /api/work`, stream `work`, `GET /api/work/conversation?id=` (`A/SessionMonitor.cs:17-23,1296-1320`) | ≤0.6.2; Vibe 0.10.13 | W L M (WSL sessions on Windows) | Native list and detail sheet | **Fixture-proven**: synthetic sessions; a real coding agent **Pending real host** | S8 |
+| IN-AI-1 | AI coding sessions | Sessions of Claude Code, Codex, Cursor, OpenCode, Antigravity, Grok, Pi, Gentle Shell, WorkBuddy and Mistral Vibe with status counts; tap for model, timing and tokens; Claude conversation view (read-only) | `GET /api/work`, stream `work`, `GET /api/work/conversation?id=` (`A/SessionMonitor.cs:17-23,1296-1320`) | ≤0.6.2; Vibe 0.10.13 | W L M (WSL sessions on Windows) | Native list and detail sheet | **Fixture-proven**: synthetic sessions; T3 Code rows and the Summary layout (PR 21, rows written from the Gorapower/phonebox fork, not a stock agent) and the 30 s work refresh beside a live stream (PR 22): unit tests and [ai-summary](proof/ai-summary/README.md) screenshots; a real coding agent **Pending real host**; owner-observed on a physical iPad Pro with a fork agent reporting 0.11.0 ([d2](proof/d2/findings.md)), not verified here | S8 |
 | IN-AI-2 | Permission prompts | Full-screen card for the oldest pending prompt with "1 of N"; Allow and Deny; Always with countdown where offered; question options with descriptions; free text where allowed; Claude "reply" card at the end of a turn; second tap for high-risk tools; wake, vibrate and play the approval sound | `GET /api/approvals` → `{items,now}`; `POST /api/approvals/{id}?decision=allow\|deny\|always\|skip\|answer&value=`; `approval`, `approval-done` events (`A/ApprovalStore.cs:22-193`) | 0.6.3 | W L M | Overlay above every page; 5 s poll while visible plus events | **Verified**: S8 stock approval answers; gate Allow and question answer each sent once (both simulators) | S8 |
 | IN-AI-3 | Prompt routing | Prompts reach the phone only while it was seen in the last 5 s; otherwise the tool asks in the terminal | `X-PhoneBox-App` presence (`A/ApprovalStore.cs:44-46`) | 0.6.3 | W L M | Keep requests flowing while in the foreground. In the background iOS suspends the app, so prompts fall back to the terminal (EX-7) | **Verified**: S8 stock run (prompts only while the phone was seen) | S8 |
 | IN-AI-4 | Quotas | Usage limits with reset times, pace marker and burn-rate forecast for Claude, Codex, Antigravity, Grok, Ollama, Vibe and CodexBar providers; CodexBar 30-day cost; single-limit ring; llama-swap router stats | `GET /api/quotas` (30 s), `GET /api/llamaswap` (`A/QuotaMonitor.cs:15-38`) | ≤0.6.2; llama-swap 0.10.0 | W L M | Native cards and rings | **Fixture-proven**: synthetic quotas; real providers **Pending real host** | S8 |
@@ -307,7 +307,7 @@ feature; the client renders that state rather than hiding it.
 | AI & code | CodexBar (`codexbar`) | 0.7.0 | W L M | **Fixture-proven** | S8 |  |
 | AI & code | llama-swap (`llama-swap`) | 0.10.0 | W L M | **Fixture-proven** | S8 |  |
 | AI & code | Quota ring (`quotaring`) | ≤0.6.2 | W L M | **Fixture-proven** | S8 |  |
-| AI & code | AI sessions (`sessions`) | ≤0.6.2 | W L M | **Fixture-proven** | S8 |  |
+| AI & code | AI sessions (`sessions`) | ≤0.6.2 | W L M | **Fixture-proven** (Grid and Summary layouts, PR 21) | S8 |  |
 | AI & code | GitHub (`github`) | ≤0.6.2 | W L M | **Pending real host** | S9 |  |
 | AI & code | GitHub stars (`github-stars`) | 0.10.9 | W L M | **Pending real host** | S9 |  |
 | Layout | Smart Stack (`stack`) | 0.7.0 | W L M | **Verified** (S12) | S12 | timed rotation, swipe, dots |

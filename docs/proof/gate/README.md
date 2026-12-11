@@ -12,7 +12,9 @@ Device tools; both had their Keychain reset and the app reinstalled first, so pa
 | `Tools/mac-remote.sh sim-test`, iPhone 17 / iOS 27.2, on `main` | 644 passed, 4 skipped |
 | `Tools/mac-remote.sh app-test`, iPhone 17 / iOS 27.2, on `main` | 11 passed |
 | `Tools/mac-remote.sh build` on `main` | built |
-| Same four after the gate fixes (final head) | kit 652 run, 4 skipped, 0 failures; sim 647 passed, 4 skipped; app 11 passed; build green (after review round 1; the tightened 0.10.13 websites check passed again against the stock agent) |
+| Same four after the gate fixes (before the rebase) | kit 652 run, 4 skipped, 0 failures; sim 647 passed, 4 skipped; app 11 passed; build green (after review round 1; the tightened 0.10.13 websites check passed again against the stock agent) |
+
+| Same four rebased on `e272c1c` (2026-12-11) | kit 659 run, 4 skipped, 0 failures; sim 654 passed, 4 skipped; app 11 passed; build green |
 
 ## Stock agents (Linux x64 release zips, checksums verified, isolated `HOME`/`XDG_*`, auto-update off)
 
