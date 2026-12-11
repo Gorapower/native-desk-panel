@@ -1,0 +1,12 @@
+{
+  "sessions": [
+    {"id": "t3:fixture-thread-a", "tool": "t3", "name": "release-tools", "project": "release-tools", "status": "busy", "waitingFor": null,
+     "since": 1796712150000, "startedAt": 1796711000000, "pid": null, "model": "gpt-6.1-terra"},
+    {"id": "t3:fixture-thread-b", "tool": "t3", "name": "release-tools", "project": "release-tools", "status": "busy", "waitingFor": null,
+     "since": 1796712140000, "startedAt": 1796711100000, "pid": null, "model": "gpt-6.1-terra"},
+    {"id": "t3:fixture-thread-c", "tool": "t3", "name": "release-tools", "project": "release-tools", "status": "waiting", "waitingFor": null,
+     "since": 1796712130000, "startedAt": 1796711200000, "pid": null, "model": "gpt-6.1-terra"},
+    {"id": "claude:fixture-session-9", "tool": "claude", "name": "release-tools", "project": "release-tools", "status": "shell", "waitingFor": null,
+     "since": 1796712120000, "startedAt": 1796711300000, "pid": 4242, "model": "claude-opus-5-5"}
+  ]
+}
