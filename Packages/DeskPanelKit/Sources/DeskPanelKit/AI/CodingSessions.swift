@@ -7,11 +7,13 @@ import Foundation
 /// agent's clock, Unix ms.
 public struct CodingSession: Equatable, Sendable, Identifiable {
     public var id: String
-    /// `claude`, `codex`, `opencode`, `cursor`, `antigravity`, `grok`, `pi`, `gentle-shell`, `workbuddy`, `vibe`…
+    /// `claude`, `codex`, `opencode`, `cursor`, `antigravity`, `grok`, `pi`, `gentle-shell`, `workbuddy`, `vibe`, `t3`
+    /// (T3 Code threads, agents that report them)…
     public var tool: String
     public var name: String
     public var project: String
-    /// `busy`, `waiting`, `shell`, `idle`; WorkBuddy also `completed`, `stopped`, `failed`, `unknown`.
+    /// `busy`, `waiting`, `shell`, `idle`; WorkBuddy and T3 Code also `completed`, `stopped`, `failed`, `unknown`. Any
+    /// other value is shown as having no signal.
     public var status: String
     public var waitingFor: String?
     public var since: Int64
@@ -146,6 +148,47 @@ public struct WorkFeed: Equatable, Sendable {
             }
         }
         return c
+    }
+}
+
+/// The AI sessions widget's `layout` option: `grid` (the default), `list` or `summary` (agents that offer it). Any
+/// other value is Grid.
+public enum SessionsLayout: String, Equatable, Sendable {
+    case grid, list, summary
+
+    public init(option: String?) {
+        self = option.flatMap(SessionsLayout.init(rawValue:)) ?? .grid
+    }
+}
+
+/// The Summary layout: how many sessions are running (busy), need input (waiting) and have finished (completed,
+/// failed or stopped), then what needs action, those waiting first, then the finished ones, newest first in each.
+public struct SessionsSummary: Equatable, Sendable {
+    public static let finishedStatuses: Set<String> = ["completed", "failed", "stopped"]
+
+    public var running: Int
+    public var needsInput: Int
+    public var finished: Int
+    public var actions: [CodingSession]
+
+    public init(_ feed: WorkFeed) {
+        let newest: (CodingSession, CodingSession) -> Bool = { a, b in (a.since, a.id) > (b.since, b.id) }
+        let waiting = feed.sessions.filter { $0.status == "waiting" }.sorted(by: newest)
+        let finished = feed.sessions.filter { Self.finishedStatuses.contains($0.status) }.sorted(by: newest)
+        running = feed.sessions.filter { $0.status == "busy" }.count
+        needsInput = waiting.count
+        self.finished = finished.count
+        actions = waiting + finished
+    }
+
+    /// At the smallest size (3 × 2 cells or less) the widget shows only the counts.
+    public static func countsOnly(w: Int, h: Int) -> Bool { w <= 3 && h <= 2 }
+}
+
+extension CodingSession {
+    /// The name a Summary row leads with: the project, else the session's name, else its title.
+    public var summaryName: String {
+        [project, name, title ?? ""].first { !$0.isEmpty } ?? ""
     }
 }
 

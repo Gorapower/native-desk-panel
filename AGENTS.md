@@ -227,7 +227,7 @@ Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme Na
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 ```
 
-Expected: `kit-test` ends with `Executed 649 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
+Expected: `kit-test` ends with `Executed 653 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
@@ -293,6 +293,10 @@ curl 'localhost:18767/approval/withdraw?session=fixture-session-1'   # answered 
 curl localhost:18767/approvals/answers                               # what the phone sent and whether it was taken
 curl 'localhost:18767/work/set?id=claude:fixture-session-1&status=idle'   # busy -> idle: the finish toast
 ```
+
+AI sessions Summary layout and T3 Code rows (Gorapower/phonebox fork): `--config synthetic/config/ai-summary.json
+--resource work=synthetic/ai/work-t3.json` puts a Summary page first (7 × 6, the 3 × 2 counts-only size, and a `mosaic`
+layout this app does not know, shown as Grid) over `t3` rows in every status.
 
 Time and personal widgets (S4): `--config synthetic/config/time-personal.json` puts all 20 S4 widgets on three pages
 (`clocks`, `timers`, `personal`). Note and Checklist edits are answered with the stock rules (`widget_edits.py`):

@@ -338,6 +338,7 @@ extension CodingAgent {
         case .pi, .gentleShell: return .mint
         case .workbuddy: return .orange
         case .vibe: return .purple
+        case .t3: return .cyan
         case .other: return .gray
         }
     }
@@ -354,6 +355,7 @@ extension CodingAgent {
         case .gentleShell: return "leaf"
         case .workbuddy: return "person.2"
         case .vibe: return "waveform"
+        case .t3: return "square.stack.3d.up"
         case .other: return "cpu"
         }
     }
