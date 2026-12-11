@@ -24,7 +24,7 @@ Proof of this review: [proof/gate/README.md](proof/gate/README.md).
 From the repository root on Linux (no Xcode), against the Mac `gora-macmini` over SSH (`AGENTS.md` › Proof):
 
 ```sh
-Tools/mac-remote.sh sync       # rsync to ~/.t3/remote-builds/native-desk-panel/<branch>
+Tools/mac-remote.sh sync       # rsync to /Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch>
 Tools/mac-remote.sh kit-test   # swift test, macOS
 Tools/mac-remote.sh sim-test   # xcodebuild test -scheme DeskPanelKit, iPhone 17 / iOS 27.2
 Tools/mac-remote.sh app-test   # xcodegen + xcodebuild test -scheme NativeDeskPanel (app-hosted)

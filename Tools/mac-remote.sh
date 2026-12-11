@@ -9,7 +9,9 @@
 #   Tools/mac-remote.sh install     install the built app on both proof simulators (boots them headless)
 #   Tools/mac-remote.sh all         sync, kit-test, sim-test, app-test, build
 #
-# Environment: MAC_HOST (default gora-macmini), REMOTE_DIR (default ~/.t3/remote-builds/native-desk-panel/<branch>),
+# Environment: MAC_HOST (default gora-macmini), REMOTE_DIR (default /Volumes/Work/Worktrees/remote-builds/
+# native-desk-panel/<branch>, on the Mac's external volume; the checkout, `.build` and every DerivedData this script
+# makes stay under it, and it refuses to run when /Volumes/Work is not mounted rather than use the internal disk),
 # IPHONE_SIM / IPAD_SIM (simulator UDIDs), NDP_STOCK_PAIR_LINK (passed to kit-test for the stock agent test).
 # Only headless commands run on the Mac, and never two xcodebuilds at once.
 set -euo pipefail
@@ -17,12 +19,27 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 MAC_HOST="${MAC_HOST:-gora-macmini}"
 BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached)"
-REMOTE_DIR="${REMOTE_DIR:-.t3/remote-builds/native-desk-panel/${BRANCH}}"
+WORK_VOLUME="/Volumes/Work"
+REMOTE_DIR="${REMOTE_DIR:-${WORK_VOLUME}/Worktrees/remote-builds/native-desk-panel/${BRANCH}}"
 IPHONE_SIM="${IPHONE_SIM:-1C9B9226-2D39-4C8B-9703-1E8E1A3D5119}"   # iPhone 17, iOS 27.2
 IPAD_SIM="${IPAD_SIM:-D6CA172C-20F8-42A3-8AE7-CC3150391194}"       # iPad mini (A17 Pro), iOS 27.0
 APP_PATH="build/app/Build/Products/Debug-iphonesimulator/NativeDeskPanel.app"
 
+# The staging tree lives on the external volume: stop with a clear message when it is not mounted, instead of
+# creating the directory on the internal disk under an empty /Volumes/Work.
+require_volume() {
+  case "$REMOTE_DIR" in
+    "$WORK_VOLUME"/*) ;;
+    *) return 0 ;;
+  esac
+  if ! ssh -o BatchMode=yes "$MAC_HOST" "mount | grep -q ' on $WORK_VOLUME '"; then
+    echo "error: $WORK_VOLUME is not mounted on $MAC_HOST; mount it (or set REMOTE_DIR) and try again" >&2
+    exit 69
+  fi
+}
+
 remote() {
+  require_volume
   ssh -o BatchMode=yes "$MAC_HOST" "export PATH=/opt/homebrew/bin:/usr/local/bin:\$PATH; set -euo pipefail; cd \"$REMOTE_DIR\"; $*"
 }
 
@@ -35,6 +52,7 @@ ensure_idle() {
 }
 
 sync() {
+  require_volume
   ssh -o BatchMode=yes "$MAC_HOST" "mkdir -p \"$REMOTE_DIR\""
   rsync -az --delete \
     --exclude .git --exclude build --exclude '*.xcodeproj' --exclude .build --exclude .swiftpm \

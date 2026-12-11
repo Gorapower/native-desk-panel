@@ -214,13 +214,21 @@ Run these from the repository root. Linux has no Xcode: build and test on a Mac 
 - One `xcodebuild` at a time. The helper refuses to start while another `xcodebuild` runs (the T3 Device tools'
   own `AgentDeviceRunner` does not count). If the Mac is busy, wait and retry; do not compete.
 - Do not install system software on the Mac. XcodeGen comes from the user's Homebrew (`/opt/homebrew/bin`).
+- **Mac storage.** On the Mac mini, project checkouts, temporary verification copies, DerivedData, local artifacts
+  and remote build staging go on the external volume `/Volumes/Work`, for every worker (driven from Linux or working
+  on the Mac directly). `Tools/mac-remote.sh` stages in `/Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch>`
+  (override with `REMOTE_DIR`), keeps `.build` and its DerivedData (`build/kit`, `build/app`) inside that tree, and
+  stops when `/Volumes/Work` is not mounted. Xcode's default DerivedData is `/Volumes/Work/Xcode/DerivedData`. The
+  internal SSD is used only when technically necessary, with the reason written down; the known exceptions are
+  simulator device data (`~/Library/Developer/CoreSimulator`) and Xcode's and SwiftPM's own caches. Do not delete or
+  move what is already on the internal SSD: a storage audit owns that cleanup.
 - Simulators used for proof: iPhone 17 / iOS 27.2 `1C9B9226-2D39-4C8B-9703-1E8E1A3D5119` and
   iPad mini (A17 Pro) / iOS 27.0 `D6CA172C-20F8-42A3-8AE7-CC3150391194`.
 
 ### 1. Sync and test
 
 ```sh
-Tools/mac-remote.sh sync       # rsync to ~/.t3/remote-builds/native-desk-panel/<branch> on the Mac
+Tools/mac-remote.sh sync       # rsync to /Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch> on the Mac
 Tools/mac-remote.sh kit-test   # cd Packages/DeskPanelKit && swift test           (macOS, no simulator)
 Tools/mac-remote.sh sim-test   # xcodebuild test -scheme DeskPanelKit on the iPhone 17 simulator
 Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme NativeDeskPanel (Keychain, app-hosted)
@@ -231,7 +239,7 @@ Expected: `kit-test` ends with `Executed 656 tests, with 4 tests skipped and 0 f
 stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
 
 ```sh
-ssh gora-macmini 'cd ~/.t3/remote-builds/native-desk-panel/<branch>/build/kit && \
+ssh gora-macmini 'cd /Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch>/build/kit && \
   xcrun xcresulttool get test-results summary --path "$(ls -td Logs/Test/*.xcresult | head -1)"'
 # app-hosted tests: same command in build/app
 ```
@@ -401,7 +409,7 @@ Each start makes a new one-time code; restart it to pair another simulator.
 A Simulator shares the Mac's loopback, so `Tools/usb-dialer/usb_dialer.py` can play the agent's usbmuxd side: it
 dials the app's `127.0.0.1:8765`, answers the nonce with `HMAC-SHA256(token, nonce)`, waits for `GO` and relays to
 the agent's Wi-Fi listener. Start the fake agent with a fixture key (`--token FIXTURE-TOKEN-…`), put that key in a
-file on the Mac under `~/.t3/remote-builds/native-desk-panel/` (outside the synced checkout, which `sync` replaces), and
+file on the Mac under `/Volumes/Work/Worktrees/remote-builds/native-desk-panel/` (outside the synced checkout, which `sync` replaces), and
 run the dialer **in an attached ssh session** (macOS Local Network privacy answers "No route to host" to a process
 left behind by an ssh session that ended):
 
@@ -417,7 +425,7 @@ app to the background (or close the device) on one before the next. A local stoc
 ### 3. Simulator proof (T3 Device tools only)
 
 1. `Tools/mac-remote.sh build`, then install on both simulators (installs over SSH are allowed):
-   `ssh gora-macmini 'cd ~/.t3/remote-builds/native-desk-panel/<branch> && xcrun simctl install <UDID> build/app/Build/Products/Debug-iphonesimulator/NativeDeskPanel.app'`
+   `ssh gora-macmini 'cd /Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch> && xcrun simctl install <UDID> build/app/Build/Products/Debug-iphonesimulator/NativeDeskPanel.app'`
    (boot the simulator first with `device_open`).
 2. Every launch, tap, text entry and screenshot goes through the T3 Device tools: `device_list`, then
    `device_open` with the Mac host and the simulator UDID, then drive with the returned `agent-device` command:
@@ -454,7 +462,7 @@ EOF
 run &  sleep 6
 LINK=$(curl -s -X POST http://127.0.0.1:18765/api/pair/start | python3 -c 'import json,sys; print(json.load(sys.stdin)["link"])')
 Tools/mac-remote.sh sync
-ssh gora-macmini "export PATH=/opt/homebrew/bin:\$PATH; cd ~/.t3/remote-builds/native-desk-panel/<branch>/Packages/DeskPanelKit && \
+ssh gora-macmini "export PATH=/opt/homebrew/bin:\$PATH; cd /Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch>/Packages/DeskPanelKit && \
   NDP_STOCK_PAIR_LINK='$LINK' swift test --filter StockAgentIntegrationTests"
 ```
 
