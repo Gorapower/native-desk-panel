@@ -63,7 +63,7 @@ Earlier milestones that a native client depends on (first tag found with `git lo
 
 | Claim | Versions | Meaning |
 |---|---|---|
-| **Supported** | **v0.10.13 – v0.10.19** | Source-reviewed for this page. Runtime testing: v0.10.19 in every parity slice, and v0.10.13 at the phase 1 gate (the four stock-agent tests, Linux x64; see `docs/phase-1-handoff.md`). v0.10.14 – v0.10.18 are claimed from this source review only. Bugs against these versions are ours to fix |
+| **Supported** | **v0.10.13 – v0.10.19** | Source-reviewed for this page. Runtime testing (Linux x64): v0.10.19 in every area, and v0.10.13 with the four stock-agent tests (see [verification.md](verification.md)). v0.10.14 – v0.10.18 are claimed from this source review only. Bugs against these versions are ours to fix |
 | Expected to work | v0.10.0 – v0.10.12 | Same pairing, TLS, auth, SSE framing and USB bridge as v0.10.19. Widgets and routes added later are missing and must show as unavailable, not as errors |
 | Unsupported | < v0.10.0 | Technical floors: v0.9.8 for Wi-Fi and Tailscale (first tag with `POST /api/pair/claim`), v0.9.30 for the USB cable (first tag with the iOS USB bridge). Agents older than v0.9.8 cannot pair an iPhone, because their only pairing route is adb over USB |
 

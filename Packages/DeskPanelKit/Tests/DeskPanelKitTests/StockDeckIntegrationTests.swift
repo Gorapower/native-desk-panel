@@ -6,7 +6,7 @@ import XCTest
 /// and checks that push-to-talk and power are refused with the agent's reasons on an agent without audio or power.
 /// Skipped unless `NDP_STOCK_DECK_PAIR_LINK` holds a fresh pairing link of an isolated agent configured with the test
 /// shortcuts `marker` (long press `marker-held`), `lamp` (toggle), `scenes` (cycle) and `level` (value 0…10), each
-/// writing a marker file in a scratch folder (see docs/proof/s6/README.md). Never point it at a real desktop agent.
+/// writing a marker file in a scratch folder (see AGENTS.md › Proof › 4). Never point it at a real desktop agent.
 final class StockDeckIntegrationTests: XCTestCase {
     @MainActor
     func testDeckAgainstStockAgent() async throws {
