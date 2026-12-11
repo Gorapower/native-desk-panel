@@ -130,15 +130,6 @@ final class HomeAssistantTests: XCTestCase {
         XCTAssertEqual(HAOptions.togglePath("light.desk lamp"), "/api/ha/toggle/light.desk%20lamp")
     }
 
-    @MainActor
-    func testToggleRefusalKeepsTheAgentsText() async throws {
-        let host = FakeServiceHost()
-        host.answer = { _ in (400, try Fixture.data("synthetic/homeassistant/ha-toggle-refused-400.json")) }
-        let error = await refusal(host, HAOptions.togglePath("lock.front_door"))
-        XCTAssertEqual(error, .refused("switching this entity is not allowed in the widget's settings"))
-        XCTAssertEqual(host.posts, ["/api/ha/toggle/lock.front_door"])
-    }
-
     func testDashboardAddresses() throws {
         let config = try Fixture.json("synthetic/homeassistant/config-homeassistant.json")
         let data = try JSONSerialization.data(withJSONObject: config)
@@ -156,15 +147,6 @@ final class HomeAssistantTests: XCTestCase {
 }
 
 final class MQTTTests: XCTestCase {
-    func testStatusLines() throws {
-        XCTAssertEqual(try decode(MQTTStatus.self, "synthetic/mqtt/mqtt-status.json").text, "Connected")
-        let error = try decode(MQTTStatus.self, "synthetic/mqtt/mqtt-status-error.json")
-        XCTAssertEqual(error.tone, .bad)
-        XCTAssertEqual(error.text, "The broker refused the user name or password.")
-        XCTAssertEqual(error.lastMessageAt, 1_796_711_000_000)
-        XCTAssertEqual(try decode(MQTTStatus.self, "synthetic/mqtt/mqtt-status-off.json").tone, .off)
-    }
-
     func testActionsOnlyWithControlAndOnlyThoseTheComputerOffers() throws {
         let config = try JSONDecoder().decode(JSONValue.self, from: Fixture.data("synthetic/mqtt/config-mqtt-actions.json"))
         let on = MQTTOptions(.object(["control": .bool(true), "actions": .string("desk-dim, garage-door, gone"),

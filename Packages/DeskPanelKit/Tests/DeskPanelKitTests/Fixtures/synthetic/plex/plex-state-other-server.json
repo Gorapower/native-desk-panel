@@ -1,7 +1,0 @@
-{
- "connected": true,
- "playing": false,
- "current": null,
- "queue": [],
- "error": "The player is playing from another Plex server"
-}

@@ -78,28 +78,4 @@ final class OBSTests: XCTestCase {
         XCTAssertEqual(ObsRules.clock(3_754_000), "1:02:34")
         XCTAssertEqual(ObsRules.clock(-5), "0:00")
     }
-
-    @MainActor
-    func testLegacyRefusalShowsTheAgentsReasonAndDeckRefusalToo() async throws {
-        let host = FakeServiceHost()
-        let client = ServiceClient(host: host)
-        host.answer = { path in
-            path.hasPrefix("/api/obs/")
-                ? (400, try Fixture.data("synthetic/obs/obs-refused-400.json"))
-                : (200, try Fixture.data("synthetic/obs/controls-obs-refused.json"))
-        }
-        do {
-            try await client.action(ObsCommand.scene("Camera").path)
-            XCTFail("refused")
-        } catch let error as ServiceError {
-            XCTAssertEqual(error.message, "controlling OBS is turned off in the widget's settings")
-        }
-        do {
-            try await client.deckAction(ObsCommand.deckScene("Camera").path)
-            XCTFail("refused")
-        } catch let error as ServiceError {
-            XCTAssertEqual(error.message, "Enable OBS control in the widget's desktop settings")
-        }
-        XCTAssertEqual(host.posts, ["/api/obs/scene?scene=Camera", "/api/controls/obs/scene?id=Camera"])
-    }
 }

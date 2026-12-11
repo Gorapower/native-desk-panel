@@ -1,9 +1,0 @@
-{
-  "snapshot": {
-    "available": true,
-    "error": "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?",
-    "containers": [],
-    "updated": 1796712199260
-  },
-  "control": true
-}

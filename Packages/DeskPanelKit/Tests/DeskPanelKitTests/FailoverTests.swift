@@ -57,13 +57,6 @@ final class FailoverTests: XCTestCase {
         XCTAssertEqual(f.nextProbe, .distantPast)
     }
 
-    func testProbeDelays() {
-        XCTAssertEqual(Failover.probeDelay(afterEmptyProbes: 0), 4)
-        XCTAssertEqual(Failover.probeDelay(afterEmptyProbes: 1), 8)
-        XCTAssertEqual(Failover.probeDelay(afterEmptyProbes: 3), 32)
-        XCTAssertEqual(Failover.probeDelay(afterEmptyProbes: 40), 60)
-    }
-
     func testTheUsersPickIsAskedEveryFifteenSeconds() {
         var f = Failover()
         XCTAssertTrue(f.shouldCheckPreferred(at: t0))

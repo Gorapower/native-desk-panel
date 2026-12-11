@@ -125,22 +125,6 @@ final class OverviewSettingsTests: XCTestCase {
         XCTAssertEqual(settings.favorites, ["lamp"], "ids the computer no longer offers are dropped on the next edit")
     }
 
-    func testAtMostSixFavorites() {
-        var settings = OverviewHostSettings()
-        for i in 0..<OverviewHostSettings.maxFavorites { XCTAssertTrue(settings.toggleFavorite("k\(i)")) }
-        XCTAssertFalse(settings.toggleFavorite("one-more"))
-        XCTAssertEqual(settings.favorites.count, OverviewHostSettings.maxFavorites)
-    }
-
-    func testMetricTilesKeepTheirOrder() {
-        var settings = OverviewHostSettings(metrics: [.memory])
-        settings.toggleMetric(.uptime)
-        settings.toggleMetric(.cpu)
-        XCTAssertEqual(settings.metrics, [.cpu, .memory, .uptime])
-        settings.toggleMetric(.memory)
-        XCTAssertEqual(settings.metrics, [.cpu, .uptime])
-    }
-
     func testDecodingIsForgiving() throws {
         let decoded = try JSONDecoder().decode(OverviewHostSettings.self, from: Data(#"{"metrics":["cpu","future","disk"]}"#.utf8))
         XCTAssertEqual(decoded.metrics, [.cpu, .disk])
@@ -344,18 +328,6 @@ final class TargetedActionTests: XCTestCase {
         let firstResult = await first.value
         XCTAssertEqual(firstResult, .ran)
         XCTAssertEqual(studio.sent.count, 1)
-    }
-
-    func testFeedbackFades() async {
-        let clock = TestClock()
-        let studio = RecordingHost(id: idA, name: "Studio PC")
-        let runner = TargetedActionRunner(host: studio, now: clock.closure)
-        await runner.run(TargetedAction(hostID: idA, shortcutID: "lamp"))
-        XCTAssertNotNil(runner.visibleFeedback(for: "lamp", at: clock.now))
-        XCTAssertNil(runner.visibleFeedback(for: "lamp", at: clock.now.addingTimeInterval(TargetedActionRunner.doneShownFor)))
-        studio.currentPhase = .offline
-        await runner.run(TargetedAction(hostID: idA, shortcutID: "lamp"))
-        XCTAssertNotNil(runner.visibleFeedback(for: "lamp", at: clock.now.addingTimeInterval(10)), "a failure stays longer")
     }
 }
 

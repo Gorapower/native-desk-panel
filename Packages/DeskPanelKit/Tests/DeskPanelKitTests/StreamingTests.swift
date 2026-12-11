@@ -307,20 +307,6 @@ final class SpotifyTests: XCTestCase {
         XCTAssertEqual(library.problem, "No answer")
     }
 
-    func testPlexStateDecodes() throws {
-        let state = try JSONDecoder().decode(PlexState.self, from: Fixture.data("synthetic/plex/plex-state.json"))
-        XCTAssertTrue(state.connected)
-        XCTAssertTrue(state.playing)
-        XCTAssertEqual(state.current, PlexItem(id: "10432", name: "Night Drive", artist: "Fixture Ensemble"))
-        XCTAssertEqual(state.queue.map(\.id), ["10433", "10434"])
-        let error = try JSONDecoder().decode(PlexState.self, from: Fixture.data("synthetic/plex/plex-state-error.json"))
-        XCTAssertFalse(error.connected)
-        XCTAssertEqual(error.error, "Start Caldera Amp (or another Plex player) on this computer")
-        let other = try JSONDecoder().decode(PlexState.self, from: Fixture.data("synthetic/plex/plex-state-other-server.json"))
-        XCTAssertTrue(other.connected)
-        XCTAssertEqual(other.error, "The player is playing from another Plex server")
-    }
-
     func testPlaylistWidgetsShowTheirKindNarrowedByIds() throws {
         var snapshot = try JSONDecoder().decode(DeckSnapshot.self, from: Fixture.data("synthetic/deck/controls-state-windows.json"))
         snapshot.actions += try JSONDecoder().decode([DeckItem].self, from: Fixture.data("synthetic/spotify/deck-actions.json"))

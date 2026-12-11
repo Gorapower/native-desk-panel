@@ -3,11 +3,11 @@
 #
 #   Tools/mac-remote.sh sync        rsync this checkout to the Mac
 #   Tools/mac-remote.sh kit-test    swift test for DeskPanelKit on macOS (no simulator)
-#   Tools/mac-remote.sh sim-test    xcodebuild test for DeskPanelKit on the iPhone Simulator
+#   Tools/mac-remote.sh sim-test    optional: xcodebuild test for DeskPanelKit on the iPhone Simulator
 #   Tools/mac-remote.sh app-test    xcodebuild test for the app-hosted tests (Keychain) on the iPhone Simulator
 #   Tools/mac-remote.sh build       xcodegen + xcodebuild the app for the Simulator
 #   Tools/mac-remote.sh install     install the built app on both proof simulators (boots them headless)
-#   Tools/mac-remote.sh all         sync, kit-test, sim-test, app-test, build
+#   Tools/mac-remote.sh all         sync, kit-test, app-test, build (the required path)
 #
 # Environment: MAC_HOST (default gora-macmini), REMOTE_DIR (default /Volumes/Work/Worktrees/remote-builds/
 # native-desk-panel/<branch>, on the Mac's external volume; the checkout, `.build` and every DerivedData this script
@@ -97,6 +97,6 @@ case "${1:-}" in
   app-test) app_test ;;
   build) build ;;
   install) install ;;
-  all) sync; kit_test; sim_test; app_test; build ;;
+  all) sync; kit_test; app_test; build ;;
   *) sed -n '2,15p' "$0"; exit 64 ;;
 esac

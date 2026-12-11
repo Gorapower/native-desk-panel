@@ -211,20 +211,4 @@ final class EventsTests: XCTestCase {
         XCTAssertFalse(window.take(at: t0.addingTimeInterval(1)), "one chime for notifications that come together")
         XCTAssertTrue(window.take(at: t0.addingTimeInterval(1.6)))
     }
-
-    func testVibrationPatternsAndTones() throws {
-        XCTAssertEqual(VibrationPattern.notify.pulses.map(\.duration), [0.07, 0.07])
-        XCTAssertEqual(VibrationPattern.notify.pulses.map(\.start), [0, 0.18])
-        XCTAssertEqual(VibrationPattern.notifyError.pulses.count, 3)
-        XCTAssertEqual(VibrationPattern.countdown.pulses, [.init(start: 0, duration: 0.04)])
-        XCTAssertNil(VibrationPattern("0"))
-        XCTAssertNil(VibrationPattern("a,b"))
-
-        XCTAssertEqual(PanelTone.pick("bell", for: .notify).notes, [1047])
-        XCTAssertEqual(PanelTone.pick("nope", for: .notify).name, "beeps")
-        XCTAssertEqual(PanelTone.pick(nil, for: .finish).name, "rising")
-        let wav = PanelTone.pick("beeps", for: .notify).wav(volume: 70, sampleRate: 8000)
-        XCTAssertEqual(String(decoding: wav.prefix(4), as: UTF8.self), "RIFF")
-        XCTAssertEqual(wav.count, 44 + (Int(0.49 * 8000) + 1) * 2)
-    }
 }

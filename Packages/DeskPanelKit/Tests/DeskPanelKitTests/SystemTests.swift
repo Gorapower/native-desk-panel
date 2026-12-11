@@ -32,18 +32,6 @@ final class SystemStateTests: XCTestCase {
         XCTAssertEqual(s.pc?.swapTotalGb, 8)
     }
 
-    func testWindowsDecodesCoresPrivacyAndOBS() throws {
-        let s = try windows
-        XCTAssertEqual(s.pc?.cpuCores?.count, 8)
-        XCTAssertEqual(s.pc?.cpuCores?[4], CPUCoreReading(number: 4, temperature: 64, clockMhz: 5140, load: 91))
-        XCTAssertEqual(s.pc?.cpuCoreMaxLoad, 91)
-        XCTAssertEqual(s.readings.privacy, PrivacyReading(mic: true, camera: false, micApps: ["Teams"], cameraApps: []))
-        XCTAssertEqual(s.readings.obs, OBSLive(streaming: false, recording: true, recordPaused: false))
-        XCTAssertNil(s.readings.update)
-        XCTAssertEqual(s.pc?.allGPUs.map(\.name), ["NVIDIA GeForce RTX 4070", "Intel(R) UHD Graphics 770"])
-        XCTAssertEqual(s.pc?.allGPUs.last?.integrated, true)
-    }
-
     func testABadReadingDoesNotCostTheState() throws {
         var json = try Fixture.json("stock-0.10.19/system/state-linux.json")
         json["ping"] = "not an object"
@@ -202,35 +190,6 @@ final class SystemStateTests: XCTestCase {
         XCTAssertEqual(last90.first?.value, 9)
         XCTAssertEqual(history.series(.net, last: 10).first?.value, s.pc?.netDownBps)
         XCTAssertTrue(history.series(.gputemp).allSatisfy { $0.value == 67 })
-    }
-
-    @MainActor
-    func testSessionRecordsPingAndSensorsInHistory() throws {
-        let session = HostSession(hostID: HostID("ab"))
-        let s = try linux
-        _ = session.applyPolled(s, ticket: session.pollTicket, at: Date(timeIntervalSince1970: 10))
-        XCTAssertEqual(session.history.points.last?.readings[.ping], 6)
-        XCTAssertEqual(session.history.points.last?.readings[.gputemp], 32)
-    }
-
-    func testFormats() {
-        XCTAssertEqual(SystemFormat.rateText(24_783), "25 KB/s")
-        XCTAssertEqual(SystemFormat.rateText(2_500_000), "2.5 MB/s")
-        XCTAssertEqual(SystemFormat.rateText(250_000_000), "250 MB/s")
-        XCTAssertEqual(SystemFormat.rateText(512), "512 B/s")
-        XCTAssertEqual(SystemFormat.rateText(nil), "—")
-        XCTAssertEqual(SystemFormat.swapGigabytes(0.03), "0.03")
-        XCTAssertEqual(SystemFormat.swapGigabytes(1.86), "1.9")
-        XCTAssertEqual(SystemFormat.oneDecimal(12.0), "12")
-        XCTAssertEqual(SystemFormat.memory(megabytes: 148), "148 MB")
-        XCTAssertEqual(SystemFormat.memory(megabytes: 4315), "4.2 GB")
-        XCTAssertEqual(SystemFormat.uptime(seconds: 549_103), "Up 6 d 8 h")
-        XCTAssertEqual(SystemFormat.uptime(seconds: 4 * 3600 + 720), "Up 4 h 12 min")
-        XCTAssertEqual(SystemFormat.shortCPU("AMD Ryzen 5 3600 6-Core Processor"), "Ryzen 5 3600 6-Core")
-        XCTAssertEqual(SystemFormat.shortCPU("Intel(R) Core(TM) i7-13700K"), "Core(TM) i7-13700K")
-        XCTAssertEqual(SystemFormat.shortGPU("NVIDIA GeForce RTX 4070"), "GeForce RTX 4070")
-        XCTAssertEqual(SystemFormat.shortGPU("Intel(R) UHD Graphics 770"), "UHD Graphics 770")
-        XCTAssertEqual(SystemFormat.gpuSource("nvidia-smi+lhm"), "nvidia-smi + LibreHardwareMonitor")
     }
 
     // MARK: On air

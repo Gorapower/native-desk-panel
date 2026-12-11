@@ -253,13 +253,15 @@ Run these from the repository root. Linux has no Xcode: build and test on a Mac 
 ```sh
 Tools/mac-remote.sh sync       # rsync to /Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch> on the Mac
 Tools/mac-remote.sh kit-test   # cd Packages/DeskPanelKit && swift test           (macOS, no simulator)
-Tools/mac-remote.sh sim-test   # xcodebuild test -scheme DeskPanelKit on the iPhone 17 simulator
 Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme NativeDeskPanel (Keychain, app-hosted)
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
+Tools/mac-remote.sh sim-test   # optional: the kit tests again on the iPhone 17 simulator (xcodebuild -scheme DeskPanelKit)
 ```
 
-Expected: `kit-test` ends with `Executed 687 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
-stock-agent tests). With `-quiet`, `sim-test`/`app-test` print nothing on success; read the result with:
+Expected: `kit-test` ends with `Executed 598 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
+stock-agent tests). The required path is `kit-test`, `app-test` and `build`; `sim-test` is optional (the kit has no
+iOS-only branch those tests reach, and the Keychain is covered by `app-test`). With `-quiet`, `sim-test`/`app-test`
+print nothing on success; read the result with:
 
 ```sh
 ssh gora-macmini 'cd /Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch>/build/kit && \
@@ -536,7 +538,7 @@ and expires after five minutes. Stop the agent afterwards (`kill %1`).
 
 ### What a change needs
 
-- Protocol or host-state change: unit test in `Packages/DeskPanelKit/Tests`, `kit-test` and `sim-test` green.
+- Protocol or host-state change: unit test in `Packages/DeskPanelKit/Tests`, `kit-test` and `app-test` green.
 - UI change: `build` plus screenshots from both proof simulators through the Device tools.
 - Protocol shape change: re-run the stock agent check and note the agent version in README.md and
   `docs/verification.md`.

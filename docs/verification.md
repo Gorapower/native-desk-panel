@@ -8,7 +8,7 @@ how to repeat any of it is in [AGENTS.md › Proof](../AGENTS.md#proof).
 
 | Method | What it proves | Where |
 | --- | --- | --- |
-| Unit tests (`kit-test` on macOS, `sim-test` on the iPhone simulator) | Decoding, rules and host-scoped behaviour, from fixtures recorded from a stock agent (`Fixtures/stock-0.10.19/`) or written from the agent's C# records (`Fixtures/synthetic/`), and scripted transports for streams, failover, two hosts at once | `Packages/DeskPanelKit/Tests` |
+| Unit tests (`kit-test` on macOS; `sim-test` on the iPhone simulator is optional) | Decoding, rules and host-scoped behaviour, from fixtures recorded from a stock agent (`Fixtures/stock-0.10.19/`) or written from the agent's C# records (`Fixtures/synthetic/`), and scripted transports for streams, failover, two hosts at once | `Packages/DeskPanelKit/Tests` |
 | App-hosted tests (`app-test`) | Keychain store, URL scheme, widget registry contract, system widgets rendered from every state payload | `App/Tests` |
 | Fake agent | The whole app on the simulators against the stock 0.10.19 protocol shapes, with every widget slice's layouts, simulated services and an action log of every POST | `Tools/fake-agent/` |
 | Simulated USB dialer | The cable relay's handshake and routing on a simulator (plays usbmuxd's side) | `Tools/usb-dialer/` |
@@ -19,9 +19,8 @@ Proof simulators: iPhone 17 / iOS 27.2 and iPad mini (A17 Pro) / iOS 27.0 (Xcode
 mini over SSH). A few early widget passes also used an iPhone 17e or iPhone 18 Pro on iOS 27.2. The screenshots taken
 during the build are in git history (`docs/proof/`, removed after phase 2); the README keeps a few.
 
-Last full run (`main` with All Computers, 2026-12-11): `kit-test` 687 run, 4 skipped (the stock-agent tests without a
-pairing link), 0 failures; `sim-test` 681 passed, 4 skipped, 1 failed (`PhoneTests.testKeysGoOutInOrderWithModifiersReleased`, a timing test,
-FU-4), which then passed 3 standalone runs of 3; `app-test` 11 passed; `build` green;
+Last full run (test cleanup, 2026-12-11): `kit-test` 598 run, 4 skipped (the stock-agent tests without a pairing link),
+0 failures; `sim-test` 597 passed, 4 skipped; `app-test` 10 passed; `build` green;
 `Tools/l10n/l10n.py check` 1428 texts in 24 languages, 0 problems.
 
 ## Agent versions

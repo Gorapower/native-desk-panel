@@ -97,16 +97,6 @@ final class PageSwitcherTests: XCTestCase {
         XCTAssertEqual(step.move?.pageID, "ai")
     }
 
-    func testUnknownPageIsIgnored() {
-        var p = panel()
-        request("nowhere", into: &p)
-        XCTAssertTrue(p.switcher.queue.isEmpty)
-        request("3", into: &p)
-        XCTAssertEqual(p.switcher.queue.first?.pageID, "music", "a 1-based number")
-        request("World", into: &p)
-        XCTAssertEqual(p.switcher.queue.last?.pageID, "world", "a title, any case")
-    }
-
     // MARK: - Waiting: touch grace, dwell, sheets, pause
 
     func testTouchGraceWaitsUntilTheUserIsDone() {

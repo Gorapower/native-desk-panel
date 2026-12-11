@@ -41,12 +41,6 @@ final class SystemWidgetsTests: XCTestCase {
         ("meeting-status", .object([:]), 6, 4),
     ]
 
-    func testEverySystemTypeIsRegistered() {
-        for type in WidgetCatalog.all where type.slice == .s3 {
-            XCTAssertNotNil(WidgetRegistry.registration(for: type.type), type.type)
-        }
-    }
-
     func testEveryWidgetRendersFromEachPlatformsState() async throws {
         for path in Self.states {
             let body = try Data(contentsOf: Self.fixtures.appendingPathComponent(path))

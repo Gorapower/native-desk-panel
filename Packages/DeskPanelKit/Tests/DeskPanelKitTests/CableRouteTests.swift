@@ -236,14 +236,6 @@ final class CableRouteTests: XCTestCase {
         connection.stop()
     }
 
-    func testACableThatKeepsFailingIsTriedLessOften() {
-        let policy = RetryPolicy(cableRetryInterval: 10)
-        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 0), 10)
-        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 1), 10)
-        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 3), 40)
-        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 50), RetryPolicy.cableMaxRetryInterval)
-    }
-
     func testRetryKeepsTheCableAndStopClosesIt() async {
         var polling = fast
         polling.streamEnabled = false

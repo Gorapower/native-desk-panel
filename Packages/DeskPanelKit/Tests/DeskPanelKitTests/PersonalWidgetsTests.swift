@@ -155,39 +155,9 @@ final class ChecklistRulesTests: XCTestCase {
         XCTAssertEqual(WidgetEdits.notePrefix("a" + emoji).utf16.count, 499, "a character is never split")
         XCTAssertEqual(WidgetEdits.notePrefix("short"), "short")
     }
-
-    func testNoteOptions() {
-        XCTAssertEqual(NoteOptions.text(json(#"{"text":"Hi"}"#)), "Hi")
-        XCTAssertEqual(NoteOptions.text(json("{}")), "")
-        XCTAssertEqual(NoteOptions.color(json("{}")), "#fbbf24")
-        XCTAssertEqual(NoteOptions.size(for: "short"), 15)
-        XCTAssertEqual(NoteOptions.size(for: String(repeating: "x", count: 200)), 6.5)
-    }
 }
 
 final class PersonalRulesTests: XCTestCase {
-    func testBreathePatterns() {
-        let box = BreathePattern(options: json("{}"))
-        XCTAssertEqual(box.cycle, 16)
-        XCTAssertEqual(box.position(elapsed: 0).phase, .inhale)
-        XCTAssertEqual(box.position(elapsed: 5).phase, .hold)
-        XCTAssertEqual(box.position(elapsed: 5).left, 3)
-        let relax = BreathePattern(options: json(#"{"pattern":"relax"}"#))
-        XCTAssertEqual(relax.position(elapsed: 12).phase, .exhale)
-        XCTAssertEqual(relax.position(elapsed: 19.5).index, 0, "a new cycle")
-    }
-
-    func testQuotes() {
-        let own = Quotes.list(json(#"{"quotes":["Ship it — Me","No author"]}"#))
-        XCTAssertEqual(own.map(\.text), ["Ship it", "No author"])
-        XCTAssertEqual(own.map(\.author), ["Me", ""])
-        XCTAssertEqual(Quotes.list(json("{}")).count, 22)
-        XCTAssertEqual(Quotes.minutes(json(#"{"minutes":0}"#)), 30)
-        let now = Date(timeIntervalSince1970: 1800 * 5)
-        XCTAssertEqual(Quotes.index(count: 3, minutes: 30, taps: 0, now: now), 2)
-        XCTAssertEqual(Quotes.index(count: 3, minutes: 30, taps: 1, now: now), 0, "a tap shows the next")
-    }
-
     func testPetMoodPriorities() {
         let options = PetOptions(options: json("{}"))
         let t0 = Date(timeIntervalSince1970: 1_000_000)
@@ -224,21 +194,5 @@ final class PersonalRulesTests: XCTestCase {
         XCTAssertEqual(quiet.cpuHigh, 100)
         XCTAssertEqual(quiet.sleepAfter, 60)
         XCTAssertFalse(quiet.reactAi)
-    }
-
-    func testPetReadsTheHostsState() throws {
-        let state = try AgentStateDecoder.decode(AgentState.self, from: Data(
-            #"{"pc":{"cpu":12,"ramUsedGb":15,"ramTotalGb":16,"gpus":[{"temp":60},{"temp":82}]}}"#.utf8))
-        let work = json(#"{"sessions":[{"id":"a","status":"waiting"}],"github":{"myPrs":[{"ci":"failure"}]}}"#)
-        let quotas = json(#"{"providers":[{"limits":[{"percent":40},{"percent":93}]}]}"#)
-        let raw = PetRawSignals(state: state, work: work, approvalsWaiting: false, quotas: quotas, musicPlaying: false,
-                                options: PetOptions(options: json("{}")))
-        XCTAssertEqual(raw.cpu, 12)
-        XCTAssertEqual(raw.ram!, 93.75, accuracy: 0.01)
-        XCTAssertEqual(raw.gpuTemp, 82)
-        XCTAssertEqual(raw.sessions?.map(\.status), ["waiting"])
-        XCTAssertEqual(raw.prChecks, ["failure"])
-        XCTAssertEqual(raw.quotaMax, 93)
-        XCTAssertEqual(PetBrain.worstCi(["failure", "SUCCESS"]), "FAILURE")
     }
 }

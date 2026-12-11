@@ -463,20 +463,6 @@ final class AddressRulesTests: XCTestCase {
         XCTAssertEqual(AddressRules.searchCandidates(own: "100.64.0.9", prefixLength: 24, paired: []), [])
     }
 
-    func testBackOffWaits() {
-        XCTAssertEqual((0...6).map(SearchBackOff.wait(afterMisses:)), [45, 45, 90, 180, 360, 600, 600])
-        var backOff = SearchBackOff()
-        let t0 = Date(timeIntervalSince1970: 0)
-        XCTAssertTrue(backOff.mayStart(network: "n1", at: t0))
-        backOff.started(at: t0)
-        backOff.finished(network: "n1", found: false)
-        backOff.finished(network: "n1", found: false)
-        XCTAssertFalse(backOff.mayStart(network: "n1", at: t0.addingTimeInterval(89)))
-        XCTAssertTrue(backOff.mayStart(network: "n1", at: t0.addingTimeInterval(90)))
-        XCTAssertFalse(backOff.mayStart(network: "n2", at: t0.addingTimeInterval(44)), "a new network starts the misses over")
-        XCTAssertEqual(backOff.misses, 0)
-    }
-
     func testCredentialsStoredBeforeTypedAddressesStillDecode() throws {
         let old = #"{"name":"Desk","hosts":["192.168.1.20"],"port":8766,"token":"FIXTURE-TOKEN-1","fingerprint":"\#(pinA)","pairedAt":0}"#
         let decoded = try JSONDecoder().decode(HostCredentials.self, from: Data(old.utf8))

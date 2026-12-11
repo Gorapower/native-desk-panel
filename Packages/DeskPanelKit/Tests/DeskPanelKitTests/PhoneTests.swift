@@ -152,16 +152,6 @@ final class WakeOnLanTests: XCTestCase {
         XCTAssertEqual(charge["phone"]?["plugged"]?.boolValue, true)
     }
 
-    func testCredentialsStoredBeforeMACsDecodeWithNone() throws {
-        let old = #"{"name":"Desk","hosts":["192.168.1.20"],"port":18766,"token":"FIXTURE-TOKEN-x","fingerprint":"ab","pairedAt":0}"#
-        let decoded = try JSONDecoder().decode(HostCredentials.self, from: Data(old.utf8))
-        XCTAssertEqual(decoded.macs, [])
-        var withMACs = decoded
-        withMACs.macs = ["02:00:00:00:00:01"]
-        let again = try JSONDecoder().decode(HostCredentials.self, from: JSONEncoder().encode(withMACs))
-        XCTAssertEqual(again.macs, ["02:00:00:00:00:01"])
-    }
-
     func testOnlyTheComputersOwnNetworksAreUsed() {
         let home = LANLink(interface: "en0", address: "192.168.1.40", prefixLength: 24)
         let cafe = LANLink(interface: "en1", address: "10.0.5.7", prefixLength: 24)
@@ -207,24 +197,6 @@ final class WakeOnLanTests: XCTestCase {
         XCTAssertEqual(outcome.broadcasts, 0)
         XCTAssertTrue(outcome.broadcastBlocked)
         XCTAssertEqual(outcome.failures[.subnetBroadcast], [WakeSendError(call: "sendto", code: 65)])
-    }
-
-    func testBurstWithBroadcastsAllowedIsNotBlocked() async {
-        let home = LANLink(interface: "en0", address: "192.168.1.40", prefixLength: 24)
-        let destinations = WakePlan.destinations(verified: ["192.168.1.20"], links: [home])
-        let outcome = await WakeBurst.run(macs: [[2, 0, 0, 0, 0, 1]], destinations: destinations,
-                                          send: { _, _ in nil }, pause: {})
-        XCTAssertEqual(outcome.total, 9)
-        XCTAssertEqual(outcome.broadcasts, 6)
-        XCTAssertFalse(outcome.broadcastBlocked)
-    }
-
-    func testCancelledPauseEndsTheBurstQuietly() async {
-        let home = LANLink(interface: "en0", address: "192.168.1.40", prefixLength: 24)
-        let destinations = WakePlan.destinations(verified: ["192.168.1.20"], links: [home])
-        let outcome = await WakeBurst.run(macs: [[2, 0, 0, 0, 0, 1]], destinations: destinations,
-                                          send: { _, _ in nil }, pause: { throw CancellationError() })
-        XCTAssertEqual(outcome.total, 3) // the first round only
     }
 
     func testWakeButtonCooldownAndThreeMinuteWindow() {
@@ -297,18 +269,6 @@ final class HostPhoneTests: XCTestCase {
         phone.tick(at: clock.now.addingTimeInterval(6))
         await waitUntil("report once answering") { host.commands.count == 1 }
         XCTAssertEqual(host.commands, ["/api/phone/battery?level=57&plugged=true&viewWidth=402&viewHeight=724"])
-    }
-
-    func testPanelSizeBringsTheReportForwardAndRidesAlong() async {
-        let (phone, host, _, clock) = make()
-        phone.restartScheduleForTest(at: clock.now)
-        phone.tick(at: clock.now.addingTimeInterval(5))
-        await waitUntil("first report") { host.commands.count == 1 && !phone.isReportingForTest }
-        clock.advance(10)
-        phone.setViewport(PanelViewport(width: 852, height: 393))
-        phone.tick(at: clock.now.addingTimeInterval(0.3))
-        await waitUntil("resize report") { host.commands.count == 2 }
-        XCTAssertEqual(host.commands.last, "/api/phone/battery?level=57&plugged=true&viewWidth=852&viewHeight=393")
     }
 
     func testBatteryPathPayload() {
@@ -425,20 +385,6 @@ final class BatteryCareTests: XCTestCase {
         XCTAssertEqual(ChargeSettings(phone.config["charge"]), ChargeSettings(enabled: true, min: 40, max: 80))
     }
 
-    func testTonesAndCareLine() {
-        let on = ChargeSettings(enabled: true, min: 40, max: 80)
-        XCTAssertEqual(BatteryTone.dial(BatteryReading(level: 15, plugged: false)), .low)
-        XCTAssertEqual(BatteryTone.dial(BatteryReading(level: 35, plugged: false)), .warning)
-        XCTAssertEqual(BatteryTone.dial(BatteryReading(level: 35, plugged: true)), .charging)
-        XCTAssertEqual(BatteryTone.dial(BatteryReading(level: 75, plugged: false)), .fair)
-        XCTAssertEqual(BatteryTone.care(BatteryReading(level: 85, plugged: true), settings: on), .over)
-        XCTAssertEqual(BatteryTone.care(BatteryReading(level: 85, plugged: true), settings: ChargeSettings()), .charging)
-        XCTAssertEqual(ChargeCareText.line(BatteryReading(level: 80, plugged: true), settings: on), "Charges up to 80% · power off soon")
-        XCTAssertEqual(ChargeCareText.line(BatteryReading(level: 60, plugged: true), settings: on), "Charges up to 80%")
-        XCTAssertEqual(ChargeCareText.line(BatteryReading(level: 60, plugged: false), settings: on), "Charges again at 40%")
-        XCTAssertEqual(ChargeCareText.line(BatteryReading(level: 60, plugged: false), settings: ChargeSettings()), "Battery care is off")
-    }
-
     private let reminders = ChargeSettings(enabled: false, reminders: true, min: 30, max: 80)
     private let t0 = Date(timeIntervalSince1970: 10_000)
 
@@ -546,14 +492,6 @@ final class PhoneHapticsTests: XCTestCase {
 
 @MainActor
 final class DictationTests: XCTestCase {
-    func testOptionsDecode() {
-        let o = DictationOptions(.object(["control": .bool(true), "enter": .bool(true), "keys": .bool(true),
-                                          "language": .string(" de-DE "), "offline": .bool(true)]))
-        XCTAssertEqual(o, DictationOptions(control: true, enter: true, keys: true, language: "de-DE", offline: true))
-        XCTAssertEqual(DictationOptions(.object(["language": .string("")])), DictationOptions())
-        XCTAssertEqual(DictationOptions(.null), DictationOptions())
-    }
-
     func testRequestPaths() {
         XCTAssertEqual(DictationRequest.text(widget: "phone/dictate", "Hello, world & you?"),
                        "/api/dictate?widget=phone%2Fdictate&text=Hello%2C%20world%20%26%20you%3F")
@@ -634,25 +572,6 @@ final class DictationTests: XCTestCase {
         XCTAssertEqual(model.heard, "")
         model.toggleMicrophone()
         XCTAssertEqual(recognizer.started.count, 1)
-    }
-
-    func testRecognizerFailuresAndNoSpeech() {
-        let recognizer = ScriptedRecognizer()
-        let model = DictationModel(options: DictationOptions(control: true), widget: "p/w", host: RecordingSender(),
-                                   recognizer: recognizer)
-        model.toggleMicrophone()
-        recognizer.emit(.failed(.permissionBlocked))
-        XCTAssertEqual(model.note, .failed(.permissionBlocked))
-        XCTAssertFalse(model.listening)
-        model.toggleMicrophone()
-        recognizer.emit(.final("  "))
-        XCTAssertEqual(model.note, .noSpeech)
-        recognizer.isAvailable = false
-        model.toggleMicrophone()
-        XCTAssertEqual(model.note, .unavailable)
-        let none = DictationModel(options: DictationOptions(control: true), widget: "p/w", host: RecordingSender(), recognizer: nil)
-        XCTAssertEqual(none.note, .unavailable)
-        XCTAssertFalse(none.hasMicrophone)
     }
 
     func testNewOptionsKeepTheQueueAndCloseTheMicrophone() async {

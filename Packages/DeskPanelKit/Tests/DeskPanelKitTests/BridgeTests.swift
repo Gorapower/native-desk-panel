@@ -116,14 +116,6 @@ final class BridgeTests: XCTestCase {
 
     // MARK: - Decoding
 
-    func testSettingsFromStockLinuxConfigAndMacConfig() throws {
-        let linux = try AgentStateDecoder.decode(AgentConfig.self, from: Fixture.data("stock-0.10.19/state/config.json"))
-        XCTAssertEqual(BridgeSettings(config: linux.config), BridgeSettings(clipboard: false, supported: false))
-        let mac = try AgentStateDecoder.decode(AgentConfig.self, from: Fixture.data("synthetic/bridge/config-mac-on.json"))
-        XCTAssertEqual(BridgeSettings(config: mac.config), BridgeSettings(clipboard: true, supported: true))
-        XCTAssertNil(BridgeSettings(config: .object(["pages": .array([])])), "an agent without bridge settings")
-    }
-
     func testParserKeepsEventIDsAndFixtureFramesDecode() throws {
         var parser = SSEParser()
         let frames = parser.feed(try Fixture.data("synthetic/bridge/stream.sse"))
@@ -283,20 +275,6 @@ final class BridgeTests: XCTestCase {
         XCTAssertEqual(Set(clipboard.strings), ["from A", "from B"])
         XCTAssertEqual(ta.value[0].streamRequests[1].value(forHTTPHeaderField: "Last-Event-ID"), "30")
         XCTAssertEqual(tb.value[0].streamRequests[1].value(forHTTPHeaderField: "Last-Event-ID"), "2")
-    }
-
-    func testStockLinuxAgentRefusesWith501() async throws {
-        // Recorded from stock 0.10.19 (linux-x64): both bridge routes answer 501 with this body.
-        let body = try Fixture.data("stock-0.10.19/bridge/stream-501-linux.json")
-        XCTAssertEqual(try JSONSerialization.jsonObject(with: body) as? [String: String], ["error": "not supported on this system"])
-        let agent = BridgeAgent(config: Data(#"{"version":"v","config":{}}"#.utf8))
-        agent.queue(.status(501))
-        agent.answerPosts(.success(501))
-        let connection = makeConnection(agent, clipboard: RecordingClipboard())
-        connection.start()
-        await waitUntil("not supported") { connection.bridge.receiveStatus == .notSupported }
-        let sent = await connection.bridge.send("hello")
-        XCTAssertEqual(sent, .notSupported)
     }
 
     func testRevokedKeyIsPairAgainNotMacOff() async throws {

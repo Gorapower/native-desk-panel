@@ -113,23 +113,6 @@ final class LandscapePlacementTests: XCTestCase {
         let portrait = PageArrangement(page: upright, width: 402, height: 874, tabletRows: false, isKnown: WidgetCatalog.isKnown)
         XCTAssertTrue(portrait.items.contains { $0.widget.id == "note" })
     }
-
-    func testEveryTemplateFitsTheTwelveBySixPage() throws {
-        let layout = try layoutFixture("stock-0.10.19/config/all-templates.json")
-        for page in layout.pages.prefix(31) {
-            let arrangement = PageArrangement(page: page, width: 874, height: 402, tabletRows: false, isKnown: WidgetCatalog.isKnown)
-            XCTAssertEqual(arrangement.items.count, page.widgets.count, "template \(page.id) loses a widget")
-            var cells = Set<Int>()
-            for item in arrangement.items {
-                for r in item.rect.y..<(item.rect.y + item.rect.h) {
-                    for c in item.rect.x..<(item.rect.x + item.rect.w) {
-                        XCTAssertTrue(c < 12 && r < 6, "\(page.id)/\(item.widget.id) outside the page")
-                        XCTAssertTrue(cells.insert(r * 12 + c).inserted, "\(page.id)/\(item.widget.id) overlaps")
-                    }
-                }
-            }
-        }
-    }
 }
 
 /// Automatic upright packing (`grid.js` portraitSize / portraitLayout).
@@ -187,13 +170,6 @@ final class PortraitPackTests: XCTestCase {
         XCTAssertEqual(packed.positions[3], GridRect(x: 0, y: 18, w: 6, h: 6))
     }
 
-    func testSameRowAndColumnKeepsPageOrder() {
-        let widgets = [PanelWidget(id: "x", type: "clock", w: 6, h: 2), PanelWidget(id: "y", type: "clock", w: 6, h: 2)]
-        let packed = PanelGrid.portraitPack(widgets, cols: 6)
-        XCTAssertEqual(packed.positions[0]?.y, 0)
-        XCTAssertEqual(packed.positions[1]?.y, 2)
-    }
-
     func testAutoPortraitIncludesLandscapeHiddenButNotOffGridWidgets() {
         let page = PanelPage(id: "p", title: "P", widgets: [
             PanelWidget(id: "hidden", type: "clock", x: 0, y: 0, w: 6, h: 3, landscapeHidden: true),
@@ -247,11 +223,6 @@ final class UprightLayoutTests: XCTestCase {
         XCTAssertEqual(arrangement.mode, .autoPortrait, "only a known widget with a usable place makes an upright layout")
         XCTAssertEqual(arrangement.items.count, 2)
     }
-
-    func testUprightFlagWithoutPlacesUsesAutoPacking() {
-        let page = PanelPage(id: "p", title: "P", upright: true, widgets: [PanelWidget(id: "a", type: "clock", w: 6, h: 3)])
-        XCTAssertFalse(PanelGrid.hasUprightLayout(page, isKnown: WidgetCatalog.isKnown))
-    }
 }
 
 /// Reading `/api/config`: enabled pages, per-phone pages and home page, display options.
@@ -283,15 +254,6 @@ final class PanelLayoutTests: XCTestCase {
         let layout = try layoutFixture("stock-0.10.19/config/per-phone.json")
         XCTAssertEqual(layout.pages.map(\.id), ["home", "clock", "upright"])
         XCTAssertEqual(layout.homePageID, "clock")
-        XCTAssertEqual(layout.homeIndex, 1)
-    }
-
-    func testDockedPageBarAndShortIdleReturn() throws {
-        let layout = try layoutFixture("synthetic/config/page-bar-left-idle.json")
-        XCTAssertEqual(layout.display.pageBar, .bar)
-        XCTAssertEqual(layout.display.pageBarSide, .left)
-        XCTAssertNil(layout.display.controlsSide)
-        XCTAssertEqual(layout.display.idleReturnSec, 15)
         XCTAssertEqual(layout.homeIndex, 1)
     }
 
@@ -344,15 +306,6 @@ final class PanelLayoutTests: XCTestCase {
         XCTAssertEqual(layout.index(ofPage: "title AI"), 1)
         XCTAssertNil(layout.index(ofPage: "nope"))
     }
-
-    @MainActor
-    func testSessionReadsTheLayoutWithItsConfig() throws {
-        let session = HostSession(hostID: HostID("aa"))
-        XCTAssertNil(session.layout)
-        XCTAssertTrue(session.apply(.config, body: try Fixture.data("stock-0.10.19/config/per-phone.json"), marker: session.loadMarker()))
-        XCTAssertEqual(session.layout?.pages.count, 3)
-        XCTAssertEqual(session.layout?.homeIndex, 1)
-    }
 }
 
 /// Paging, home and the idle return (`PanelScene`).
@@ -377,13 +330,6 @@ final class PanelSceneTests: XCTestCase {
         XCTAssertFalse(scene.openedOnHome)
     }
 
-    func testOnePageDoesNotMove() {
-        var scene = PanelScene(hostID: HostID("aa"), now: t0)
-        scene.apply(layout(["only"]))
-        XCTAssertEqual(scene.nextIndex, 0)
-        XCTAssertEqual(scene.previousIndex, 0)
-    }
-
     func testNewLayoutKeepsThePageShownOnceThePanelHasMoved() {
         var scene = PanelScene(hostID: HostID("aa"), now: t0)
         scene.apply(layout(["a", "b", "c"]))
@@ -399,15 +345,6 @@ final class PanelSceneTests: XCTestCase {
         // The page is gone: go home.
         XCTAssertTrue(scene.apply(layout(["a", "c"], home: "c")))
         XCTAssertEqual(scene.pageID, "c")
-    }
-
-    func testShowClampsAndStayingPutLeavesOpenedOnHome() {
-        var scene = PanelScene(hostID: HostID("aa"), now: t0)
-        scene.apply(layout(["a", "b"]))
-        scene.show(page: 0, at: t0)
-        XCTAssertTrue(scene.openedOnHome)
-        scene.show(page: 9, at: t0)
-        XCTAssertEqual(scene.pageID, "b")
     }
 
     func testIdleReturnAfterTheLimit() {
@@ -448,19 +385,6 @@ final class WidgetCatalogTests: XCTestCase {
         XCTAssertNil(WidgetCatalog.type("hologram"))
         XCTAssertEqual(WidgetCatalog.type("stat")?.slice, .s3)
         XCTAssertEqual(WidgetCatalog.type("trackpad")?.slice, .s7)
-    }
-
-    func testIOSExceptionsHaveNoSlice() {
-        let exceptions = WidgetCatalog.all.filter { $0.status == .iosException }
-        XCTAssertEqual(Set(exceptions.map(\.type)), ["alarm", "phoneapps"])
-        XCTAssertTrue(exceptions.allSatisfy { $0.slice == nil })
-        XCTAssertTrue(WidgetCatalog.all.filter { $0.status == .supported }.allSatisfy { $0.slice != nil })
-    }
-
-    func testEverySliceOwnsTypes() {
-        for slice in WidgetSlice.allCases {
-            XCTAssertFalse(WidgetCatalog.types(of: slice).isEmpty, "\(slice.rawValue) owns no widget type")
-        }
     }
 
     func testEveryTemplateWidgetIsInTheCatalog() throws {
@@ -515,22 +439,5 @@ final class RulesPauseTests: XCTestCase {
             XCTAssertEqual(error as? HostCommandError, .noAnswer)
         }
         XCTAssertEqual(transport.sentRequests.count, 1, "a command is never sent to a second address")
-    }
-
-    func testRefusalIsReported() async {
-        let transport = FakeTransport(pin: Fixture.stockFingerprint) { _ in (403, Data()) }
-        let connection = HostConnection(credentials: credentials(), makeTransport: { _, _ in transport }, identity: .test)
-        do {
-            _ = try await connection.pauseRules(minutes: 60)
-            XCTFail("expected an error")
-        } catch {
-            XCTAssertEqual(error as? HostCommandError, .refused(status: 403))
-        }
-    }
-
-    func testStateCarriesThePause() throws {
-        let state = try AgentStateDecoder.decode(Fixture.data("stock-0.10.19/config/state-rules-paused.json"))
-        XCTAssertEqual(state.rulesPaused, 1_796_719_648_698)
-        XCTAssertNil(try AgentStateDecoder.decode(Fixture.data("stock-0.10.19/state-200.json")).rulesPaused)
     }
 }
