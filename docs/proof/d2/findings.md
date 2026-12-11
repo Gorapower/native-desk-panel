@@ -58,7 +58,7 @@ are not limited by it.
 ## Conclusion
 
 The iOS side counts the rows the agent sends correctly and shows them within about 2 s on a live stream and within
-about 3 s while polling. Apart from the lost-frame gap above (now caught up within 30 s), the wrong and moving numbers
+about 3 s while polling. Apart from the lost-frame gap above (now `/api/work` is asked every 30 s beside the stream, and its answer is shown unless a newer stream frame came meanwhile), the wrong and moving numbers
 come from the rows themselves. Pointers for the agent side, from reading
 `agent/PhoneBox.Agent/T3Sessions.cs` (not measured here):
 
