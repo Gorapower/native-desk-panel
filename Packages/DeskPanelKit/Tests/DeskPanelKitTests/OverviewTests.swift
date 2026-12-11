@@ -118,6 +118,13 @@ final class OverviewSettingsTests: XCTestCase {
         XCTAssertEqual(settings.favoriteKeys(in: keys).map(\.id), ["lamp"], "a shortcut the computer dropped is not shown")
     }
 
+    func testFavoritesTheComputerDroppedDoNotKeepSlots() {
+        var settings = OverviewHostSettings(favorites: (0..<OverviewHostSettings.maxFavorites).map { "gone\($0)" })
+        XCTAssertFalse(settings.toggleFavorite("lamp"), "without the offered list the six stale ids fill the list")
+        XCTAssertTrue(settings.toggleFavorite("lamp", offered: keys.map(\.id)))
+        XCTAssertEqual(settings.favorites, ["lamp"], "ids the computer no longer offers are dropped on the next edit")
+    }
+
     func testAtMostSixFavorites() {
         var settings = OverviewHostSettings()
         for i in 0..<OverviewHostSettings.maxFavorites { XCTAssertTrue(settings.toggleFavorite("k\(i)")) }
@@ -255,6 +262,20 @@ final class TargetedActionTests: XCTestCase {
         XCTAssertEqual(mac.sent, [])
         XCTAssertEqual(runner.feedback["lamp"]?.message, "Done on Studio PC")
         XCTAssertFalse(runner.feedback["lamp"]!.isError)
+    }
+
+    func testEachComputerKeepsOneRunnerThatDoesNotKeepItAlive() throws {
+        let factory = FakeTransportFactory { _ in { _ in (200, stateJSON(seq: 1)) } }
+        let registry = HostRegistry(store: InMemoryCredentialStore(), makeTransport: factory.factory, identity: .test)
+        var a: HostConnection? = try registry.add(credentials(name: "A", fingerprint: pinA))
+        let b = try registry.add(credentials(name: "B", fingerprint: pinB))
+        XCTAssertTrue(a!.actions === a!.actions, "a card drawn again finds the same runner and its action still out")
+        XCTAssertFalse(a!.actions === b.actions)
+        XCTAssertEqual(a!.actions.hostID, idA)
+        weak var gone = a
+        try registry.remove(idA)
+        a = nil
+        XCTAssertNil(gone, "the runner holds its host weakly")
     }
 
     func testAnActionForAnotherComputerIsNeverSent() async {

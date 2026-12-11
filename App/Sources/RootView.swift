@@ -69,6 +69,8 @@ struct RootView: View {
     var body: some View {
         // Set before the views below read their texts; views showing `L(_:)` texts draw again when it changes
         // (`Localization.changes`), so a language change keeps the panel and its state.
+        // Read the change count so this window draws again when another window changes the app's language.
+        let _ = Localization.changes.count
         let language = Localization.setOverrideLanguage(shownLanguage, window: windowID)
         NavigationSplitView(columnVisibility: $columnVisibility) {
             HostListView(

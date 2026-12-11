@@ -59,12 +59,14 @@ public enum TargetedActionResult: Equatable, Sendable {
 /// Runs overview actions on one computer. Made for one host and bound to it: it has no way to reach another, and an
 /// action is sent at most once, to that host only. A computer that is offline, still connecting or refusing this phone
 /// gets nothing, and the card says so for that computer; there is no failover, redirect or retry to another computer.
+/// A host keeps one (`HostConnection.actions`).
 @MainActor
 @Observable
 public final class TargetedActionRunner {
     public nonisolated let hostID: HostID
-    @ObservationIgnored private let host: any TargetedHost
-    @ObservationIgnored private let now: () -> Date
+    /// Weak: the host owns its runner.
+    @ObservationIgnored private weak var host: (any TargetedHost)?
+    @ObservationIgnored private let now: @Sendable () -> Date
 
     /// The last outcome per shortcut id, for the card's feedback line.
     public private(set) var feedback: [String: Feedback] = [:]
@@ -113,7 +115,7 @@ public final class TargetedActionRunner {
     public static let doneShownFor: TimeInterval = 8
     public static let failureShownFor: TimeInterval = 15
 
-    public init(host: any TargetedHost, now: @escaping () -> Date = { Date() }) {
+    public init(host: any TargetedHost, now: @escaping @Sendable () -> Date = { Date() }) {
         self.host = host
         self.hostID = host.id
         self.now = now
@@ -141,6 +143,7 @@ public final class TargetedActionRunner {
     /// Runs `action` on this runner's computer, once. Returns what came of it; the same is kept in `feedback`.
     @discardableResult
     public func run(_ action: TargetedAction) async -> TargetedActionResult {
+        guard let host else { return .notSent(.noAddress) } // the computer was forgotten
         let computer = host.displayName
         guard action.hostID == hostID else {
             // never reached from the UI (each card makes its actions with its own host); kept as a hard stop

@@ -45,9 +45,12 @@ public struct OverviewHostSettings: Codable, Equatable, Sendable {
 
     public func isFavorite(_ id: String) -> Bool { favorites.contains(id) }
 
-    /// Adds a shortcut to the favorites (at the end) or removes it. Returns false when the list is full.
+    /// Adds a shortcut to the favorites (at the end) or removes it. Returns false when the list is full. With
+    /// `offered` (the computer's shortcut ids), favorites it no longer offers are dropped first, so they do not keep
+    /// slots the user cannot see.
     @discardableResult
-    public mutating func toggleFavorite(_ id: String) -> Bool {
+    public mutating func toggleFavorite(_ id: String, offered: [String]? = nil) -> Bool {
+        if let offered { favorites.removeAll { !offered.contains($0) } }
         if let index = favorites.firstIndex(of: id) {
             favorites.remove(at: index)
             return true

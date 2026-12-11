@@ -22,7 +22,7 @@ struct OverviewSettingsSheet: View {
                     ForEach(keys) { key in
                         let chosen = settings.isFavorite(key.id)
                         Button {
-                            update { _ = $0.toggleFavorite(key.id) }
+                            update { _ = $0.toggleFavorite(key.id, offered: keys.map(\.id)) }
                         } label: {
                             HStack {
                                 Text(verbatim: key.icon.isEmpty ? "▶︎" : key.icon)
@@ -35,7 +35,7 @@ struct OverviewSettingsSheet: View {
                                 }
                             }
                         }
-                        .disabled(!chosen && settings.favorites.count >= OverviewHostSettings.maxFavorites)
+                        .disabled(!chosen && settings.favoriteKeys(in: keys).count >= OverviewHostSettings.maxFavorites)
                         .accessibilityAddTraits(chosen ? .isSelected : [])
                         .accessibilityIdentifier("overview-favorite-\(key.id)")
                     }

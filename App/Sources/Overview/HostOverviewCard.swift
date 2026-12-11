@@ -17,7 +17,8 @@ struct HostOverviewCard: View {
         var canMoveLater: Bool
     }
 
-    @State private var runner: TargetedActionRunner
+    /// The host's own runner (`HostConnection.actions`): it outlives this card, which the iPhone redraws per selection.
+    private var runner: TargetedActionRunner { connection.actions }
     /// The favorite waiting for the user's confirmation, with the computer it was tapped for.
     @State private var confirming: Pending?
     @Environment(\.openWindow) private var openWindow
@@ -37,7 +38,6 @@ struct HostOverviewCard: View {
         self.place = place
         self.open = open
         self.customize = customize
-        _runner = State(initialValue: TargetedActionRunner(host: connection))
     }
 
     var body: some View {

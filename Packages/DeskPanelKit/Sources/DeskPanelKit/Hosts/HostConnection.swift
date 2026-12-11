@@ -89,6 +89,7 @@ public final class HostConnection: Identifiable {
     @ObservationIgnored private var _bridge: HostBridge?
     @ObservationIgnored private var _prompts: HostApprovals?
     @ObservationIgnored private var _phone: HostPhone?
+    @ObservationIgnored private var _actions: TargetedActionRunner?
     /// Stores changed credentials (the registry sets it: MACs refreshed from the computer).
     @ObservationIgnored public var saveCredentials: ((HostCredentials) -> Void)?
 
@@ -129,6 +130,15 @@ public final class HostConnection: Identifiable {
 
     /// This host's phone extras: the battery report, its MACs and the wake button (S16).
     public var phone: HostPhone { _phone! }
+
+    /// This host's overview actions (P2): one runner per computer, shared by every card and window that shows it, so
+    /// an action still out keeps its feedback and blocks a second send when a card is drawn again.
+    public var actions: TargetedActionRunner {
+        if let runner = _actions { return runner }
+        let runner = TargetedActionRunner(host: self, now: now)
+        _actions = runner
+        return runner
+    }
 
     /// Replaces this host's record with the same computer's updated one (same pin, key and addresses) and stores it.
     func replaceCredentials(_ updated: HostCredentials) {
