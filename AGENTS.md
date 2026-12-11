@@ -80,8 +80,8 @@ Rules that belong to one area:
   Apple's multicast entitlement (O-1 in `docs/pending-validation.md`).
 - **Trackpad.** `TrackpadEngine` turns touches into the stock messages; `TrackpadLink` is one widget's line to its
   host: a WebSocket `/api/trackpad` on the host's pinned TLS through `AgentTransport.openWebSocket`, POST fallback,
-  `controlOff` on a 403. Never point the app at an agent whose trackpad has control on, except the isolated test
-  agent of V-4 in a throwaway session.
+  `controlOff` on a 403. Never point the app at an agent whose trackpad has control on, except an isolated test
+  agent in a throwaway session (V-4 on Linux, V-2 in a separate macOS user).
 - **Web data.** The phone fetches weather, air, Hacker News, rates, crypto and pictures itself through
   `PublicWebFetcher` (ephemeral session, system trust, `https` only, nothing of the agent's in the request) into a
   host-scoped `WebFeed` (`WebFeeds`, by host and key), only while a widget watches it; feeds, stocks and the stock
@@ -424,10 +424,10 @@ deck's Keys page and a Computers page (`pcswitch`) on one computer. One run per 
 computer list: pair from the link and check the code; the System page shows live widgets; tap one harmless control
 (`curl localhost:18767/actions` shows exactly one `POST /api/run/lamp` for the Lamp toggle on the iPhone, one
 `POST /api/run/scenes` for the Scenes cycle on the iPad); raise a prompt and answer it once: on the iPhone a permission
-(`curl 'localhost:18767/approval?tool=Bash&detail=ls'`, **Allow**; `curl localhost:18767/approvals/answers` shows
-`allow accepted`), on the iPad a question
+(`curl 'localhost:18767/approval?tool=Bash&detail=ls'`, **Allow**: `curl localhost:18767/approvals/answers` lists one
+answer with `decision` `allow` and `accepted` true, and the agent's log prints `allow accepted`), on the iPad a question
 (`curl 'localhost:18767/approval?source=OpenCode&tool=Which%20database%3F&options=sqlite:SQLite:One%20file|pg:PostgreSQL&custom=1'`,
-**SQLite**; `answer='sqlite' accepted`); Stale (`kill -USR1`, again to resume); Offline with the **Wake** button
+**SQLite**: one answer with `value` `sqlite` and `accepted` true; log `answer='sqlite' accepted`); Stale (`kill -USR1`, again to resume); Offline with the **Wake** button
 (`kill -USR2`), then recovery (`kill -USR2` again). Start a second agent (other `--port`, `--control-port`,
 `--state-dir`) to switch computers from the widget.
 

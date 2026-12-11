@@ -33,8 +33,8 @@ The app speaks the stock agent's Wi-Fi protocol, kept per computer in its own `H
   media and audio, shortcuts and the Control Deck, trackpad, AI coding sessions and permission prompts, Discord, OBS,
   Spotify and Plex, agent-fed integrations (Docker, Home Assistant, MQTT, Slack, GitHub, printers, cameras, Steam…),
   phone-fetched web data and Custom HTML, Smart Stack, phone battery, dictation. Every command is a POST sent once to
-  the computer whose page shows it, never retried; a refusal (403, 404, 501) gets a plain message from the app, with
-the agent's own reason where it gives one.
+  the computer whose page shows it, never retried; a refusal (403, 404, 501) is explained by the app, and commands that
+keep the agent's reason (Control Deck, services) show it.
 - **Display**: themes, keep-awake with power standby, the night screen and AOD, idle dim, pixel shift, flashlight,
   brightness, orientation and Guided Access, from each computer's display settings.
 - **USB cable** (iPhone, agent 0.9.30+): while in front the app listens on `127.0.0.1:8765` for the agent's

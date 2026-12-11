@@ -76,6 +76,9 @@ Mac (8765, 8766): `--port 18765` and LAN port 18766. macOS asks for Local Networ
 to its ssh session) and the trackpad needs Accessibility permission, which only someone at that user's desktop can
 grant.
 
+The trackpad's control may be turned on only for this isolated agent in that separate user session (as for V-4), never
+on the owner's session.
+
 **Check.** As V-1, plus on a simulator: copy on that Mac user's session → the device's clipboard; **Paste** and the
 Share extension → that Mac's clipboard; the bridge switch off → "Off on Computer".
 
@@ -287,8 +290,9 @@ iOS exception EX-1 (phone notifications on the Mac) stays for everyone else.
 Generated from the **Status** column of [feature-matrix.md](feature-matrix.md) when this file was written; the matrix
 is authoritative.
 
-- **Pending real host** (V-3, or V-4 for the trackpad and V-5 for Tailscale): PT-5, CD-7, CD-8, CD-9, CD-10, CD-13, CD-14, CD-15, CD-16, CD-18, IN-AI-1, IN-AI-4, IN-GH, IN-DOCKER, IN-HA, IN-MQTT, IN-DISCORD, IN-OBS, IN-MISC-1, IN-MISC-2, IN-MISC-3, IN-MISC-4, IN-MISC-5, IN-MISC-6, PH-11, `slack`, `ha`, `hadash`, `klipper`, `bambu`, `octoprint`, `websites`, `mqtt`, `camera`, `nextup`, `agenda`, `photos`, `trackpad`, `docker`, `discord`, `discord-bar`, `discord-chat`, `discord-pings`, `clipboard`, `steam`, `steam-activity`, `steam-library`, `obs`, `github`, `github-stars`, `playlists`, `obs-mixer`, `obs-scenes`, `obs-sources`, `obs-recording`, `obs-replay`, `obs-transition`, `obs-camera`, `media-queue`, `spotify-library`, `plex-queue`, `plex-playlists`, `media-favorites`.
+- **Pending real host** (V-3, or V-4 for the trackpad and V-5 for Tailscale): PT-5, CD-7, CD-8, CD-9, CD-10, CD-13, CD-14, CD-15, CD-16, CD-18, IN-AI-1, IN-AI-4, IN-GH, IN-DOCKER, IN-HA, IN-MQTT, IN-DISCORD, IN-OBS, IN-MISC-1, IN-MISC-2, IN-MISC-3, IN-MISC-4, IN-MISC-5, PH-11, `slack`, `ha`, `hadash`, `klipper`, `bambu`, `octoprint`, `websites`, `mqtt`, `camera`, `nextup`, `agenda`, `photos`, `trackpad`, `docker`, `discord`, `discord-bar`, `discord-chat`, `discord-pings`, `steam`, `steam-activity`, `steam-library`, `obs`, `github`, `github-stars`, `playlists`, `obs-mixer`, `obs-scenes`, `obs-sources`, `obs-recording`, `obs-replay`, `obs-transition`, `obs-camera`, `media-queue`, `spotify-library`, `plex-queue`, `plex-playlists`, `media-favorites`.
 - **Pending device** (V-6; P2-5 is P2-V2): P2-5, PT-1, PT-7, PT-9, CD-13, EV-4, DS-1, DS-2, DS-7, DS-8, DS-10, DS-16, DS-18, DS-22, MC-4, MC-5, PH-1, PH-2, PH-3, PH-4, `battery`, `dictate`, `chargecare`.
+- **Pending real host** on Windows only (V-1): IN-MISC-6, `clipboard` (clipboard history).
 - **Fixture-proven** rows that only a Windows or macOS agent provides wait for V-1 and V-2.
 
 ## Outside this repository
