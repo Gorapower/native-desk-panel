@@ -2,11 +2,11 @@ import DeskPanelKit
 import SwiftUI
 
 /// The paired computers (MC-1) and the window's own choice among them (MC-2): tap to show one, swipe or long-press to
-/// forget one or open its connection settings.
+/// forget one or open its connection settings. With two or more, All Computers (P2) shows them all at once.
 struct HostListView: View {
     let registry: HostRegistry
     let picker: HostPicker
-    @Binding var selection: HostID?
+    @Binding var selection: SidebarItem?
     let pair: () -> Void
     let settings: (HostID) -> Void
     let forget: (HostID) -> Void
@@ -14,8 +14,14 @@ struct HostListView: View {
 
     var body: some View {
         List(selection: $selection) {
+            if registry.connections.count >= 2 {
+                NavigationLink(value: SidebarItem.allComputers) {
+                    AllComputersRow(registry: registry)
+                }
+                .accessibilityIdentifier("all-computers-row")
+            }
             ForEach(registry.connections) { connection in
-                NavigationLink(value: connection.id) {
+                NavigationLink(value: SidebarItem.computer(connection.id)) {
                     HostRow(connection: connection, note: note(for: connection))
                 }
                 .accessibilityIdentifier("host-row-\(connection.credentials.name)")
@@ -69,6 +75,34 @@ struct HostListView: View {
         if connection.id == picker.pick { return L("Your pick · back when it answers") }
         if connection.id == picker.shown { return L("Shown while your pick is not answering") }
         return nil
+    }
+}
+
+/// The All Computers entry: how many computers answer and how many things wait.
+struct AllComputersRow: View {
+    let registry: HostRegistry
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 2)) { context in
+            let overviews = registry.connections.map { $0.overview(at: context.date) }
+            let online = overviews.filter { $0.phase == .online }.count
+            let waiting = overviews.reduce(0) { $0 + $1.attentionCount }
+            HStack(spacing: 12) {
+                Image(systemName: "square.split.2x1")
+                    .font(.title2)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("All Computers")
+                        .font(.headline)
+                    Text(waiting > 0 ? L("\(online) of \(overviews.count) online · \(waiting) waiting")
+                                     : L("\(online) of \(overviews.count) online"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+        }
     }
 }
 

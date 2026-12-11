@@ -43,7 +43,9 @@ parallel ones. `AGENTS.md` makes the rule binding: no global or singleton "curre
 | `HostConnection` | computer | S0 polls `/api/state`; S1 adds the stream, events, config and push | Owns one host's pinned transport, address choice, poll and retry schedule, health, `state` and metrics history. Later slices add that host's `config`, `push`, `work`, `approvals`, `quotas`, deck state and caches here or in stores it owns, never in a singleton. S15 adds the USB relay as a transport choice |
 | `HostRegistry` | app | S0 (`Kit/Hosts/HostRegistry.swift`) | All connections keyed by `HostID`; add, remove, start and stop |
 | `WidgetKey` | widget | S2 | `HostID / pageID / widgetID` (Smart Stack children add `:cardID`). Keys phone-local widget state (timers, counters, inbox, selected player) so two hosts never share it |
-| `PanelScene` | window | S2 | Which host and page one window shows; navigation state only. Phase 1 has one scene; phase 2 adds a second scene or split view with its own host |
+| `PanelScene` | window | S2; P2 | Which host and page one window shows; navigation state only. Phase 2 (P2) adds All Computers (no host picked: every computer's card, each bound to its own `HostConnection`) and, on iPad, a second window (`WindowGroup(id: "computer")`) with its own `HostPicker`, `PanelScene` and failover |
+| `OverviewHostSettings` | computer | P2 (`Kit/Overview/OverviewSettings.swift`) | Favorites, metric tiles, hidden and card place of one computer in All Computers, in that host's `HostLocalStore` |
+| `TargetedActionRunner` | computer | P2 (`Kit/Overview/TargetedAction.swift`) | Runs an overview action once on the one host it was made for; refuses another host's action and sends nothing to a host that is offline, connecting or refusing this phone |
 
 Things that are per phone (display settings, per-phone pages, home page) come from that host's `/api/config` for
 this device id, so they are per host too. Appearance and themes come from each host's config.
@@ -83,6 +85,19 @@ S1 should make it serve any fixture file by route, so later slices add fixture f
 | S16 | Phone extras | PT-2 (MAC addresses), PH-1…PH-4, PH-11, MC-5, DS-22, catalog rows marked S16 (PH-5 came with S9's GitHub widget) | S2 | `App/Phone/`, `App/Widgets/Phone/`, `Kit/Phone/`, `Kit/Hosts/HostCredentials.swift` (`macs`) | done: dictation to `/api/dictate` with a scripted recognizer; battery report every 30 s, accepted by a stock 0.10.19 agent's charge guard (`/api/charge` shows it); haptics no-op on iPad; Wake-on-LAN packet, plan and burst tests, packets received from the Simulator (`docs/proof/s16/README.md`) |
 | S17 | macOS phone bridge | MB-1, MB-2, MB-4 | S1 | `Kit/Bridge/`, `App/Bridge/`, share extension target in `project.yml` | done: `/api/bridge/stream` fixture replay sets the pasteboard in foreground, `Last-Event-ID` on return; `PasteButton` send; Share extension sends text to a computer picked by name; 403/501 and refused-key states (`docs/proof/README.md`) |
 | S18 | Localization | DS-21 | S2 | string catalogs under the repository's `App/Resources/` | pseudo-locale and RTL (Arabic) screenshots; all 24 upstream languages present |
+
+### Phase 2: All Computers (P2)
+
+| ID | Slice | Delivers (matrix rows) | Depends on | Main files touched | Proof |
+|---|---|---|---|---|---|
+| P2 | Several computers at once | P2-1…P2-6 | S0–S18 | `Kit/Overview/`, `App/Overview/`, `RootView`, `HostListView`, `ComputerPicker`, `NativeDeskPanelApp`, `project.yml` (multiple scenes) | done: a stock 0.10.19 agent and a fake agent paired together on both simulators; one action per computer reaching only its own; one computer offline while the other keeps updating and taking actions, then recovering ([proof/p2/README.md](proof/p2/README.md)); `OverviewTests` |
+
+**Failover with All Computers (decision).** The overview never fails over: each card stays bound to its computer, an
+offline computer keeps its card with the time of its last update, and nothing is shown or sent in its place. The
+phase 1 failover (MC-3) is unchanged for a window that shows one computer (opened from the list, the overview or a
+second window): its own `HostPicker` applies the 30 s / 15 s rules there, as before (D-1 and D-2 stay open). While All
+Computers is shown, a computer whose USB cable comes up does not take over the window (its card shows the cable
+route), and the automatic address search runs for every shown computer.
 
 ### Order and parallelism
 

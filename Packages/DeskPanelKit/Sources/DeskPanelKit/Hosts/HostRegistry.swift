@@ -71,8 +71,19 @@ public final class HostRegistry {
         connections.filter(\.isCableConnected).map(\.id)
     }
 
+    /// Whether `load()` ran.
+    @ObservationIgnored public private(set) var hasLoaded = false
+
+    /// Loads the stored hosts once. A second window (iPad) shares the registry and must not replace the connections
+    /// the first window's views hold.
+    public func loadIfNeeded() {
+        guard !hasLoaded else { return }
+        load()
+    }
+
     /// Reads the stored hosts and creates one connection for each.
     public func load() {
+        hasLoaded = true
         connections.forEach { $0.invalidate() }
         do {
             connections = try store.loadAll().map(makeConnection)

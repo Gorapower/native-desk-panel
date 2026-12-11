@@ -9,9 +9,17 @@ struct ComputerPickerMenu: View {
     let picker: HostPicker
     let pair: () -> Void
     let settings: (HostID) -> Void
+    /// Shows All Computers in this window.
+    var allComputers: (() -> Void)?
 
     var body: some View {
         let choices = picker.choices(in: registry, at: .now)
+        if choices.count >= 2, let allComputers {
+            Button(action: allComputers) {
+                Label("All Computers", systemImage: "square.split.2x1")
+            }
+            .accessibilityIdentifier("picker-all-computers")
+        }
         Section("Computers") {
             ForEach(choices) { choice in
                 Button {
