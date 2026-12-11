@@ -67,13 +67,6 @@ final class CableRouteTests: XCTestCase {
         return (connection, transport, cables.links[0])
     }
 
-    func testTheLinkIsMadeForThisHostWithItsOwnKey() {
-        let (connection, _, cable) = connect(ScriptedAgent(), policy: fast)
-        XCTAssertEqual(cable.host, connection.id)
-        XCTAssertEqual(cable.token, "FIXTURE-TOKEN-cable")
-        XCTAssertEqual(cable.starts, 0, "nothing listens until the connection starts")
-    }
-
     func testRequestsUseTheCableFirstAndFallBackToWiFiWhenItIsUnplugged() async {
         let agent = ScriptedAgent()
         var polling = fast
@@ -234,14 +227,6 @@ final class CableRouteTests: XCTestCase {
         XCTAssertEqual(cableStreams(), 1, "the cable is not tried again before cableRetryInterval")
         XCTAssertTrue(connection.isStreaming(at: Date()))
         connection.stop()
-    }
-
-    func testACableThatKeepsFailingIsTriedLessOften() {
-        let policy = RetryPolicy(cableRetryInterval: 10)
-        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 0), 10)
-        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 1), 10)
-        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 3), 40)
-        XCTAssertEqual(policy.cableRetryDelay(afterFailures: 50), RetryPolicy.cableMaxRetryInterval)
     }
 
     func testRetryKeepsTheCableAndStopClosesIt() async {

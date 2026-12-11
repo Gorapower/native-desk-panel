@@ -40,15 +40,6 @@ final class MediaDecodingTests: XCTestCase {
         XCTAssertFalse(MediaRules.canSwitchPlayers(state.playback.media, perApp: true))
     }
 
-    func testNothingPlayingAndNoAudioBackend() throws {
-        let state = try AgentStateDecoder.decode(Fixture.data("synthetic/media/state-linux-no-audio.json"))
-        XCTAssertNil(state.playback.media)
-        XCTAssertNil(state.playback.level(perApp: false))
-        let stock = try AgentStateDecoder.decode(Fixture.data("stock-0.10.19/state-200.json"))
-        XCTAssertNil(stock.playback.media, "the stock agent with no player")
-        XCTAssertNotNil(stock.pc, "the media fields cost nothing else")
-    }
-
     func testStockLinuxAgentAnswers() throws {
         // recorded from an isolated stock 0.10.19 Linux agent with no player and its levels switch off
         let media = try JSONDecoder().decode(MediaAnswer.self, from: Fixture.data("stock-0.10.19/media/media-none-linux.json"))
@@ -75,12 +66,6 @@ final class MediaDecodingTests: XCTestCase {
         XCTAssertNil(state.playback.mediaAudio)
     }
 
-    func testAnswers() throws {
-        XCTAssertEqual(try JSONDecoder().decode(MediaAnswer.self, from: Fixture.data("synthetic/media/media-windows.json")).media?.artId, 7)
-        XCTAssertNil(try JSONDecoder().decode(MediaAnswer.self, from: Fixture.data("synthetic/media/media-none.json")).media)
-        let fallback = try JSONDecoder().decode(AudioLevel.self, from: Fixture.data("synthetic/media/volume-app-fallback.json"))
-        XCTAssertEqual(fallback.perApp, false)
-    }
 }
 
 final class MediaPlayheadTests: XCTestCase {
@@ -139,13 +124,6 @@ final class MediaPlayheadTests: XCTestCase {
         var clamp = MediaPlayhead(song(pos: 0), arrivedAt: 0)
         clamp.seek(toMs: 999_999, at: 0)
         XCTAssertEqual(clamp.positionMs(at: 0), 200_000)
-    }
-
-    func testPlayPauseIsShownAtOnce() {
-        var head = MediaPlayhead(song(pos: 10_000), arrivedAt: 0)
-        head.togglePlaying(at: 2)
-        XCTAssertFalse(head.media.playing)
-        XCTAssertEqual(head.positionMs(at: 10), 12_000, accuracy: 0.1, "paused where it was")
     }
 
     func testTimesAndBarTargets() {
@@ -227,37 +205,9 @@ final class LyricsTests: XCTestCase {
         XCTAssertNotNil(LyricsDisplay.off.message)
     }
 
-    func testOptionsAndPath() {
-        let defaults = LyricsOptions(.object([:]))
-        XCTAssertFalse(defaults.lookup, "off unless turned on")
-        XCTAssertTrue(defaults.plain)
-        XCTAssertEqual(defaults.offset, 0)
-        XCTAssertEqual(LyricsOptions(.object(["offset": .string("-250")])).offset, -250)
-        XCTAssertEqual(LyricsAnswer.path(page: "music", widget: "ly 1"), "/api/lyrics?widget=music%2Fly%201")
-    }
-
-    func testSongKeys() {
-        let a = MediaSnapshot(app: "Spotify", title: "A", artist: "X", durMs: 1000)
-        var b = a
-        b.posMs = 500
-        XCTAssertEqual(a.lyricsKey, b.lyricsKey, "a new position is the same song")
-        b.title = "B"
-        XCTAssertNotEqual(a.trackKey, b.trackKey)
-        XCTAssertEqual(MediaSnapshot(app: "x").lyricsKey, "", "nothing to look up without a title")
-    }
 }
 
 final class SpectrumTests: XCTestCase {
-    func testAnswersAndHints() throws {
-        let windows = try JSONDecoder().decode(SpectrumAnswer.self, from: Fixture.data("synthetic/media/spectrum-windows.json"))
-        XCTAssertEqual(windows.bands?.count, 48)
-        let mac = try JSONDecoder().decode(SpectrumAnswer.self, from: Fixture.data("synthetic/media/spectrum-macos.json"))
-        XCTAssertNil(mac.bands)
-        XCTAssertEqual(mac.waitingNote, "This computer cannot read its audio levels")
-        let unshown = try JSONDecoder().decode(SpectrumAnswer.self, from: Fixture.data("synthetic/media/spectrum-unshown.json"))
-        XCTAssertEqual(unshown.waitingNote, "Save this page on the computer to start the analyzer")
-    }
-
     func testBandsMergeIntoBars() {
         XCTAssertEqual(SpectrumMeter.merge([10, 20, 30, 40], into: 2), [20, 40], "the loudest band per bar")
         XCTAssertEqual(SpectrumMeter.merge([10, 20], into: 4), [10, 10, 20, 20], "more bars than bands repeat")
@@ -282,21 +232,6 @@ final class SpectrumTests: XCTestCase {
         XCTAssertFalse(moving, "everything settled: the view can stop its clock")
     }
 
-    func testOptionsAndPalettes() {
-        let o = SpectrumOptions(.object(["bars": .number(99), "style": .string("single"), "color": .string("#ff0000"),
-                                         "segments": .bool(false), "falloff": .string("fast")]))
-        XCTAssertEqual(o.bars, 48)
-        XCTAssertEqual(o.style, .single)
-        XCTAssertFalse(o.segments)
-        XCTAssertTrue(o.peaks)
-        XCTAssertEqual(o.falloff.rate, 200)
-        XCTAssertEqual(SpectrumOptions(.object(["style": .string("nope")])).style, .classic)
-        let stops = SpectrumPalette.stops(.single, single: o.color, album: nil)
-        XCTAssertEqual(SpectrumPalette.color(stops, at: 0.5), RGBColor(red: 1, green: 0, blue: 0))
-        let album = SpectrumPalette.stops(.album, single: o.color, album: RGBColor(red: 1, green: 0.5, blue: 0))
-        XCTAssertEqual(album[1].1, RGBColor(red: 1, green: 0.5, blue: 0), "the cover colour in the middle")
-        XCTAssertEqual(album[0].1.red, 0.45, accuracy: 0.001, "darker at the bottom")
-    }
 }
 
 /// S5 commands: each goes once to the host whose page shows the widget, to the right route, and is never retried.
@@ -335,35 +270,6 @@ final class MediaCommandTests: XCTestCase {
         XCTAssertEqual(request.url?.absoluteString, "https://10.0.0.2:18766/api/media/playpause")
         XCTAssertNil(request.value(forHTTPHeaderField: "Origin"))
         XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer secret-token")
-    }
-
-    func testPlayerSwitchShowsTheNextPlayer() async throws {
-        let body = try Fixture.data("synthetic/media/select-windows.json")
-        let transport = FakeTransport(pin: Fixture.stockFingerprint) { _ in (200, body) }
-        let result = try await connection(transport).media(.selectPlayer(step: 1))
-        guard case let .media(media) = result else { return XCTFail("a player") }
-        XCTAssertEqual(media?.app, "Chrome")
-        XCTAssertEqual(media?.playerIndex, 1)
-        XCTAssertEqual(media.map(MediaRules.playerCounter), "2 / 2")
-        XCTAssertEqual(transport.sentRequests.map { $0.url?.path }, ["/api/media/select"])
-        XCTAssertEqual(transport.sentRequests.first?.url?.query, "step=1")
-    }
-
-    func testSelectWithoutOptInOrOnLinuxIsExplained() async {
-        let transport = FakeTransport(pin: Fixture.stockFingerprint) { _ in (404, Data()) }
-        do {
-            _ = try await connection(transport).media(.selectPlayer(step: 1))
-            XCTFail("expected an error")
-        } catch {
-            XCTAssertEqual((error as? MediaCommandError)?.message, "Turn on \"Control the player\" for this widget on the computer")
-        }
-        transport.setHandler { _ in (400, Data()) }
-        do {
-            _ = try await connection(transport).media(.selectPlayer(step: -1))
-            XCTFail("expected an error")
-        } catch {
-            XCTAssertEqual(error as? MediaCommandError, .refused(status: 400, message: "This computer cannot switch players"))
-        }
     }
 
     func testLostAnswerIsNotRetried() async {

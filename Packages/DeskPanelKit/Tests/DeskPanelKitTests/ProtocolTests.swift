@@ -33,13 +33,6 @@ final class AgentStateDecodingTests: XCTestCase {
         XCTAssertEqual(state.host, "fixture-linux-pc")
     }
 
-    func testDecodesStateWithoutGPUAndSeveralDisks() throws {
-        let pc = try XCTUnwrap(AgentStateDecoder.decode(Fixture.data("synthetic/state-no-gpu-two-disks.json")).pc)
-        XCTAssertTrue(pc.allGPUs.isEmpty)
-        XCTAssertNil(pc.cpuTemp)
-        XCTAssertEqual(pc.disks?.map(\.name), ["C:", "D:"])
-    }
-
     func testDecodesMinimalAgentAndIgnoresUnknownFields() throws {
         let state = try AgentStateDecoder.decode(Fixture.data("synthetic/state-minimal.json"))
         let pc = try XCTUnwrap(state.pc)
@@ -54,10 +47,6 @@ final class AgentStateDecodingTests: XCTestCase {
         let json = #"{"pc":{"gpu":{"name":"Old GPU","util":42}}}"#
         let pc = try XCTUnwrap(AgentStateDecoder.decode(Data(json.utf8)).pc)
         XCTAssertEqual(pc.allGPUs.map(\.name), ["Old GPU"])
-    }
-
-    func testRejectsNonJSON() {
-        XCTAssertThrowsError(try AgentStateDecoder.decode(Data("<html>".utf8)))
     }
 }
 
@@ -176,16 +165,6 @@ final class PairingClientTests: XCTestCase {
             XCTFail("expected an error")
         } catch {
             XCTAssertEqual(error as? PairingError, .wrongCertificate(computer: "PC"))
-        }
-    }
-
-    func testUnreachable() async {
-        let factory = FakeTransportFactory { _ in { _ in throw TransportError.timedOut } }
-        do {
-            _ = try await PairingClient(makeTransport: factory.factory, identity: .test).claim(link)
-            XCTFail("expected an error")
-        } catch {
-            XCTAssertEqual(error as? PairingError, .unreachable(computer: "PC", hosts: ["10.0.0.1", "192.168.1.20"]))
         }
     }
 

@@ -1,8 +1,0 @@
-{
-  "configured": true,
-  "error": "Home Assistant did not answer",
-  "entities": [
-    { "id": "light.desk_lamp", "state": "on", "name": "Desk lamp", "unit": null, "deviceClass": null, "icon": "mdi:desk-lamp", "changed": 1796711843000 },
-    { "id": "sensor.office_temperature", "state": "unknown", "name": "sensor.office_temperature", "unit": null, "deviceClass": null, "icon": null, "changed": 0 }
-  ]
-}

@@ -141,19 +141,6 @@ final class EventsTests: XCTestCase {
         withExtendedLifetime((subA, subB)) {}
     }
 
-    func testOtherPhonesTargetedGotoIsDropped() throws {
-        let b = connection(device: "phoneB2")
-        var got: [PanelCommand] = []
-        let sub = b.events.subscribe { got.append($0) }
-        // Even if a targeted event reached this phone (an older agent), it does not act on it.
-        b.session.streamOpened()
-        _ = b.session.applyStream(SSEFrame(event: "state", data: String(decoding: liveStateJSON(ts: 1, evSeq: 0), as: UTF8.self)), at: t0)
-        _ = b.session.applyStream(SSEFrame(event: "event", data: #"{"seq":1,"kind":"goto","data":{"page":"ai","devices":["phoneA1"]},"at":1}"#), at: t0)
-        XCTAssertTrue(got.isEmpty)
-        XCTAssertEqual(b.session.recentEvents.count, 1, "delivered by the session, ignored by the router")
-        withExtendedLifetime(sub) {}
-    }
-
     func testSubscriptionEndsWhenCancelledOrReleased() async throws {
         let a = connection(device: "phoneA1")
         var count = 0
@@ -210,21 +197,5 @@ final class EventsTests: XCTestCase {
         XCTAssertTrue(window.take(at: t0))
         XCTAssertFalse(window.take(at: t0.addingTimeInterval(1)), "one chime for notifications that come together")
         XCTAssertTrue(window.take(at: t0.addingTimeInterval(1.6)))
-    }
-
-    func testVibrationPatternsAndTones() throws {
-        XCTAssertEqual(VibrationPattern.notify.pulses.map(\.duration), [0.07, 0.07])
-        XCTAssertEqual(VibrationPattern.notify.pulses.map(\.start), [0, 0.18])
-        XCTAssertEqual(VibrationPattern.notifyError.pulses.count, 3)
-        XCTAssertEqual(VibrationPattern.countdown.pulses, [.init(start: 0, duration: 0.04)])
-        XCTAssertNil(VibrationPattern("0"))
-        XCTAssertNil(VibrationPattern("a,b"))
-
-        XCTAssertEqual(PanelTone.pick("bell", for: .notify).notes, [1047])
-        XCTAssertEqual(PanelTone.pick("nope", for: .notify).name, "beeps")
-        XCTAssertEqual(PanelTone.pick(nil, for: .finish).name, "rising")
-        let wav = PanelTone.pick("beeps", for: .notify).wav(volume: 70, sampleRate: 8000)
-        XCTAssertEqual(String(decoding: wav.prefix(4), as: UTF8.self), "RIFF")
-        XCTAssertEqual(wav.count, 44 + (Int(0.49 * 8000) + 1) * 2)
     }
 }

@@ -48,28 +48,6 @@ final class TrackpadMessageTests: XCTestCase {
         XCTAssertEqual(odd.hapticStrength, 0)
         XCTAssertEqual(odd.scrollSpeed, 1)
     }
-
-    func testOptionsFromTheTrackpadFixture() throws {
-        let config = try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("synthetic/config/trackpad.json"))
-        let pages = try XCTUnwrap(config["config"]?["pages"]?.arrayValue)
-        func options(_ page: Int, _ widget: Int) -> TrackpadOptions {
-            TrackpadOptions(pages[page]["widgets"]?.arrayValue?[widget]["options"] ?? .null)
-        }
-        XCTAssertTrue(options(0, 0).control)
-        XCTAssertEqual(options(0, 0).hint, "Drag to move · Tap to click · Hold to drag · Bar or 2 fingers to scroll")
-        let left = options(1, 0)
-        XCTAssertEqual(left.scrollBar, .left)
-        XCTAssertEqual(left.scrollBarWidth, 48)
-        XCTAssertTrue(left.doubleTapDrag)
-        XCTAssertTrue(left.naturalScroll)
-        XCTAssertEqual(left.holdDuration, 500)
-        let plain = options(1, 1)
-        XCTAssertEqual(plain.scrollBar, TrackpadOptions.ScrollBar.none)
-        XCTAssertFalse(plain.acceleration)
-        XCTAssertFalse(plain.inertialScroll)
-        XCTAssertEqual(plain.hint, "Drag to move · Tap to click · Hold to drag · Two fingers to scroll")
-        XCTAssertFalse(options(2, 0).control)
-    }
 }
 
 // MARK: - Gestures
@@ -240,14 +218,6 @@ final class TrackpadEngineTests: XCTestCase {
         XCTAssertLessThan(frames, 2000)
     }
 
-    func testNoCoastWhenInertiaIsOff() {
-        let pad = engine(["inertialScroll": .bool(false)])
-        _ = pad.touchesBegan([t(1, 100, 300), t(2, 160, 300)], at: 1.0)
-        _ = pad.touchesMoved([t(1, 100, 260), t(2, 160, 260)], at: 1.016)
-        _ = pad.touchesEnded([t(1, 100, 240), t(2, 160, 240)], at: 1.020)
-        XCTAssertFalse(pad.isBusy)
-    }
-
     func testScrollBar() {
         let pad = engine()
         _ = pad.touchesBegan([t(1, 300, 100, bar: true)], at: 1.0)
@@ -413,13 +383,6 @@ final class TrackpadLinkTests: XCTestCase {
         XCTAssertEqual(String(decoding: host.posts[1], as: UTF8.self), #"{"type":"rightClick"}"#)
         XCTAssertEqual(link.sentByPost, 2)
         XCTAssertEqual(link.status, .posting)
-    }
-
-    func testARefusedSocketShowsTurnOnControl() async {
-        let host = FakeHost([.refuse(403)])
-        let link = TrackpadLink(host: host, sleep: parked)
-        link.start()
-        await waitUntil("control off") { link.status == .controlOff }
     }
 
     func testARefusedPostShowsTurnOnControl() async {

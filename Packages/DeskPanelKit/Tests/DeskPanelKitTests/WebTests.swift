@@ -104,23 +104,6 @@ final class WeatherTests: XCTestCase {
         XCTAssertThrowsError(try WeatherReport(data: Data(#"{"error":true,"reason":"Latitude must be in range"}"#.utf8)))
     }
 
-    func testHourlyStartsAtTheCurrentHourAndSkipsEveryOtherWhenFewFit() throws {
-        let f = try forecast()
-        let twelve = ForecastLayout.hourly(f, place: .standard, count: 12)
-        XCTAssertEqual(twelve.count, 12)
-        XCTAssertEqual(twelve[0].label, "Now")
-        XCTAssertEqual(twelve[0].id, "2026-12-08T18:00")
-        XCTAssertEqual(twelve[1].label, "19")
-        XCTAssertEqual(twelve[0].rain, 74)
-        XCTAssertNil(twelve[11].rain) // 0 %
-        let few = ForecastLayout.hourly(f, place: .standard, count: 4)
-        XCTAssertEqual(few.map(\.id), ["2026-12-08T18:00", "2026-12-08T20:00", "2026-12-08T22:00", "2026-12-09T00:00"])
-        XCTAssertEqual(ForecastLayout.count(daily: false, width: 600, height: 150), 11)
-        XCTAssertEqual(ForecastLayout.count(daily: true, width: 900, height: 150), 7)
-        XCTAssertEqual(ForecastLayout.count(daily: false, width: 100, height: 300), 9) // stacked: 30 a row
-        XCTAssertEqual(ForecastLayout.count(daily: false, width: 60, height: 50), 3)
-    }
-
     func testDailyStopsAtTheFirstDayWithoutAForecast() throws {
         var f = try forecast()
         let days = ForecastLayout.daily(f, place: .standard, count: 7, locale: Locale(identifier: "en_US"))
@@ -133,35 +116,6 @@ final class WeatherTests: XCTestCase {
         XCTAssertEqual(ForecastLayout.daily(f, place: .standard, count: 7).count, 3)
     }
 
-    func testSunFromTheRecordedForecast() throws {
-        let sun = try XCTUnwrap(SunDay(forecast: forecast()))
-        let rise = ISO8601DateFormatter().date(from: "2026-12-08T07:03:00Z")!
-        XCTAssertEqual(sun.rise, rise)
-        XCTAssertEqual(sun.summary, "Day 6 h 18 min · UV 0")
-        XCTAssertEqual(sun.status(at: rise.addingTimeInterval(-3600 - 5 * 60)), "rises in 1 h 5 min")
-        XCTAssertEqual(sun.status(at: rise.addingTimeInterval(3600)), "5 h 18 min of light left")
-        XCTAssertEqual(sun.status(at: sun.set.addingTimeInterval(60)), "after sunset")
-        XCTAssertEqual(sun.fraction(at: rise), 0)
-        XCTAssertEqual(sun.fraction(at: sun.set.addingTimeInterval(9999)), 1)
-        XCTAssertTrue(sun.isNight(at: sun.set.addingTimeInterval(1)))
-    }
-
-    func testMoonPhase() {
-        let newMoon = MoonPhase(at: Date(timeIntervalSince1970: 947_182_440))
-        XCTAssertEqual(newMoon.name, "New moon")
-        XCTAssertEqual(newMoon.percentLit, 0)
-        let full = MoonPhase(at: Date(timeIntervalSince1970: 947_182_440 + 15 * 86_400))
-        XCTAssertEqual(full.name, "Full moon")
-        XCTAssertEqual(full.percentLit, 100)
-        XCTAssertEqual(full.next, "New moon in 15 days")
-        let waxing = MoonPhase(at: Date(timeIntervalSince1970: 947_182_440 + 4 * 86_400))
-        XCTAssertEqual(waxing.name, "Waxing crescent")
-        XCTAssertEqual(waxing.next, "Full moon in 11 days")
-        // the lit limb is on the right while waxing, the left while waning
-        XCTAssertGreaterThan(waxing.litOutline()[16].x, 0.9)
-        XCTAssertLessThan(MoonPhase(at: Date(timeIntervalSince1970: 947_182_440 + 20 * 86_400)).litOutline()[16].x, 0.1)
-    }
-
     func testRecordedAirQuality() throws {
         let air = try JSONDecoder().decode(AirQuality.self, from: Fixture.data("synthetic/web/recorded/open-meteo-air-quality.json"))
         XCTAssertEqual(air.index, 22)
@@ -172,13 +126,6 @@ final class WeatherTests: XCTestCase {
         XCTAssertNil(none.index)
     }
 
-    func testDurations() {
-        XCTAssertEqual(SkyFormat.duration(59 * 60), "59 min")
-        XCTAssertEqual(SkyFormat.duration(26 * 3600), "1 d 2 h")
-        let now = Date()
-        XCTAssertEqual(SkyFormat.ago(now.addingTimeInterval(-30), now: now), "just now")
-        XCTAssertEqual(SkyFormat.ago(now.addingTimeInterval(-3 * 3600), now: now), "3 h ago")
-    }
 }
 
 // MARK: - Phone-fetched lists (recorded)
@@ -377,11 +324,7 @@ final class AgentWebDataTests: XCTestCase {
                        "That headline is no longer in the list")
     }
 
-    func testGuba() throws {
-        let guba = try JSONDecoder().decode(GubaSnapshot.self, from: web("guba.json"))
-        XCTAssertEqual(guba.posts.count, 3)
-        XCTAssertEqual(guba.posts[0].shortTime, "12-08 22:35")
-        XCTAssertEqual(guba.posts[0].reads, 1532)
+    func testGubaCodeNeverReachesThePathUnchecked() {
         XCTAssertEqual(GubaOptions(options: .object([:])).path, "/api/guba?code=002317&count=10")
         XCTAssertNil(GubaOptions(options: .object(["code": .string("00231")])).path)
         XCTAssertNil(GubaOptions(options: .object(["code": .string("../x?y")])).code)

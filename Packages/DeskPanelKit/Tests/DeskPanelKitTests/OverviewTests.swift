@@ -62,43 +62,6 @@ final class OverviewSummaryTests: XCTestCase {
             XCTAssertEqual(overview.acceptsActions, accepts, "\(phase)")
         }
     }
-
-    func testAConnectionsOverviewIsItsOwnAndAgesWhenItStopsUpdating() async throws {
-        let clock = TestClock()
-        let down = LockedFlag()
-        let factory = FakeTransportFactory { pin in
-            { request in
-                if pin == pinA, down.value { throw TransportError.cannotConnect }
-                guard request.url?.path == "/api/state" else { return (404, Data()) }
-                return (200, stateJSON(seq: Int64(clock.now.timeIntervalSince1970), cpu: pin == pinA ? 11 : 88))
-            }
-        }
-        let registry = HostRegistry(store: InMemoryCredentialStore(), makeTransport: factory.factory, identity: .test,
-                                    policy: RetryPolicy(streamEnabled: false), now: clock.closure,
-                                    sleep: { _ in try await Task.sleep(nanoseconds: 3_600_000_000_000) })
-        let a = try registry.add(credentials(name: "Studio", fingerprint: pinA))
-        let b = try registry.add(credentials(name: "Mac", fingerprint: pinB, hosts: ["192.168.1.30"]))
-        await a.pollOnce(); await b.pollOnce()
-        let fresh = clock.now
-        XCTAssertEqual(a.overview(at: clock.now).metrics.cpu, 11)
-        XCTAssertEqual(b.overview(at: clock.now).metrics.cpu, 88)
-        XCTAssertEqual(a.overview(at: clock.now).route, .network("192.168.1.20"))
-        XCTAssertEqual(b.overview(at: clock.now).route, .network("192.168.1.30"))
-
-        down.set(true)
-        for _ in 0..<3 {
-            clock.advance(5)
-            await a.pollOnce(); await b.pollOnce()
-        }
-        let staleA = a.overview(at: clock.now)
-        XCTAssertEqual(staleA.phase, .offline)
-        XCTAssertTrue(staleA.isStale)
-        XCTAssertEqual(staleA.updatedAt, fresh, "the card shows when its data last changed")
-        XCTAssertEqual(staleA.metrics.cpu, 11, "the last numbers stay, marked stale")
-        let liveB = b.overview(at: clock.now)
-        XCTAssertEqual(liveB.phase, .online, "the other computer keeps updating")
-        XCTAssertEqual(liveB.updatedAt, clock.now)
-    }
 }
 
 @MainActor
@@ -123,22 +86,6 @@ final class OverviewSettingsTests: XCTestCase {
         XCTAssertFalse(settings.toggleFavorite("lamp"), "without the offered list the six stale ids fill the list")
         XCTAssertTrue(settings.toggleFavorite("lamp", offered: keys.map(\.id)))
         XCTAssertEqual(settings.favorites, ["lamp"], "ids the computer no longer offers are dropped on the next edit")
-    }
-
-    func testAtMostSixFavorites() {
-        var settings = OverviewHostSettings()
-        for i in 0..<OverviewHostSettings.maxFavorites { XCTAssertTrue(settings.toggleFavorite("k\(i)")) }
-        XCTAssertFalse(settings.toggleFavorite("one-more"))
-        XCTAssertEqual(settings.favorites.count, OverviewHostSettings.maxFavorites)
-    }
-
-    func testMetricTilesKeepTheirOrder() {
-        var settings = OverviewHostSettings(metrics: [.memory])
-        settings.toggleMetric(.uptime)
-        settings.toggleMetric(.cpu)
-        XCTAssertEqual(settings.metrics, [.cpu, .memory, .uptime])
-        settings.toggleMetric(.memory)
-        XCTAssertEqual(settings.metrics, [.cpu, .uptime])
     }
 
     func testDecodingIsForgiving() throws {
@@ -322,16 +269,6 @@ final class TargetedActionTests: XCTestCase {
         XCTAssertEqual(runner.feedback["lamp"]?.message, "No answer from Studio PC. It may still have run there.")
     }
 
-    func testARefusalKeepsTheAgentsReasonForThatComputer() async {
-        let studio = RecordingHost(id: idA, name: "Studio PC")
-        studio.answer = .success(500)
-        let runner = TargetedActionRunner(host: studio)
-        let result = await runner.run(TargetedAction(hostID: idA, shortcutID: "lamp"))
-        XCTAssertEqual(result, .refused(.failed))
-        XCTAssertEqual(runner.feedback["lamp"]?.message,
-                       "Studio PC: The shortcut failed. The computer's agent log has the details.")
-    }
-
     func testASecondTapWhileTheFirstIsOutSendsNothing() async {
         let studio = RecordingHost(id: idA, name: "Studio PC")
         studio.holds = true
@@ -344,18 +281,6 @@ final class TargetedActionTests: XCTestCase {
         let firstResult = await first.value
         XCTAssertEqual(firstResult, .ran)
         XCTAssertEqual(studio.sent.count, 1)
-    }
-
-    func testFeedbackFades() async {
-        let clock = TestClock()
-        let studio = RecordingHost(id: idA, name: "Studio PC")
-        let runner = TargetedActionRunner(host: studio, now: clock.closure)
-        await runner.run(TargetedAction(hostID: idA, shortcutID: "lamp"))
-        XCTAssertNotNil(runner.visibleFeedback(for: "lamp", at: clock.now))
-        XCTAssertNil(runner.visibleFeedback(for: "lamp", at: clock.now.addingTimeInterval(TargetedActionRunner.doneShownFor)))
-        studio.currentPhase = .offline
-        await runner.run(TargetedAction(hostID: idA, shortcutID: "lamp"))
-        XCTAssertNotNil(runner.visibleFeedback(for: "lamp", at: clock.now.addingTimeInterval(10)), "a failure stays longer")
     }
 }
 

@@ -1,7 +1,0 @@
-{
-  "configured": true,
-  "error": "Home Assistant answered 401 Unauthorized",
-  "entities": [
-    { "id": "light.desk_lamp", "state": "unknown", "name": "light.desk_lamp", "unit": null, "deviceClass": null, "icon": null, "changed": 0 }
-  ]
-}

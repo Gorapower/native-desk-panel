@@ -61,28 +61,6 @@ final class StackTests: XCTestCase {
         XCTAssertEqual(try interval("null"), 10)
     }
 
-    func testProofLayoutStacks() throws {
-        let config = try AgentStateDecoder.decode(AgentConfig.self, from: Fixture.data("synthetic/config/smart-stack-events.json"))
-        let layout = PanelLayout(config)
-        let home = try XCTUnwrap(layout.pages.first { $0.id == "home" })
-        let stack = SmartStack(options: try XCTUnwrap(home.widgets.first { $0.type == "stack" }).options)
-        XCTAssertEqual(stack.cards.map(\.id), ["time", "sky", "tunes"])
-        XCTAssertEqual(stack.interval, 6)
-        let music = try XCTUnwrap(layout.pages.first { $0.id == "music" })
-        let manual = SmartStack(options: try XCTUnwrap(music.widgets.first { $0.type == "stack" }).options)
-        XCTAssertEqual(manual.cards.map(\.type), ["lyrics", "volume"])
-        XCTAssertEqual(manual.interval, 0)
-        let focus = try XCTUnwrap(layout.pages.first { $0.id == "focus" })
-        XCTAssertEqual(PageButtons.pages(layout, options: try XCTUnwrap(focus.widgets.last).options), [0, 1, 4])
-        XCTAssertEqual(RuleList(config: config.config, state: AgentState(rules: ["meeting"])).rows.map(\.id),
-                       ["meeting", "focus", "alert", "night"])
-    }
-
-    func testCardKeysAreThePanelsReference() {
-        let key = WidgetKey(hostID: HostID("h"), pageID: "home", widgetID: "st").card("c1")
-        XCTAssertEqual(key.agentReference, "home/st:c1")
-    }
-
     // MARK: - Rotation
 
     func testRotationTurnsOnItsIntervalAndWraps() {

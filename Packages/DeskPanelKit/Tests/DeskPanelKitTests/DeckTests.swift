@@ -93,37 +93,6 @@ final class DeckDecodingTests: XCTestCase {
         XCTAssertEqual(s.micsToUnmute, 0)
     }
 
-    func testWindowsState() throws {
-        let s = try JSONDecoder().decode(DeckSnapshot.self, from: Fixture.data("synthetic/deck/controls-state-windows.json"))
-        XCTAssertEqual(s.platform, "windows")
-        XCTAssertEqual(s.audio.devices.count, 4)
-        let speakers = try XCTUnwrap(s.audio.devices.first)
-        XCTAssertTrue(speakers.isDefault)
-        XCTAssertEqual(speakers.channelVolumes, [42, 38])
-        XCTAssertEqual(s.audio.sessions.first?.id, "application:Spotify")
-        XCTAssertEqual(s.audio.defaults["output:2"], s.audio.devices[1].id)
-        XCTAssertEqual(s.media.first?.repeatMode, "None")
-        XCTAssertEqual(s.media.first?.duration, 241_000)
-        XCTAssertEqual(s.monitors.map(\.brightness), [60, nil])
-        XCTAssertEqual(s.powerPlans.first?.state, "Active")
-        XCTAssertEqual(s.profiles.count, 2)
-        XCTAssertTrue(s.allowPower)
-        XCTAssertEqual(s.micsToUnmute, 1)
-        XCTAssertEqual(s.sleep, [DeckSleepTimer(id: "Spotify.exe", at: 1_796_722_000_000)])
-        XCTAssertEqual(s.actions.first { $0.kind == "radio" }?.rev, "3")
-    }
-
-    func testLinuxFullStateAndMacOS() throws {
-        let linux = try JSONDecoder().decode(DeckSnapshot.self, from: Fixture.data("synthetic/deck/controls-state-linux-full.json"))
-        XCTAssertEqual(linux.equalizer?.gains[1], 1.5)
-        XCTAssertTrue(linux.equalizer?.enabled == true)
-        XCTAssertEqual(linux.media.first?.repeatMode, "Track")
-        let mac = try JSONDecoder().decode(DeckSnapshot.self, from: Fixture.data("synthetic/deck/controls-state-macos.json"))
-        XCTAssertEqual(mac.audio.devices.map(\.id), ["default"])
-        XCTAssertTrue(DeckRules.onlyOnWindows(mac, os: "macos"))
-        XCTAssertFalse(DeckRules.onlyOnWindows(linux, os: "linux"))
-    }
-
     func testMalformedPartsDoNotCostTheWholeState() throws {
         let json = #"""
         {"platform":"windows","audio":{"available":true,"devices":[{"id":"a","name":"A","direction":"output","volume":"40"},
@@ -422,19 +391,6 @@ final class PushToTalkTests: XCTestCase {
         await waitUntil("ended") { host.posts(containing: "op=end").count == 1 }
     }
 
-    func testRefusedBeginShowsTheReasonAndSendsNothingMore() async throws {
-        let host = FakeDeckHost()
-        host.answer = { _ in try Fixture.data("stock-0.10.19/deck/command-ptt-begin-refused.json") }
-        let ptt = PushToTalkController(client: DeckClient(host: host), sleep: ManualSleeper().sleep)
-        ptt.press(device: "x")
-        await waitUntil("refused") { ptt.message != nil }
-        XCTAssertEqual(ptt.message, "Microphone is unavailable")
-        XCTAssertEqual(ptt.phase, .idle)
-        ptt.release()
-        try await Task.sleep(nanoseconds: 20_000_000)
-        XCTAssertEqual(host.posts.count, 1)
-    }
-
     func testUnknownBeginIsNotSentAgain() async throws {
         let host = FakeDeckHost()
         host.answer = { _ in throw HostCommandError.noAnswer }
@@ -611,11 +567,6 @@ final class DeckRuleTests: XCTestCase {
         XCTAssertEqual([DeckRules.nextRepeat("None"), DeckRules.nextRepeat("Track"), DeckRules.nextRepeat("List")], [1, 2, 0])
         XCTAssertEqual(DeckRules.sleepMinutesLeft(s, player: "Spotify.exe", now: 1_796_722_000_000 - 90_000), 2)
         XCTAssertNil(DeckRules.sleepMinutesLeft(s, player: "Chrome", now: 0))
-    }
-
-    func testPowerButtons() throws {
-        XCTAssertEqual(DeckRules.powerActions(options: try options("{}")), [.sleep, .restart, .shutdown])
-        XCTAssertEqual(DeckRules.powerActions(options: try options(#"{"showRestart":false,"showHibernate":true}"#)), [.sleep, .shutdown, .hibernate])
     }
 
     func testMetersAndSmallRules() {

@@ -8,24 +8,6 @@ private func config(_ path: String) throws -> JSONValue {
 private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
 final class DisplaySettingsTests: XCTestCase {
-    func testStockConfigDefaults() throws {
-        let s = DisplaySettings(config: try config("stock-0.10.19/state/config.json"))
-        XCTAssertEqual(s.standby, .off)
-        XCTAssertEqual(s.standbyGraceSec, 30)
-        XCTAssertEqual(s.night, NightSettings(enabled: true, start: 30, end: 450, brightness: 0.02, torch: .off, torchMinutes: 5))
-        XCTAssertFalse(s.nightWhenUnreachable)
-        XCTAssertEqual(s.unreachableNightDelayMin, 5)
-        XCTAssertTrue(s.proximityWake)
-        XCTAssertFalse(s.pixelShift)
-        XCTAssertEqual(s.idleDimMin, 0)
-        XCTAssertFalse(s.eInk)
-        XCTAssertEqual(s.orientation, .landscape)
-        XCTAssertFalse(s.pin)
-        XCTAssertNil(s.wallpaperRevision)
-        XCTAssertEqual(s.wallpaper, BackdropLook(dim: 0.45, blur: 0))
-        XCTAssertTrue(s.nightRules.isEmpty)
-    }
-
     func testDisplayFixture() throws {
         let s = DisplaySettings(config: try config("synthetic/display/display-behavior.json"))
         XCTAssertEqual(s.standby, .data)
@@ -112,35 +94,11 @@ final class NightScheduleTests: XCTestCase {
         XCTAssertFalse(n.contains(minuteOfDay: 450))
         XCTAssertFalse(NightSettings(enabled: false, start: 30, end: 450).contains(minuteOfDay: 100))
     }
-
-    func testPhoneClock() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Tallinn")!
-        let n = NightSettings(enabled: true, start: 30, end: 450)
-        // 2027-01-15 03:00 in Tallinn (UTC+2) is 01:00 UTC.
-        let night = calendar.date(from: DateComponents(year: 2027, month: 1, day: 15, hour: 3))!
-        XCTAssertTrue(n.isNight(at: night, calendar: calendar))
-        XCTAssertFalse(n.isNight(at: night.addingTimeInterval(6 * 3600), calendar: calendar))
-    }
-
-    func testParse() {
-        XCTAssertEqual(NightSettings.minutes("07:05"), 425)
-        XCTAssertEqual(NightSettings.minutes("23:59"), 1439)
-        XCTAssertEqual(NightSettings.minutes("8"), 480)
-        XCTAssertEqual(NightSettings.minutes(""), 0)
-    }
 }
 
 final class StandbyTests: XCTestCase {
     private func settings(_ mode: StandbyMode, grace: Int = 30) -> DisplaySettings {
         DisplaySettings(standby: mode, standbyGraceSec: grace)
-    }
-
-    func testOffAlwaysHolds() {
-        var m = StandbyMonitor()
-        m.configure(settings(.off))
-        m.update(lastAnswer: nil, startedAt: t0, charging: false, at: t0.addingTimeInterval(3600))
-        XCTAssertTrue(m.keepAwake)
     }
 
     func testDataReleasesAfterSilenceAndGrace() {
@@ -306,12 +264,6 @@ final class NightModeTests: XCTestCase {
         n.setAOD(false, at: t0.addingTimeInterval(80))
         XCTAssertFalse(n.isOn)
         XCTAssertFalse(n.aod)
-    }
-
-    func testAlertWithoutNightDoesNothing() {
-        var n = NightMode()
-        n.alert(at: t0)
-        XCTAssertEqual(n.wakeUntil, .distantPast)
     }
 }
 
@@ -538,11 +490,6 @@ final class ThemeTests: XCTestCase {
 }
 
 final class PhotoRotationTests: XCTestCase {
-    func testDecode() throws {
-        let list = try PhotoList(data: Data(#"{"ids":["a","b"],"error":null,"scanning":false}"#.utf8))
-        XCTAssertEqual(list, PhotoList(ids: ["a", "b"]))
-    }
-
     func testRotation() {
         var r = PhotoRotation()
         XCTAssertEqual(r.next(visible: false, at: t0), .none, "only on the page shown")

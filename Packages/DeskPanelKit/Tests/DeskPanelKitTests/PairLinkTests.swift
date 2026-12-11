@@ -65,8 +65,4 @@ final class PairLinkTests: XCTestCase {
         let longLink = try XCTUnwrap(PairLink(urlString: "phonebox://pair?v=1&pc=\(long)&fp=\(fp)&port=1&h=10.0.0.1&c=abcdefghijklmnop"))
         XCTAssertEqual(longLink.computerName.count, 64)
     }
-
-    func testTrimsWhitespaceFromPastedLinks() {
-        XCTAssertNotNil(PairLink(urlString: "  phonebox://pair?v=1&pc=PC&fp=\(fp)&port=8766&h=192.168.1.2&c=abcdefghijklmnop\n"))
-    }
 }

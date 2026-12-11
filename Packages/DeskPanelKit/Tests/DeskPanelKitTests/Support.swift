@@ -45,10 +45,6 @@ final class FakeTransport: AgentTransport, @unchecked Sendable {
         self.streamHandler = streamHandler
     }
 
-    func setStreamHandler(_ handler: StreamHandler?) {
-        lock.lock(); streamHandler = handler; lock.unlock()
-    }
-
     var streamRequests: [URLRequest] { lock.lock(); defer { lock.unlock() }; return streamRequestLog }
 
     /// GETs sent to `path` (query included in the match when given).

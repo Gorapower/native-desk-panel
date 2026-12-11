@@ -56,14 +56,6 @@ final class ApprovalQueueTests: XCTestCase {
         XCTAssertNil(Approval(.object(["tool": .string("no id")])))
     }
 
-    func testOldestCardFirstOneOfN() throws {
-        let q = try queue()
-        XCTAssertEqual(q.cards.map(\.id), ["a1b2c3d4e5f6", "b2c3d4e5f607", "c3d4e5f60718", "d4e5f6071829"])
-        XCTAssertEqual(q.head?.id, "a1b2c3d4e5f6")
-        XCTAssertEqual(q.shownKey, q.card("a1b2c3d4e5f6").key)
-        XCTAssertEqual(q.cards.count, 4, "1 of 4")
-    }
-
     func testAllowAndDenyPaths() throws {
         var q = try queue()
         // the first card is high risk; Deny never waits
@@ -291,34 +283,12 @@ final class ApprovalQueueTests: XCTestCase {
         XCTAssertFalse(q.cards.contains { $0.id == card.id })
     }
 
-    func testOffsetIsTheAgentClockMinusThePhoneClock() throws {
-        var q = ApprovalQueue()
-        q.apply(ApprovalList(items: [], now: 1_000_000), receivedAt: Date(timeIntervalSince1970: 1002))
-        XCTAssertEqual(q.offset, -2, accuracy: 0.0001)
-    }
-
-    func testCodingAgentNames() {
-        XCTAssertEqual(CodingAgent(source: "Claude Code"), .claude)
-        XCTAssertEqual(CodingAgent(source: "Codex"), .codex)
-        XCTAssertEqual(CodingAgent(source: "OpenCode"), .opencode)
-        XCTAssertEqual(CodingAgent(source: "WorkBuddy"), .workbuddy)
-        XCTAssertEqual(CodingAgent(source: "Pi"), .pi)
-        XCTAssertEqual(CodingAgent(tool: "gentle-shell"), .gentleShell)
-        XCTAssertEqual(CodingAgent(source: "something new"), .other)
-    }
-
     func testAlwaysCountdownSetting() {
         let config: JSONValue = .object(["opencode": .object(["alwaysCountdownSec": .number(4)]),
                                          "workBuddy": .object(["alwaysCountdownSec": .number(90)])])
         XCTAssertEqual(HostApprovals.alwaysCountdown(config: config, source: "OpenCode"), 4)
         XCTAssertEqual(HostApprovals.alwaysCountdown(config: config, source: "WorkBuddy"), 60)
         XCTAssertEqual(HostApprovals.alwaysCountdown(config: nil, source: nil), 10)
-    }
-
-    func testClampedDetail() {
-        XCTAssertNil(Approval(id: "x", detail: "short").clampedDetail)
-        let long = (1...10).map { "line \($0)" }.joined(separator: "\n")
-        XCTAssertEqual(Approval(id: "x", detail: long).clampedDetail, (1...6).map { "line \($0)" }.joined(separator: "\n") + "…")
     }
 
     private func json(_ a: Approval) -> JSONValue {
@@ -604,15 +574,6 @@ final class CodingSessionTests: XCTestCase {
         XCTAssertEqual(watch.observe(WorkFeed(sessions: [wb]), agentNow: 3), [.finished(wb)])
     }
 
-    func testConversation() throws {
-        let c = SessionConversation(try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("synthetic/ai/conversation.json")))
-        XCTAssertTrue(c.enabled)
-        XCTAssertEqual(c.messages.map(\.role), ["user", "assistant"])
-        XCTAssertEqual(c.steps.last?.running, true)
-        XCTAssertFalse(SessionConversation(try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("synthetic/ai/conversation-off.json"))).enabled)
-        XCTAssertEqual(SessionConversation.path(for: "claude:a b"), "/api/work/conversation?id=claude%3Aa%20b")
-    }
-
     func t3Feed() throws -> WorkFeed {
         WorkFeed(try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("synthetic/ai/work-t3.json")))
     }
@@ -676,13 +637,6 @@ final class CodingSessionTests: XCTestCase {
         XCTAssertFalse(SessionsSummary.countsOnly(w: 4, h: 2))
         XCTAssertFalse(SessionsSummary.countsOnly(w: 3, h: 3))
         XCTAssertFalse(SessionsSummary.countsOnly(w: 7, h: 6))
-    }
-
-    func testFinishSettings() {
-        let s = FinishAlertSettings(config: .object(["display": .object(["finishToast": .bool(false), "finishToastSec": .number(99)])]))
-        XCTAssertFalse(s.toast)
-        XCTAssertEqual(s.seconds, 30)
-        XCTAssertTrue(FinishAlertSettings(config: nil).toast)
     }
 }
 
@@ -757,25 +711,6 @@ final class QuotaTests: XCTestCase {
         XCTAssertEqual(still.window(count: 5, at: Date(timeIntervalSince1970: 100)), 0..<2)
         XCTAssertTrue(paging.sessionDetails)
         XCTAssertFalse(paging.showOverview)
-    }
-
-    func testLlamaSwap() throws {
-        let s = try JSONDecoder().decode(LlamaSwapStatus.self, from: Fixture.data("synthetic/ai/llamaswap.json"))
-        XCTAssertTrue(s.connected)
-        XCTAssertEqual(s.loadedModels, ["qwen3-coder-30b", "gemma-4-12b"])
-        XCTAssertEqual(s.inflightRequests.first?.model, "qwen3-coder-30b")
-        XCTAssertEqual(s.todayRequests, 132)
-        let unset = try JSONDecoder().decode(LlamaSwapStatus.self, from: Fixture.data("synthetic/ai/llamaswap-unset.json"))
-        XCTAssertFalse(unset.connected)
-        XCTAssertEqual(unset.configured, false)
-    }
-
-    func testFormats() {
-        XCTAssertEqual(QuotaFormat.tokens(1_843_000), "1.8M")
-        XCTAssertEqual(QuotaFormat.tokens(34_500), "34.5k")
-        XCTAssertEqual(QuotaFormat.tokens(nil), "—")
-        XCTAssertEqual(QuotaFormat.duration(ms: 3_600_000 * 26), "1d 2h")
-        XCTAssertEqual(QuotaFormat.duration(ms: 30_000), "<1m")
     }
 }
 

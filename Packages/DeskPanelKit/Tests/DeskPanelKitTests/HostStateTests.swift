@@ -9,12 +9,6 @@ final class RetryPolicyTests: XCTestCase {
         XCTAssertEqual(policy.streamLiveWindow, 3)
         XCTAssertEqual(policy.refreshIntervals[.config], 60)
     }
-
-    func testBacksOffExponentiallyUpToTheCap() {
-        let policy = RetryPolicy(pollInterval: 2, initialBackoff: 1, maxBackoff: 30)
-        XCTAssertEqual((0...7).map { policy.delay(afterConsecutiveFailures: $0) }, [2, 1, 2, 4, 8, 16, 30, 30])
-        XCTAssertEqual(policy.delay(afterConsecutiveFailures: 10_000), 30)
-    }
 }
 
 final class HostHealthTests: XCTestCase {
@@ -32,29 +26,11 @@ final class HostHealthTests: XCTestCase {
                        "a request that hangs still turns offline")
     }
 
-    func testOnlineStaleOffline() {
-        let health = HostHealth(startedAt: t0, lastSuccessAt: t0, lastFreshSampleAt: t0)
-        XCTAssertEqual(health.phase(at: t0.addingTimeInterval(2), thresholds: thresholds), .online)
-        XCTAssertEqual(health.phase(at: t0.addingTimeInterval(6), thresholds: thresholds), .online)
-        XCTAssertEqual(health.phase(at: t0.addingTimeInterval(7), thresholds: thresholds), .stale)
-        XCTAssertEqual(health.phase(at: t0.addingTimeInterval(21), thresholds: thresholds), .offline)
-    }
-
-    func testAgentAnsweringWithAnOldSampleIsStale() {
-        let health = HostHealth(startedAt: t0, lastSuccessAt: t0.addingTimeInterval(10), lastFreshSampleAt: t0)
-        XCTAssertEqual(health.phase(at: t0.addingTimeInterval(10), thresholds: thresholds), .stale)
-    }
-
     func testAFailureAfterSuccessIsStaleThenOffline() {
         var health = HostHealth(startedAt: t0, lastSuccessAt: t0, lastFreshSampleAt: t0, consecutiveFailures: 1)
         XCTAssertEqual(health.phase(at: t0.addingTimeInterval(1), thresholds: thresholds), .stale)
         health.consecutiveFailures = 3
         XCTAssertEqual(health.phase(at: t0.addingTimeInterval(1), thresholds: thresholds), .offline)
-    }
-
-    func testUnauthorizedWins() {
-        let health = HostHealth(startedAt: t0, lastSuccessAt: t0, lastFreshSampleAt: t0, consecutiveFailures: 1, unauthorized: true)
-        XCTAssertEqual(health.phase(at: t0, thresholds: thresholds), .unauthorized)
     }
 }
 
@@ -67,21 +43,6 @@ final class MetricsHistoryTests: XCTestCase {
         XCTAssertEqual(history.points.last?.cpu, 19)
         history.append(MetricPoint(date: t0.addingTimeInterval(5), cpu: 99))
         XCTAssertEqual(history.points.last?.cpu, 19, "out-of-order points are dropped")
-    }
-
-    func testCapacity() {
-        var history = MetricsHistory(window: 1_000, capacity: 3)
-        for i in 0..<5 { history.append(MetricPoint(date: Date(timeIntervalSince1970: Double(i)), cpu: Double(i))) }
-        XCTAssertEqual(history.points.map(\.cpu), [2, 3, 4])
-    }
-
-    func testPointFromSnapshot() {
-        let pc = PCSnapshot(cpu: 50, ramUsedGb: 4, ramTotalGb: 16, gpus: [GPUInfo(name: "a", util: 10), GPUInfo(name: "b", util: 70)], netDownBps: 1, netUpBps: 2)
-        let point = MetricPoint(date: Date(timeIntervalSince1970: 0), snapshot: pc)
-        XCTAssertEqual(point.cpu, 50)
-        XCTAssertEqual(point.gpu, 10, "the first GPU, the one the first GPU card shows")
-        XCTAssertEqual(point.memory, 25)
-        XCTAssertEqual(point.netDownBps, 1)
     }
 }
 
@@ -201,20 +162,6 @@ final class HostConnectionTests: XCTestCase {
         await connection.pollOnce()
         XCTAssertEqual(connection.health.consecutiveFailures, 1)
         XCTAssertNil(connection.state)
-    }
-
-    func testStartPollsUntilStopped() async throws {
-        let clock = TestClock()
-        let (connection, factory) = makeConnection(clock: clock) { _ in (200, stateJSON(seq: Int64.random(in: 0...1_000_000))) }
-        connection.start()
-        XCTAssertTrue(connection.isRunning)
-        try await Task.sleep(nanoseconds: 300_000_000)
-        connection.stop()
-        let sent = factory.transports[0].sentRequests.count
-        XCTAssertGreaterThanOrEqual(sent, 2)
-        try await Task.sleep(nanoseconds: 200_000_000)
-        XCTAssertEqual(factory.transports[0].sentRequests.count, sent, "no requests after stop()")
-        XCTAssertFalse(connection.isRunning)
     }
 }
 

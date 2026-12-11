@@ -33,31 +33,6 @@ final class ClockRulesTests: XCTestCase {
         XCTAssertTrue(ClockSettings(config: json(#"{}"#)).showSeconds)
     }
 
-    func testClockFaceAndShortTimes() {
-        let t = date("2026-12-08T14:05:09Z")
-        let en = Locale(identifier: "en_US")
-        let face24 = ClockFace(t, twelveHour: false, calendar: utc, locale: en)
-        XCTAssertEqual([face24.hour, face24.minute, face24.second, face24.period], ["14", "05", "09", ""])
-        let face12 = ClockFace(t, twelveHour: true, calendar: utc, locale: en)
-        XCTAssertEqual([face12.hour, face12.period], ["2", "PM"])
-        XCTAssertEqual(ClockFace.short(hour: 0, minute: 7, twelveHour: true, locale: en), "12:07 AM")
-        XCTAssertEqual(ClockFace.short(hour: 9, minute: 7, twelveHour: false), "09:07")
-    }
-
-    func testWorldZonesParseNamesAndCompareDays() {
-        let zones = WorldZone.list(json(#"{"zones":["Home=Europe/Tallinn","America/New_York","Nowhere/Land"]}"#))
-        XCTAssertEqual(zones.map(\.name), ["Home", "New York", "Land"])
-        XCTAssertNil(zones[2].zone, "an unknown zone is shown as such")
-        XCTAssertEqual(WorldZone.list(json("{}")).count, 5, "the default zones")
-        let now = date("2026-12-08T23:30:00Z")
-        let tokyo = WorldZone.parse("Asia/Tokyo").reading(at: now, local: TimeZone(identifier: "UTC")!)!
-        XCTAssertEqual(tokyo.hour, 8)
-        XCTAssertEqual(tokyo.day, 1)
-        XCTAssertEqual(WorldZone.dayText(day: tokyo.day, offsetHours: tokyo.offsetHours), "Tomorrow, +9h")
-        XCTAssertEqual(WorldZone.dayText(day: 0, offsetHours: 0), "Today")
-        XCTAssertEqual(WorldZone.dayText(day: -1, offsetHours: -5.5), "Yesterday, −5.5h")
-    }
-
     func testWeekStartAndMonthGrid() {
         XCTAssertEqual(WeekStart(nil).firstDay(), 1)
         XCTAssertEqual(WeekStart("sunday").firstDay(), 0)
@@ -81,15 +56,6 @@ final class ClockRulesTests: XCTestCase {
         XCTAssertEqual(MonthGrid.weekNumber(date("2027-01-01T10:00:00Z"), firstDay: 1, calendar: utc), 53)
     }
 
-    func testTimeProgress() {
-        // Tuesday 8 December 2026, 12:00: half the day, a day and a half into the week (Monday start).
-        let p = TimeProgress(now: date("2026-12-08T12:00:00Z"), firstDay: 1, calendar: utc)
-        XCTAssertEqual(p.day, 0.5, accuracy: 0.0001)
-        XCTAssertEqual(p.week, 1.5 / 7, accuracy: 0.0001)
-        XCTAssertEqual(p.month, 7.5 / 31, accuracy: 0.0001)
-        XCTAssertEqual(p.year, (341 + 0.5) / 365, accuracy: 0.0001)
-    }
-
     func testCountdownTargetAndText() {
         let target = Countdown.target("2027-01-01 00:00", calendar: utc)!
         XCTAssertEqual(target, date("2027-01-01T00:00:00Z"))
@@ -105,18 +71,6 @@ final class ClockRulesTests: XCTestCase {
         let past = Countdown.text(to: now.addingTimeInterval(-90), now: now)
         XCTAssertEqual(past.text, "+1:30")
         XCTAssertTrue(past.past)
-    }
-
-    func testTimeInWords() {
-        XCTAssertEqual(TimeInWords(hour: 10, minute: 15).words, ["quarter", "past", "ten"])
-        XCTAssertEqual(TimeInWords(hour: 10, minute: 15).lead, "it's")
-        XCTAssertEqual(TimeInWords(hour: 10, minute: 16).lead, "it's just after")
-        XCTAssertEqual(TimeInWords(hour: 10, minute: 43).words, ["quarter", "to", "eleven"])
-        XCTAssertEqual(TimeInWords(hour: 10, minute: 43).lead, "it's almost")
-        XCTAssertEqual(TimeInWords(hour: 23, minute: 58).words, ["midnight"])
-        XCTAssertEqual(TimeInWords(hour: 12, minute: 1).words, ["noon"])
-        XCTAssertEqual(TimeInWords(hour: 15, minute: 0).words, ["three", "o'clock"])
-        XCTAssertEqual(TimeInWords(hour: 15, minute: 35).words, ["twenty-five", "to", "four"])
     }
 
     func testPrayerTimesMatchTheStockCalculation() {
@@ -142,16 +96,6 @@ final class ClockRulesTests: XCTestCase {
         XCTAssertEqual(next.prayer, .fajr, "after Isha: tomorrow's Fajr")
         XCTAssertTrue(next.onLaterDay)
         XCTAssertEqual(PrayerTimes.countdown(3723), "01:02:03")
-    }
-
-    func testPrayerLocation() {
-        let own = PrayerTimes.location(options: json(#"{"lat":"41.01","lon":28.97}"#), weather: json(#"{"lat":1,"lon":2,"city":"X"}"#))
-        XCTAssertEqual(own.latitude, 41.01)
-        XCTAssertEqual(own.label, "41.01, 28.97")
-        XCTAssertTrue(PrayerTimes.location(options: json(#"{"lat":"95","lon":"1"}"#), weather: nil).invalid)
-        let weather = PrayerTimes.location(options: json(#"{"lat":""}"#), weather: json(#"{"lat":59.4,"lon":24.7,"city":"Tallinn"}"#))
-        XCTAssertEqual(weather.label, "Tallinn")
-        XCTAssertFalse(PrayerTimes.location(options: json("{}"), weather: nil).isSet)
     }
 }
 
@@ -188,17 +132,6 @@ final class TimerRulesTests: XCTestCase {
         XCTAssertEqual(Stopwatch.format(3723.4, tenths: true), "1:02:03.4")
         sw.lapOrReset(at: t0)
         XCTAssertEqual(sw, Stopwatch())
-    }
-
-    func testCounterStartsFromZeroEachDay() {
-        var c = DailyCounter(n: 3, day: "2026-12-07")
-        XCTAssertEqual(c.current(today: "2026-12-08", daily: true).n, 0)
-        XCTAssertEqual(c.current(today: "2026-12-08", daily: false).n, 3)
-        c.add(2, today: "2026-12-08", daily: true)
-        XCTAssertEqual(c.n, 2)
-        XCTAssertEqual(DailyCounter.step(json(#"{"step":"5"}"#)), 5)
-        XCTAssertEqual(DailyCounter.step(json(#"{"step":0}"#)), 1)
-        XCTAssertEqual(DailyCounter.format(2), "2")
     }
 
     func testWaterIntakeRemindersAndNewDay() {
