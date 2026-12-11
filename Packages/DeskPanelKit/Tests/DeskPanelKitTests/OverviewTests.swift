@@ -62,6 +62,43 @@ final class OverviewSummaryTests: XCTestCase {
             XCTAssertEqual(overview.acceptsActions, accepts, "\(phase)")
         }
     }
+
+    func testAConnectionsOverviewIsItsOwnAndAgesWhenItStopsUpdating() async throws {
+        let clock = TestClock()
+        let down = LockedFlag()
+        let factory = FakeTransportFactory { pin in
+            { request in
+                if pin == pinA, down.value { throw TransportError.cannotConnect }
+                guard request.url?.path == "/api/state" else { return (404, Data()) }
+                return (200, stateJSON(seq: Int64(clock.now.timeIntervalSince1970), cpu: pin == pinA ? 11 : 88))
+            }
+        }
+        let registry = HostRegistry(store: InMemoryCredentialStore(), makeTransport: factory.factory, identity: .test,
+                                    policy: RetryPolicy(streamEnabled: false), now: clock.closure,
+                                    sleep: { _ in try await Task.sleep(nanoseconds: 3_600_000_000_000) })
+        let a = try registry.add(credentials(name: "Studio", fingerprint: pinA))
+        let b = try registry.add(credentials(name: "Mac", fingerprint: pinB, hosts: ["192.168.1.30"]))
+        await a.pollOnce(); await b.pollOnce()
+        let fresh = clock.now
+        XCTAssertEqual(a.overview(at: clock.now).metrics.cpu, 11)
+        XCTAssertEqual(b.overview(at: clock.now).metrics.cpu, 88)
+        XCTAssertEqual(a.overview(at: clock.now).route, .network("192.168.1.20"))
+        XCTAssertEqual(b.overview(at: clock.now).route, .network("192.168.1.30"))
+
+        down.set(true)
+        for _ in 0..<3 {
+            clock.advance(5)
+            await a.pollOnce(); await b.pollOnce()
+        }
+        let staleA = a.overview(at: clock.now)
+        XCTAssertEqual(staleA.phase, .offline)
+        XCTAssertTrue(staleA.isStale)
+        XCTAssertEqual(staleA.updatedAt, fresh, "the card shows when its data last changed")
+        XCTAssertEqual(staleA.metrics.cpu, 11, "the last numbers stay, marked stale")
+        let liveB = b.overview(at: clock.now)
+        XCTAssertEqual(liveB.phase, .online, "the other computer keeps updating")
+        XCTAssertEqual(liveB.updatedAt, clock.now)
+    }
 }
 
 @MainActor
@@ -267,6 +304,16 @@ final class TargetedActionTests: XCTestCase {
         XCTAssertEqual(result, .noAnswer)
         XCTAssertEqual(studio.sent, ["/api/run/lamp"], "sent once")
         XCTAssertEqual(runner.feedback["lamp"]?.message, "No answer from Studio PC. It may still have run there.")
+    }
+
+    func testARefusalKeepsTheAgentsReasonForThatComputer() async {
+        let studio = RecordingHost(id: idA, name: "Studio PC")
+        studio.answer = .success(500)
+        let runner = TargetedActionRunner(host: studio)
+        let result = await runner.run(TargetedAction(hostID: idA, shortcutID: "lamp"))
+        XCTAssertEqual(result, .refused(.failed))
+        XCTAssertEqual(runner.feedback["lamp"]?.message,
+                       "Studio PC: The shortcut failed. The computer's agent log has the details.")
     }
 
     func testASecondTapWhileTheFirstIsOutSendsNothing() async {

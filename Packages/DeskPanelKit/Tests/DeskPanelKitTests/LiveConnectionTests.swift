@@ -157,6 +157,22 @@ final class LiveConnectionTests: XCTestCase {
         connection.stop()
     }
 
+    func testASilentStreamCountsAsDown() async {
+        let agent = ScriptedAgent()
+        let stream = ScriptedStream()
+        agent.queue(stream)
+        let (connection, transport) = connect(agent)
+        connection.start()
+        stream.state(agent.state())
+        await waitUntil("streaming") { connection.isStreaming(at: Date()) }
+        // Open but silent (no state frame): after the live window, polls take over.
+        let before = transport.sent("/api/state").count
+        await waitUntil("polling") { transport.sent("/api/state").count >= before + 3 }
+        XCTAssertEqual(connection.streamStatus, .open)
+        XCTAssertFalse(connection.isStreaming(at: Date()))
+        connection.stop()
+    }
+
     /// The agent restarts; a new stream is already live when its first state reveals the lower `evSeq`. The event
     /// the agent queued before the stream connected only comes through a `?ev=0` poll, sent while streaming.
     func testARestartReplaysEvenWhileTheNewStreamIsLive() async {

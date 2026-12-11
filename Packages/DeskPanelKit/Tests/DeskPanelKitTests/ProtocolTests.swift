@@ -168,6 +168,16 @@ final class PairingClientTests: XCTestCase {
         }
     }
 
+    func testUnreachable() async {
+        let factory = FakeTransportFactory { _ in { _ in throw TransportError.timedOut } }
+        do {
+            _ = try await PairingClient(makeTransport: factory.factory, identity: .test).claim(link)
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertEqual(error as? PairingError, .unreachable(computer: "PC", hosts: ["10.0.0.1", "192.168.1.20"]))
+        }
+    }
+
     func testCancelledClaimStopsWithoutTryingOtherAddresses() async {
         // The first address cancels the claim while it is being asked (as Cancel in the sheet would), then fails.
         // The handler runs inside the claim's own task, so the cancellation is deterministic.

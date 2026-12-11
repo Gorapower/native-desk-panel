@@ -38,6 +38,15 @@ final class HostPickerTests: XCTestCase {
         XCTAssertEqual(picker.update(hosts(false, true, true), at: at(30)), .failedOver(from: idA, to: idB))
     }
 
+    func testAnswerWithinTheWindowStartsItOver() {
+        let picker = HostPicker(pick: idA)
+        picker.update(hosts(false, true), at: at(0))
+        picker.update(hosts(true, true), at: at(20))
+        XCTAssertNil(picker.update(hosts(false, true), at: at(25)))
+        XCTAssertNil(picker.update(hosts(false, true), at: at(54)))
+        XCTAssertEqual(picker.update(hosts(false, true), at: at(55)), .failedOver(from: idA, to: idB))
+    }
+
     func testReturnsToThePickWhenItAnswersCheckedEveryFifteenSeconds() {
         let picker = HostPicker(pick: idA)
         picker.update(hosts(false, true), at: at(0))
@@ -50,6 +59,16 @@ final class HostPickerTests: XCTestCase {
         XCTAssertEqual(picker.shown, idA)
         XCTAssertFalse(picker.isFailedOver)
         XCTAssertNil(picker.failedOverAt)
+    }
+
+    func testNobodyAnsweringBacksOffAndKeepsTheComputerOnScreen() {
+        let picker = HostPicker(pick: idA)
+        picker.update(hosts(false, false), at: at(0))
+        XCTAssertNil(picker.update(hosts(false, false), at: at(30)))
+        XCTAssertEqual(picker.shown, idA)
+        // the next ask waits 8 s after an empty one
+        XCTAssertNil(picker.update(hosts(false, true), at: at(37)))
+        XCTAssertEqual(picker.update(hosts(false, true), at: at(38)), .failedOver(from: idA, to: idB))
     }
 
     func testARefusingComputerOnScreenIsNotSilent() {
@@ -81,6 +100,15 @@ final class HostPickerTests: XCTestCase {
         picker.update(hosts(false, false, true), at: at(31))
         XCTAssertEqual(picker.update(hosts(true, false, true), at: at(61)), .returnedToPick(idA),
                        "the pick answers again: it wins over C")
+    }
+
+    func testResumeStartsTheWindowAgain() {
+        let picker = HostPicker(pick: idA)
+        picker.update(hosts(false, true), at: at(0))
+        picker.resumed()
+        XCTAssertNil(picker.update(hosts(false, true), at: at(60)))
+        XCTAssertNil(picker.update(hosts(false, true), at: at(89)))
+        XCTAssertEqual(picker.update(hosts(false, true), at: at(90)), .failedOver(from: idA, to: idB))
     }
 
     func testChoosingAComputerMakesItThePickAndShowsIt() {

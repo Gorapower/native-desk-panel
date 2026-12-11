@@ -141,6 +141,19 @@ final class EventsTests: XCTestCase {
         withExtendedLifetime((subA, subB)) {}
     }
 
+    func testOtherPhonesTargetedGotoIsDropped() throws {
+        let b = connection(device: "phoneB2")
+        var got: [PanelCommand] = []
+        let sub = b.events.subscribe { got.append($0) }
+        // Even if a targeted event reached this phone (an older agent), it does not act on it.
+        b.session.streamOpened()
+        _ = b.session.applyStream(SSEFrame(event: "state", data: String(decoding: liveStateJSON(ts: 1, evSeq: 0), as: UTF8.self)), at: t0)
+        _ = b.session.applyStream(SSEFrame(event: "event", data: #"{"seq":1,"kind":"goto","data":{"page":"ai","devices":["phoneA1"]},"at":1}"#), at: t0)
+        XCTAssertTrue(got.isEmpty)
+        XCTAssertEqual(b.session.recentEvents.count, 1, "delivered by the session, ignored by the router")
+        withExtendedLifetime(sub) {}
+    }
+
     func testSubscriptionEndsWhenCancelledOrReleased() async throws {
         let a = connection(device: "phoneA1")
         var count = 0

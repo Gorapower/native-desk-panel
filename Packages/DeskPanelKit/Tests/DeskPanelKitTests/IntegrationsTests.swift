@@ -275,6 +275,18 @@ final class ClipboardHistoryTests: XCTestCase {
                        .message("Turn on “Remember what is copied” in the widget’s settings on the computer."))
         XCTAssertEqual(ClipboardItem(id: 1, text: "a \n\t b", chars: 6, at: 0).line, "a b")
     }
+
+    @MainActor
+    func testUseNamesTheWidgetAnd403IsNotAllowed() async throws {
+        let host = FakeServiceHost()
+        host.answer = { _ in (403, try Fixture.data("synthetic/clipboard/clipboard-use-403.json")) }
+        let error = await refusal(host, ClipboardAnswer.usePath(14, widget: widget))
+        XCTAssertEqual(error, .notAllowed)
+        XCTAssertEqual(host.posts, ["/api/clipboard/14?widget=home%2Fw7"])
+        host.answer = { _ in (404, try Fixture.data("synthetic/clipboard/clipboard-use-404.json")) }
+        let gone = await refusal(host, ClipboardAnswer.usePath(9, widget: widget))
+        XCTAssertEqual(gone, .notOffered)
+    }
 }
 
 final class GitHubTests: XCTestCase {

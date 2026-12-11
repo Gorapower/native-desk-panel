@@ -67,6 +67,13 @@ final class CableRouteTests: XCTestCase {
         return (connection, transport, cables.links[0])
     }
 
+    func testTheLinkIsMadeForThisHostWithItsOwnKey() {
+        let (connection, _, cable) = connect(ScriptedAgent(), policy: fast)
+        XCTAssertEqual(cable.host, connection.id)
+        XCTAssertEqual(cable.token, "FIXTURE-TOKEN-cable")
+        XCTAssertEqual(cable.starts, 0, "nothing listens until the connection starts")
+    }
+
     func testRequestsUseTheCableFirstAndFallBackToWiFiWhenItIsUnplugged() async {
         let agent = ScriptedAgent()
         var polling = fast

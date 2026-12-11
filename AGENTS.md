@@ -258,7 +258,7 @@ Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'gene
 Tools/mac-remote.sh sim-test   # optional: the kit tests again on the iPhone 17 simulator (xcodebuild -scheme DeskPanelKit)
 ```
 
-Expected: `kit-test` ends with `Executed 581 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
+Expected: `kit-test` ends with `Executed 598 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). The required path is `kit-test`, `app-test` and `build`; `sim-test` is optional (the kit has no
 iOS-only branch those tests reach, and the Keychain is covered by `app-test`). With `-quiet`, `sim-test`/`app-test`
 print nothing on success; read the result with:

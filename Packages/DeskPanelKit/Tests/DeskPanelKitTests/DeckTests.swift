@@ -391,6 +391,19 @@ final class PushToTalkTests: XCTestCase {
         await waitUntil("ended") { host.posts(containing: "op=end").count == 1 }
     }
 
+    func testRefusedBeginShowsTheReasonAndSendsNothingMore() async throws {
+        let host = FakeDeckHost()
+        host.answer = { _ in try Fixture.data("stock-0.10.19/deck/command-ptt-begin-refused.json") }
+        let ptt = PushToTalkController(client: DeckClient(host: host), sleep: ManualSleeper().sleep)
+        ptt.press(device: "x")
+        await waitUntil("refused") { ptt.message != nil }
+        XCTAssertEqual(ptt.message, "Microphone is unavailable")
+        XCTAssertEqual(ptt.phase, .idle)
+        ptt.release()
+        try await Task.sleep(nanoseconds: 20_000_000)
+        XCTAssertEqual(host.posts.count, 1)
+    }
+
     func testUnknownBeginIsNotSentAgain() async throws {
         let host = FakeDeckHost()
         host.answer = { _ in throw HostCommandError.noAnswer }

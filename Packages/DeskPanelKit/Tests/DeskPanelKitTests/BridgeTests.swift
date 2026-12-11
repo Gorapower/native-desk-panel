@@ -116,6 +116,18 @@ final class BridgeTests: XCTestCase {
 
     // MARK: - Decoding
 
+    func testParserKeepsEventIDsAndFixtureFramesDecode() throws {
+        var parser = SSEParser()
+        let frames = parser.feed(try Fixture.data("synthetic/bridge/stream.sse"))
+        XCTAssertEqual(frames.map(\.id), ["7", "8", "9"])
+        XCTAssertEqual(frames.compactMap(BridgeClipboardEvent.parse).map(\.text),
+                       ["hello from the Mac", "line one\nline two é😀"])
+        XCTAssertTrue(BridgeClipboardEvent.isValidEventID("8"))
+        XCTAssertFalse(BridgeClipboardEvent.isValidEventID("-1"))
+        XCTAssertFalse(BridgeClipboardEvent.isValidEventID(""))
+        XCTAssertFalse(BridgeClipboardEvent.isValidEventID("1234567890123456789"))
+    }
+
     func testRequestsCarryKeyLastEventIDAndNoOrigin() throws {
         let stream = try XCTUnwrap(AgentRequest.bridgeStream(host: "10.0.0.2", port: 18766, token: "FIXTURE-TOKEN-bridge",
                                                             identity: .test, lastEventID: "8"))
@@ -240,6 +252,15 @@ final class BridgeTests: XCTestCase {
         }
     }
 
+    func testMacOffStreamRecoversAfterRefusedRetry() async throws {
+        let agent = BridgeAgent(config: Data(#"{"version":"v","config":{}}"#.utf8))
+        agent.queue(.status(403), .scripted(ScriptedStream()))
+        let connection = makeConnection(agent, clipboard: RecordingClipboard())
+        connection.start()
+        await waitUntil("off") { connection.bridge.receiveStatus == .macOff }
+        await waitUntil("asked again and connected") { connection.bridge.receiveStatus == .connected }
+    }
+
     func testTwoHostsKeepTheirOwnEventIDs() async throws {
         let a = BridgeAgent(config: try Fixture.data("synthetic/bridge/config-mac-on.json"))
         let b = BridgeAgent(config: try Fixture.data("synthetic/bridge/config-mac-on.json"))
@@ -280,6 +301,20 @@ final class BridgeTests: XCTestCase {
         agent.queue(.scripted(ScriptedStream()))
         agent.unreachable = false
         await waitUntil("connected again") { connection.bridge.receiveStatus == .connected }
+    }
+
+    func testKeyRefusedBeforeLaunchShowsPairAgainWithoutAsking() async throws {
+        let agent = BridgeAgent(config: try Fixture.data("synthetic/bridge/config-mac-on.json"))
+        agent.keyRefused = true
+        let transports = Box<[FakeTransport]>([])
+        let connection = makeConnection(agent, clipboard: RecordingClipboard(), transports: transports)
+        connection.start()
+        await waitUntil("pair again") { connection.bridge.receiveStatus == .pairAgain }
+        XCTAssertTrue(transports.value[0].streamRequests.isEmpty)
+
+        agent.keyRefused = false // paired again on the computer with the same key
+        agent.queue(.scripted(ScriptedStream()))
+        await waitUntil("connected once the host answers") { connection.bridge.receiveStatus == .connected }
     }
 
     func testSendTells403OffFromRefusedKey() {
