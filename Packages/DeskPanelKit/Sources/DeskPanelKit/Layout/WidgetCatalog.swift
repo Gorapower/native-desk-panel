@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ersin KOÇ. MIT License; see THIRD-PARTY-NOTICES.md.
 import Foundation
 
-/// The slices of `docs/parity-plan.md` that build widgets. Each owns a set of widget types (the catalog's `slice`)
+/// The build slices that own widgets (AGENTS.md › Where things live). Each owns a set of widget types (the catalog's `slice`)
 /// and one registry file in the app (`App/Sources/Widgets/Registry/`).
 public enum WidgetSlice: String, CaseIterable, Sendable {
     case s3 = "S3"

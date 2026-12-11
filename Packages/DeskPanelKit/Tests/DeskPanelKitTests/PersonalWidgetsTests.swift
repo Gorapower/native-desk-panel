@@ -3,7 +3,7 @@ import XCTest
 @testable import DeskPanelKit
 
 // S4: personal widgets and the phone-side Note and Checklist writes (DB-13). The answers under
-// Fixtures/stock-0.10.19/edits/ were recorded from an unmodified agent 0.10.19 (see docs/proof/s4/README.md).
+// Fixtures/stock-0.10.19/edits/ were recorded from an unmodified agent 0.10.19 (see docs/verification.md).
 
 private func json(_ text: String) -> JSONValue {
     try! JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
