@@ -1,0 +1,24 @@
+{
+  "sessions": [
+    {"id": "claude:fixture-session-1", "tool": "claude", "name": "panel-app", "project": "panel-app", "status": "busy", "waitingFor": null,
+     "since": 1796712140000, "startedAt": 1796710000000, "pid": 4242, "model": "claude-opus-5-5", "effort": "high", "title": "Release build"},
+    {"id": "t3:fixture-thread-busy", "tool": "t3", "name": "release-tools", "project": "release-tools", "status": "busy", "waitingFor": null,
+     "since": 1796712150000, "startedAt": 1796711000000, "pid": null, "model": "gpt-6.1-terra", "title": "Build preview"},
+    {"id": "t3:fixture-thread-waiting", "tool": "t3", "name": "release-tools", "project": "release-tools", "status": "waiting", "waitingFor": null,
+     "since": 1796712130000, "startedAt": 1796711100000, "pid": null, "model": "gpt-6.1-terra", "title": "Choose export format"},
+    {"id": "codex:fixture-rollout-2", "tool": "codex", "name": "api-server", "project": "api-server", "status": "waiting", "waitingFor": "Approve: npm publish",
+     "since": 1796712145000, "startedAt": 1796711000000, "pid": null, "model": "gpt-6.2"},
+    {"id": "t3:fixture-thread-done", "tool": "t3", "name": "panel-app", "project": "panel-app", "status": "completed", "waitingFor": null,
+     "since": 1796712100000, "startedAt": 1796710500000, "pid": null, "model": "gpt-6.1-terra"},
+    {"id": "t3:fixture-thread-failed", "tool": "t3", "name": "docs-site", "project": "docs-site", "status": "failed", "waitingFor": null,
+     "since": 1796712120000, "startedAt": 1796710600000, "pid": null, "model": "claude-sonnet-5-5"},
+    {"id": "t3:fixture-thread-stopped", "tool": "t3", "name": "docs-site", "project": "docs-site", "status": "stopped", "waitingFor": null,
+     "since": 1796712000000, "startedAt": 1796710700000, "pid": null, "model": "gpt-6.1-terra"},
+    {"id": "t3:fixture-thread-unknown", "tool": "t3", "name": "scratch", "project": "scratch", "status": "unknown", "waitingFor": null,
+     "since": 1796711900000, "startedAt": 1796710800000, "pid": null, "model": "gpt-6.1-terra"},
+    {"id": "future:fixture-1", "tool": "some-future-tool", "name": "", "project": "", "status": "future-state",
+     "since": 1796711800000, "startedAt": 1796710900000, "title": "A tool this app does not know"},
+    {"id": "opencode:ses_fixture_2", "tool": "opencode", "name": "panel-app", "project": "panel-app", "status": "idle", "waitingFor": null,
+     "since": 1796711950000, "startedAt": 1796711800000, "model": "big-pickle"}
+  ]
+}

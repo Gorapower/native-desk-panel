@@ -195,7 +195,7 @@ public enum ApprovalDecision: Equatable, Sendable {
 
 /// The coding agents the panel knows by name (its mark and color); anything else is `.other`.
 public enum CodingAgent: String, Equatable, Sendable, CaseIterable {
-    case claude, codex, opencode, cursor, antigravity, grok, pi, gentleShell = "gentle-shell", workbuddy, vibe, other
+    case claude, codex, opencode, cursor, antigravity, grok, pi, gentleShell = "gentle-shell", workbuddy, vibe, t3, other
 
     public init(source: String) {
         let s = source.lowercased()
@@ -229,6 +229,7 @@ public enum CodingAgent: String, Equatable, Sendable, CaseIterable {
         case .gentleShell: return "Gentle Shell"
         case .workbuddy: return "WorkBuddy"
         case .vibe: return "Mistral Vibe"
+        case .t3: return "T3 Code"
         case .other: return L("AI agent")
         }
     }

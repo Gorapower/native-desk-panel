@@ -613,6 +613,69 @@ final class CodingSessionTests: XCTestCase {
         XCTAssertEqual(SessionConversation.path(for: "claude:a b"), "/api/work/conversation?id=claude%3Aa%20b")
     }
 
+    func t3Feed() throws -> WorkFeed {
+        WorkFeed(try AgentStateDecoder.decode(JSONValue.self, from: Fixture.data("synthetic/ai/work-t3.json")))
+    }
+
+    func testT3RowsDecodeAndUnknownToolsAndStatusesStay() throws {
+        let f = try t3Feed()
+        XCTAssertEqual(f.sessions.count, 10, "no row is dropped, whatever its tool or status")
+        let busy = try XCTUnwrap(f.sessions.first { $0.id == "t3:fixture-thread-busy" })
+        XCTAssertEqual(busy.agent, .t3)
+        XCTAssertEqual(busy.agent.name, "T3 Code")
+        XCTAssertEqual(busy.project, "release-tools")
+        XCTAssertEqual(busy.model, "gpt-6.1-terra")
+        XCTAssertEqual(busy.title, "Build preview")
+        XCTAssertNil(busy.pid)
+        XCTAssertFalse(busy.hasConversation)
+        XCTAssertEqual(busy.activity, .working)
+        XCTAssertNil(try XCTUnwrap(f.sessions.first { $0.id == "t3:fixture-thread-done" }).title, "titles only when shared")
+        XCTAssertEqual(try XCTUnwrap(f.sessions.first { $0.id == "t3:fixture-thread-unknown" }).activity, .unknown)
+        let future = try XCTUnwrap(f.sessions.first { $0.id == "future:fixture-1" })
+        XCTAssertEqual(future.agent, .other)
+        XCTAssertEqual(future.activity, .unknown)
+        XCTAssertEqual(future.summaryName, "A tool this app does not know")
+        XCTAssertEqual(f.ordered.last?.id, "future:fixture-1")
+        XCTAssertEqual(CodingAgent(tool: "t3"), .t3)
+        XCTAssertEqual(CodingAgent(source: "t3"), .other, "approval sources are matched as before")
+    }
+
+    func testLayoutOptionFallsBackToGrid() {
+        XCTAssertEqual(SessionsLayout(option: nil), .grid)
+        XCTAssertEqual(SessionsLayout(option: "grid"), .grid)
+        XCTAssertEqual(SessionsLayout(option: "list"), .list)
+        XCTAssertEqual(SessionsLayout(option: "summary"), .summary)
+        XCTAssertEqual(SessionsLayout(option: "Summary"), .summary)
+        XCTAssertEqual(SessionsLayout(option: "mosaic"), .grid)
+        XCTAssertEqual(SessionsLayout(option: ""), .grid)
+    }
+
+    func testSummaryCountsAndActionOrder() throws {
+        let summary = SessionsSummary(try t3Feed())
+        XCTAssertEqual(summary.running, 2, "busy only")
+        XCTAssertEqual(summary.needsInput, 2)
+        XCTAssertEqual(summary.finished, 3, "completed, failed and stopped")
+        XCTAssertEqual(summary.actions.map(\.id), [
+            "codex:fixture-rollout-2", "t3:fixture-thread-waiting",
+            "t3:fixture-thread-failed", "t3:fixture-thread-done", "t3:fixture-thread-stopped",
+        ], "needs input first, then finished, newest first in each")
+        XCTAssertEqual(summary.actions[1].summaryName, "release-tools")
+        // a stock agent's feed: no finished rows, nothing new
+        let stock = SessionsSummary(try feed())
+        XCTAssertEqual(stock.running, 1)
+        XCTAssertEqual(stock.needsInput, 1)
+        XCTAssertEqual(SessionsSummary(WorkFeed(sessions: [])), SessionsSummary(WorkFeed(sessions: [])))
+        XCTAssertTrue(SessionsSummary(WorkFeed(sessions: [])).actions.isEmpty)
+    }
+
+    func testSummaryShowsOnlyCountsAtTheSmallestSize() {
+        XCTAssertTrue(SessionsSummary.countsOnly(w: 3, h: 2))
+        XCTAssertTrue(SessionsSummary.countsOnly(w: 2, h: 2))
+        XCTAssertFalse(SessionsSummary.countsOnly(w: 4, h: 2))
+        XCTAssertFalse(SessionsSummary.countsOnly(w: 3, h: 3))
+        XCTAssertFalse(SessionsSummary.countsOnly(w: 7, h: 6))
+    }
+
     func testFinishSettings() {
         let s = FinishAlertSettings(config: .object(["display": .object(["finishToast": .bool(false), "finishToastSec": .number(99)])]))
         XCTAssertFalse(s.toast)
