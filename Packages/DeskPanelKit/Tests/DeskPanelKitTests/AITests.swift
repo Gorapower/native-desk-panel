@@ -645,7 +645,8 @@ final class CodingSessionTests: XCTestCase {
         XCTAssertEqual(SessionsLayout(option: "grid"), .grid)
         XCTAssertEqual(SessionsLayout(option: "list"), .list)
         XCTAssertEqual(SessionsLayout(option: "summary"), .summary)
-        XCTAssertEqual(SessionsLayout(option: "Summary"), .summary)
+        XCTAssertEqual(SessionsLayout(option: "Summary"), .grid, "the wire values match exactly, like the panel")
+        XCTAssertEqual(SessionsLayout(option: "List"), .grid)
         XCTAssertEqual(SessionsLayout(option: "mosaic"), .grid)
         XCTAssertEqual(SessionsLayout(option: ""), .grid)
     }
@@ -664,8 +665,9 @@ final class CodingSessionTests: XCTestCase {
         let stock = SessionsSummary(try feed())
         XCTAssertEqual(stock.running, 1)
         XCTAssertEqual(stock.needsInput, 1)
-        XCTAssertEqual(SessionsSummary(WorkFeed(sessions: [])), SessionsSummary(WorkFeed(sessions: [])))
-        XCTAssertTrue(SessionsSummary(WorkFeed(sessions: [])).actions.isEmpty)
+        let empty = SessionsSummary(WorkFeed(sessions: []))
+        XCTAssertEqual([empty.running, empty.needsInput, empty.finished], [0, 0, 0])
+        XCTAssertTrue(empty.actions.isEmpty)
     }
 
     func testSummaryShowsOnlyCountsAtTheSmallestSize() {

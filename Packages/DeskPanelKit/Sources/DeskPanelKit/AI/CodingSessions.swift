@@ -157,7 +157,7 @@ public enum SessionsLayout: String, Equatable, Sendable {
     case grid, list, summary
 
     public init(option: String?) {
-        self = option.flatMap { SessionsLayout(rawValue: $0.lowercased()) } ?? .grid
+        self = option.flatMap(SessionsLayout.init(rawValue:)) ?? .grid
     }
 }
 

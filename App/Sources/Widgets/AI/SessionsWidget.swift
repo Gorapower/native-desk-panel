@@ -288,8 +288,17 @@ struct SessionDetailSheet: View {
     @State private var conversation: SessionConversation?
     @State private var conversationFailed = false
 
+    private var live: CodingSession? {
+        WorkFeed(connection.session.work).sessions.first { $0.id == sessionID }
+    }
+
+    /// The live row, else the row the sheet was opened for. A T3 Code title is shown only from the live row: the agent
+    /// drops its rows when the owner stops sharing titles.
     private var session: CodingSession {
-        WorkFeed(connection.session.work).sessions.first { $0.id == sessionID } ?? fallback
+        if let live { return live }
+        var s = fallback
+        if s.agent == .t3 { s.title = nil }
+        return s
     }
 
     var body: some View {
