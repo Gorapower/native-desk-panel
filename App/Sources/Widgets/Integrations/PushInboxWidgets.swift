@@ -94,7 +94,8 @@ struct PushValueWidget: View {
 }
 
 /// Notifications (`inbox`): the last 30 notifications this host sent this phone (its `notify` events, phone-local
-/// in the host's store). Clear empties this host's inbox on this phone only.
+/// in the host's store) and, for this session only, the last 30 of the computer's own (`source: "computer"`, never
+/// stored). Clear empties this host's inbox on this phone only.
 struct InboxWidget: View {
     let context: WidgetContext
 

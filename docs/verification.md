@@ -19,9 +19,9 @@ Proof simulators: iPhone 17 / iOS 27.2 and iPad mini (A17 Pro) / iOS 27.0 (Xcode
 mini over SSH). A few early widget passes also used an iPhone 17e or iPhone 18 Pro on iOS 27.2. The screenshots taken
 during the build are in git history (`docs/proof/`, removed after phase 2); the README keeps a few.
 
-Last full run (test cleanup, 2026-12-11): `kit-test` 598 run, 4 skipped (the stock-agent tests without a pairing link),
-0 failures; `sim-test` 597 passed, 4 skipped; `app-test` 10 passed; `build` green;
-`Tools/l10n/l10n.py check` 1428 texts in 24 languages, 0 problems.
+Last full run (computer notifications, 2026-12-14): `kit-test` 600 run, 4 skipped (the stock-agent tests without a
+pairing link), 0 failures; `app-test` 10 passed; `build` green; `Tools/l10n/l10n.py check` 1429 texts in 24 languages,
+0 problems (`sim-test`, optional, last run 2026-12-11: 597 passed, 4 skipped).
 
 ## Agent versions
 

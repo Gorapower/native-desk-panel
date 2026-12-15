@@ -155,8 +155,8 @@ the same way, touching only its own files, so changes to different areas do not 
 Every event a host's `HostSession` delivers (once, in order, `EventSequencer`) goes through that host's
 `HostEvents` (`connection.events`, `Kit/Events/`). It reads the event for this phone's device id into a
 `PanelCommand` (`notify`, `goto`, `step`, `back`, `refresh`, `reload`, `other`), drops a `goto` whose `devices`
-names other phones, adds each `notify` to the host's `inbox` (last 30, in its `HostLocalStore`), then calls the
-subscribers. To react to events, subscribe and keep the returned `HostEventSubscription`:
+names other phones, adds each `notify` to the host's `inbox` (last 30, in its `HostLocalStore`; the computer's own notifications,
+`source: "computer"`, only in memory for the session, never stored), then calls the subscribers. To react to events, subscribe and keep the returned `HostEventSubscription`:
 
 ```swift
 let subscription = connection.events.subscribe { command in
@@ -258,7 +258,7 @@ Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'gene
 Tools/mac-remote.sh sim-test   # optional: the kit tests again on the iPhone 17 simulator (xcodebuild -scheme DeskPanelKit)
 ```
 
-Expected: `kit-test` ends with `Executed 598 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
+Expected: `kit-test` ends with `Executed 600 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). The required path is `kit-test`, `app-test` and `build`; `sim-test` is optional (the kit has no
 iOS-only branch those tests reach, and the Keychain is covered by `app-test`). With `-quiet`, `sim-test`/`app-test`
 print nothing on success; read the result with:
@@ -286,6 +286,7 @@ curl 'localhost:18767/notify?title=Hi'   # an event -> "Last event: Hi"
 curl localhost:18767/restart      # evSeq restarts; raise it first with two notifies so the drop is visible
 curl localhost:18767/config/bump  # cfgVersion changes -> the app reloads /api/config
 curl 'localhost:18767/notify?title=Hi&level=error&sound=1&page=ai'   # a toast (level, chime, vibration, page switch)
+curl 'localhost:18767/notify?title=Mail&source=computer&app=Mail&more=3'   # the computer's own: session only, never stored
 curl 'localhost:18767/goto?page=music&countdown=5'   # "Switching to Music in 5…" (&device=<id> targets one phone)
 curl localhost:18767/goto/next                       # relative step (also /goto/prev)
 curl 'localhost:18767/rule/on?id=focus&page=focus&priority=7&countdown=3'   # a held rule switch; id joins state.rules

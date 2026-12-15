@@ -50,11 +50,6 @@ public struct NotificationInbox: Equatable, Sendable, Codable {
         case entries
     }
 
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(entries: try container.decode([Entry].self, forKey: .entries))
-    }
-
     /// Encodes only the entries that may be stored: the session-only ones are left out.
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)

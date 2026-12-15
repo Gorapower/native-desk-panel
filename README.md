@@ -56,6 +56,7 @@ What each upstream feature maps to, and its verification status, is in
 | 0.10.19 (Linux x64 release zip) | Fixtures recorded from the stock agent for each area that has agent routes, and live runs of the four stock-agent tests against an isolated agent (pairing, pinned TLS, stream and live events, the USB relay with a simulated dialer, the Control Deck with harmless marker shortcuts, battery report, agent-fed reads, a webhook push); both simulators paired with it for All Computers |
 | 0.10.13 (Linux x64 release zip) | The same four stock-agent tests (2026-12-08); routes added in 0.10.14 (`/api/websites`, the equalizer) are absent, as expected |
 | 0.10.14 – 0.10.18 | Source reading only: every change after 0.10.13 is additive |
+| 0.11.1 computer notifications | Source reading only: `notify` with `source: "computer"` is shown and listed for the session, never stored on the phone (fixture written from the agent's source) |
 | Windows and macOS agents | Not run: their own features are checked against fixtures written from the agent's source |
 | Gorapower/phonebox fork (main `6f45960c`) | T3 Code rows and the Summary layout of AI sessions, from fixtures written from the fork; stock agents send neither and behave as before |
 
