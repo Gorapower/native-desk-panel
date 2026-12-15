@@ -6,7 +6,7 @@ import Foundation
 /// What one delivered `PanelEvent` asks of the panel that shows its host, read from the event's `data`.
 ///
 /// Kinds the panel acts on (agent-compatibility.md › Reading state):
-/// - `notify {title,text,level,wake,sound,vibrate,page,countdown,seconds}` → `.notify`
+/// - `notify {title,text,level,wake,sound,vibrate,page,countdown,seconds,source,app,more}` → `.notify`
 /// - `goto {page,rule,name,detail,priority,countdown,hold,now,devices}` → `.goto`; `goto {step:"next"|"prev"}` → `.step`
 /// - `back {rule}` → `.back`
 /// - `refresh`, `reload` → `.refresh`, `.reload` (the session reloads its resources itself)
@@ -138,10 +138,13 @@ public struct PanelNotification: Equatable, Sendable {
     public var countdown: Double?
     /// How long the toast stays up (default 5 s, at least 1).
     public var seconds: Double
+    /// One of the computer's own desktop notifications (`source: "computer"`, Linux, agent 0.11.1): shown, and kept
+    /// in the inbox for this session only, never stored on the phone.
+    public var fromComputer: Bool
 
     public init(title: String = "", text: String = "", level rawLevel: String = "info", wake: Bool = false,
                 sound: Bool? = nil, vibrate: Bool = true, page: String? = nil, countdown: Double? = nil,
-                seconds: Double = 5) {
+                seconds: Double = 5, fromComputer: Bool = false) {
         self.title = title
         self.text = text
         self.rawLevel = rawLevel
@@ -157,6 +160,7 @@ public struct PanelNotification: Equatable, Sendable {
         self.page = page
         self.countdown = countdown.map { min(30, max(0, $0)) }
         self.seconds = max(1, seconds)
+        self.fromComputer = fromComputer
     }
 
     init(_ data: JSONValue) {
@@ -167,10 +171,17 @@ public struct PanelNotification: Equatable, Sendable {
         default: page = nil
         }
         let seconds = data["seconds"]?.lenientDouble ?? 0
-        self.init(title: data["title"]?.stringValue ?? "", text: data["text"]?.stringValue ?? "",
+        let fromComputer = data["source"]?.stringValue == "computer"
+        var title = data["title"]?.stringValue ?? ""
+        // The computer's summary of notifications its burst limit held back, said in this phone's language.
+        if fromComputer, let more = data["more"]?.int64Value, more > 0, let app = data["app"]?.stringValue {
+            title = L("\(more) more from \(app)")
+        }
+        self.init(title: title, text: data["text"]?.stringValue ?? "",
                   level: data["level"]?.stringValue ?? "info", wake: data["wake"]?.boolValue == true,
                   sound: data["sound"]?.boolValue, vibrate: data["vibrate"]?.boolValue != false, page: page,
-                  countdown: data["countdown"]?.lenientDouble, seconds: seconds > 0 ? seconds : 5)
+                  countdown: data["countdown"]?.lenientDouble, seconds: seconds > 0 ? seconds : 5,
+                  fromComputer: fromComputer)
     }
 
     /// The page request a notification with `page` makes: named after its title, with its own countdown.

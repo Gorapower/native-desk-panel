@@ -19,9 +19,9 @@ Proof simulators: iPhone 17 / iOS 27.2 and iPad mini (A17 Pro) / iOS 27.0 (Xcode
 mini over SSH). A few early widget passes also used an iPhone 17e or iPhone 18 Pro on iOS 27.2. The screenshots taken
 during the build are in git history (`docs/proof/`, removed after phase 2); the README keeps a few.
 
-Last full run (test cleanup, 2026-12-11): `kit-test` 598 run, 4 skipped (the stock-agent tests without a pairing link),
-0 failures; `sim-test` 597 passed, 4 skipped; `app-test` 10 passed; `build` green;
-`Tools/l10n/l10n.py check` 1428 texts in 24 languages, 0 problems.
+Last full run (computer notifications, 2026-12-14): `kit-test` 600 run, 4 skipped (the stock-agent tests without a
+pairing link), 0 failures; `app-test` 10 passed; `build` green; `Tools/l10n/l10n.py check` 1429 texts in 24 languages,
+0 problems (`sim-test`, optional, last run 2026-12-11: 597 passed, 4 skipped).
 
 ## Agent versions
 
@@ -30,6 +30,7 @@ Last full run (test cleanup, 2026-12-11): `kit-test` 598 run, 4 skipped (the sto
 | **0.10.19** (Linux x64) | Exercised for each area with agent routes (below), at the phase 1 gate and for All Computers. Failover and manual addresses (S14) were checked with unit tests and fake agents only | The four stock tests passed: `StockAgentIntegrationTests` (pair, pinned TLS, wrong pin refused before sending, `/api/state`, wrong key refused, `/api/stream` with a live `notify`, config matching `cfgVersion`, the stream over the USB relay with a simulated dialer, then back on Wi-Fi), `StockDeckIntegrationTests` (tap, long press, toggle, cycle and value, each writing a marker file; refusals), `StockPhoneIntegrationTests` (battery report into the charge guard, claim and `/api/wake/macs` MACs, dictation refused), `StockIntegrationsTests` (every agent-fed read, refusals, a webhook push reaching the session). Fixtures recorded from it per area (below) |
 | **0.10.13** (Linux x64) | Exercised at the phase 1 gate (2026-12-08) with `NDP_STOCK_AGENT_VERSION=0.10.13` | The same four tests passed; `/api/websites` and the equalizer (added in 0.10.14) are absent, as expected |
 | 0.10.14 – 0.10.18 | Source reading only | Every change after 0.10.13 is additive ([agent-compatibility.md](agent-compatibility.md)); not run |
+| 0.11.1 computer notifications | Source reading only (`A/Unix/ComputerNotifications.cs`, `www/main.js` handleNotify) | `notify` with `source: "computer"` and its burst summary (`synthetic/events/computer-notifications.sse`): shown and listed for the session, never stored (`EventsTests`); not run live |
 | Windows and macOS builds | Not run | Windows- and macOS-only behaviour is fixture-proven from the agent's C# records (V-1, V-2) |
 | Gorapower/phonebox fork, main `6f45960c` | Fixtures written from the fork's `T3Sessions.cs` and `widgets/basic.js` | AI sessions rows with tool `t3` and the sessions widget's `layout: "summary"` (`synthetic/ai/work-t3.json`, `synthetic/config/ai-summary.json`); not run live. The owner's iPad runs against this fork (reports 0.11.0) |
 

@@ -141,6 +141,56 @@ final class EventsTests: XCTestCase {
         withExtendedLifetime((subA, subB)) {}
     }
 
+    /// The computer's own desktop notifications (`source: "computer"`, agent 0.11.1) reach the panel and the inbox
+    /// for this session, but never the phone's storage (upstream `www/main.js` handleNotify, `note.transient`).
+    func testComputerNotificationsAreShownButNeverStored() throws {
+        let local = InMemoryHostLocalState()
+        let a = connection(device: "phoneA1", local: local)
+        var got: [PanelNotification] = []
+        let sub = a.events.subscribe { if case let .notify(n) = $0 { got.append(n) } }
+
+        try replay("synthetic/events/computer-notifications.sse", into: a)
+
+        XCTAssertEqual(got.map(\.title), ["Backup done", "New message", "4 more from Thunderbird", "Build broke"],
+                       "every notification is delivered live")
+        XCTAssertEqual(got.map(\.fromComputer), [false, true, true, false])
+        XCTAssertEqual(a.events.inbox.entries.map(\.title),
+                       ["Build broke", "4 more from Thunderbird", "New message", "Backup done"],
+                       "listed in the inbox for this session")
+        XCTAssertEqual(a.events.inbox.entries.map(\.sessionOnly), [false, true, true, false])
+
+        let stored = try XCTUnwrap(local.load(a.id)[NotificationInbox.storeKey])
+        XCTAssertEqual(try JSONDecoder().decode(NotificationInbox.self, from: stored).entries.map(\.title),
+                       ["Build broke", "Backup done"], "only the other sources are stored")
+        let text = String(decoding: stored, as: UTF8.self)
+        for secret in ["Thunderbird", "New message", "lunch"] {
+            XCTAssertFalse(text.contains(secret), "\(secret) reached the store")
+        }
+
+        // After a relaunch only the stored ones come back.
+        let again = connection(device: "phoneA1", local: local)
+        XCTAssertEqual(again.events.inbox.entries.map(\.title), ["Build broke", "Backup done"])
+        withExtendedLifetime(sub) {}
+    }
+
+    func testComputerSummaryTitleNeedsAllItsFields() {
+        func title(_ json: String) throws -> String? {
+            let event = try AgentStateDecoder.decode(PanelEvent.self, from: Data(json.utf8))
+            guard case let .notify(n)? = PanelCommand(event, deviceID: "p") else { return nil }
+            return n.title
+        }
+        XCTAssertEqual(try title(#"{"seq":1,"kind":"notify","data":{"title":"sent","source":"computer","app":"Mail","more":2}}"#),
+                       "2 more from Mail")
+        XCTAssertEqual(try title(#"{"seq":1,"kind":"notify","data":{"title":"sent","source":"webhook","app":"Mail","more":2}}"#),
+                       "sent", "only the computer's summary")
+        XCTAssertEqual(try title(#"{"seq":1,"kind":"notify","data":{"title":"sent","source":"computer","app":"Mail","more":0}}"#),
+                       "sent")
+        XCTAssertEqual(try title(#"{"seq":1,"kind":"notify","data":{"title":"sent","source":"computer","app":"Mail","more":"2"}}"#),
+                       "sent", "a count only as a number")
+        XCTAssertEqual(try title(#"{"seq":1,"kind":"notify","data":{"title":"sent","source":"computer","more":2}}"#),
+                       "sent", "and only with the app")
+    }
+
     func testOtherPhonesTargetedGotoIsDropped() throws {
         let b = connection(device: "phoneB2")
         var got: [PanelCommand] = []
@@ -180,12 +230,26 @@ final class EventsTests: XCTestCase {
         XCTAssertEqual(session.stateRevision, 2, "a state without ts is applied")
     }
 
-    func testInboxKeepsTheLastThirty() {
+    func testInboxKeepsTheLastThirty() throws {
         var inbox = NotificationInbox()
         for i in 1...35 { inbox.add(PanelNotification(title: "n\(i)"), at: t0.addingTimeInterval(Double(i))) }
         XCTAssertEqual(inbox.entries.count, NotificationInbox.capacity)
         XCTAssertEqual(inbox.entries.first?.title, "n35")
         XCTAssertEqual(inbox.entries.last?.title, "n6")
+        inbox.clear()
+        XCTAssertTrue(inbox.isEmpty)
+
+        // The computer's session-only notifications have their own 30, apart from the stored ones.
+        for i in 1...35 {
+            inbox.add(PanelNotification(title: "n\(i)"), at: t0.addingTimeInterval(Double(i)))
+            inbox.add(PanelNotification(title: "c\(i)", fromComputer: true), at: t0.addingTimeInterval(Double(i)))
+        }
+        XCTAssertEqual(inbox.entries.filter(\.sessionOnly).map(\.title).first, "c35")
+        XCTAssertEqual(inbox.entries.filter(\.sessionOnly).count, NotificationInbox.capacity)
+        XCTAssertEqual(inbox.entries.filter { !$0.sessionOnly }.count, NotificationInbox.capacity)
+        XCTAssertEqual(inbox.entries.last?.title, "n6")
+        let decoded = try JSONDecoder().decode(NotificationInbox.self, from: JSONEncoder().encode(inbox))
+        XCTAssertEqual(decoded.entries.map(\.title), (6...35).reversed().map { "n\($0)" })
         inbox.clear()
         XCTAssertTrue(inbox.isEmpty)
     }

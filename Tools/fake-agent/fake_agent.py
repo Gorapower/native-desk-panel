@@ -1340,6 +1340,11 @@ def control_server(agent, port):
                     data["page"] = query["page"][0]
                 if "countdown" in query:
                     data["countdown"] = number(query["countdown"][0])
+                for field in ("source", "app"):  # source=computer: one of the computer's own (0.11.1)
+                    if field in query:
+                        data[field] = query[field][0]
+                if "more" in query:
+                    data["more"] = number(query["more"][0])
                 event = agent.emit("notify", data)
                 log(f"queued notification seq {event['seq']}")
             elif url.path in ("/goto/next", "/goto/prev"):

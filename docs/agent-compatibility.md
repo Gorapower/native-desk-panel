@@ -212,6 +212,12 @@ media, audio, mediaAudio, ping, rules, rulesPaused, privacy, obs, toggles, cycle
 (`{page,rule?,name,detail,priority,countdown,hold,devices?}` or `{step:"next"|"prev"}`), `back` (`{rule}`), `refresh`,
 `reload`, `approval`, `approval-done`, `push`.
 
+Since 0.11.1 a Linux agent can mirror the computer's own desktop notifications (opt-in, `A/Unix/ComputerNotifications.cs`)
+as `notify` with `source: "computer"`, `app` and `key`, and a burst summary with `more` (the held count; the phone says
+"{n} more from {app}" in its own language). The agent promises they are shown for the session and never stored on the
+phone (PRIVACY.md): the app lists them in the inbox in memory only, up to 30 apart from the stored 30, like the panel
+(`www/main.js` handleNotify, `note.transient`).
+
 ### Commands
 
 Panel commands are `POST` with arguments in the query string and an empty body (`A/Program.cs:66-68`). JSON bodies
