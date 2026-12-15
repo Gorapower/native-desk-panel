@@ -9,7 +9,8 @@ import Observation
 /// - Every event `HostSession` delivers (once, in order; see `EventSequencer`) is read into a `PanelCommand` for this
 ///   phone's device id. A `goto` naming other phones is dropped here.
 /// - A `notify` is added to `inbox` (the last 30, kept in the host's `HostLocalStore`) whether or not the host is on
-///   screen.
+///   screen. One of the computer's own desktop notifications (`source: "computer"`) is listed for this session only
+///   and never written to the store.
 /// - Then each subscriber gets the command, in subscription order. The panel showing this host subscribes for page
 ///   switches, toasts, chimes and vibration; the display slice (S13) subscribes for `notify.wake`.
 ///
@@ -65,7 +66,8 @@ public final class HostEvents {
         guard let command = PanelCommand(event, deviceID: deviceID) else { return }
         if case let .notify(notification) = command {
             inbox.add(notification, at: now())
-            store.set(inbox, for: NotificationInbox.storeKey)
+            // the computer's own notifications are never stored on the phone; adding one leaves the stored list as is
+            if !notification.fromComputer { store.set(inbox, for: NotificationInbox.storeKey) }
         }
         for subscriber in subscribers { subscriber.handler(command) }
     }

@@ -1,0 +1,15 @@
+event: state
+data: {"ts":1796721227200,"host":"Fixture-PC","os":"linux","cfgVersion":"cfg-1","pushVersion":1,"evSeq":0,"events":[]}
+
+event: event
+data: {"seq":1,"kind":"notify","data":{"title":"Backup done","text":"412 files","level":"ok"},"at":1796721229196}
+
+event: event
+data: {"seq":2,"kind":"notify","data":{"title":"New message","text":"Alex: lunch at noon?","app":"Thunderbird","source":"computer","key":"thunderbird-7"},"at":1796721229205}
+
+event: event
+data: {"seq":3,"kind":"notify","data":{"title":"4 more from Thunderbird","text":"","app":"Thunderbird","more":4,"source":"computer","key":"burst-thunderbird-1796721229205"},"at":1796721239210}
+
+event: event
+data: {"seq":4,"kind":"notify","data":{"title":"Build broke","text":"main #812","level":"error"},"at":1796721239300}
+
