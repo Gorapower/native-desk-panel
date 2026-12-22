@@ -13,65 +13,57 @@ struct GitHubStarsWidget: View {
                                                                        interval: { _ in GitHubStarsAnswer.interval }))
     }
 
+    @Environment(\.widgetSpace) private var space
+    /// The count goes under the name.
+    private var isNarrow: Bool { space.size.width < 150 }
     private var changes: Bool { DeckOptions(context.options).bool("changes") ?? true }
 
     var body: some View {
-        IntegrationCard(title: DeckOptions(context.options).title ?? L("GitHub stars"), symbol: "star", feed: feed) { answer in
-            if let updated = answer.repos.compactMap(\.updated).max() {
-                Text(CalendarText.time(Date(timeIntervalSince1970: Double(updated) / 1000)))
-                    .font(.caption2).foregroundStyle(.secondary)
-            }
-        } content: { answer in
+        ServiceCard(title: DeckOptions(context.options).title ?? L("GitHub stars"), symbol: "star.fill", tint: .yellow, note: { answer in
+            answer.repos.compactMap(\.updated).max().map { CalendarText.time(Date(timeIntervalSince1970: Double($0) / 1000)) } ?? ""
+        }, feed: feed) { answer in
             let rows = GitHubStars.rows(options: context.options, answer: answer)
             if rows.isEmpty {
                 WidgetMessage(text: GitHubStars.empty, symbol: "star")
             } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(Array(rows.enumerated()), id: \.offset) { _, row in repoRow(row) }
-                    }
-                }
-                .scrollBounceBehavior(.basedOnSize)
+                WidgetRows(data: IndexedRow.rows(rows), scrolls: true) { repoRow($0.value) }.fillsRowCard()
             }
         }
     }
 
-    @ViewBuilder
     private func repoRow(_ row: GitHubStars.Row) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                if row.repo != nil {
-                    Text(row.owner + "/").font(.caption).foregroundStyle(.secondary)
+        let problem = row.repo == nil ? GitHubStars.notARepo : row.found.flatMap(GitHubStars.problem)
+        return WidgetRow(title: row.name, titleNote: row.repo == nil || isNarrow ? "" : row.owner, detail: detail(row, problem: problem)) {
+            if problem != nil { StatusMark(tone: .warning) }
+        } trailing: {
+            if let stars = row.found?.stars, !isNarrow {
+                HStack(spacing: 3) {
+                    Text(stars.formatted()).font(.subheadline.weight(.semibold))
+                    Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow).accessibilityHidden(true)
                 }
-                Text(row.name).font(.callout.weight(.semibold)).lineLimit(1)
-                Spacer(minLength: 6)
-                if let stars = row.found?.stars {
-                    Label(stars.formatted(), systemImage: "star.fill").font(.callout.weight(.semibold)).monospacedDigit()
-                        .labelStyle(.titleAndIcon)
-                }
-            }
-            if row.repo == nil {
-                Text(GitHubStars.notARepo).font(.caption2).foregroundStyle(.orange)
-            } else if let found = row.found, let problem = GitHubStars.problem(found) {
-                Text(problem).font(.caption2).foregroundStyle(.orange).lineLimit(2)
-            } else if row.found?.stars == nil {
-                Text("Loading…").font(.caption2).foregroundStyle(.secondary)
-            } else if changes, let found = row.found {
-                HStack(spacing: 6) {
-                    if let today = found.today { chip(L("\(GitHubStars.change(today)) today"), today) }
-                    if let week = found.week, let days = found.weekDays { chip(L("\(GitHubStars.change(week)) in \(days) days"), week) }
-                }
+                .lineLimit(1)
+                .fixedSize()
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
-    private func chip(_ text: String, _ n: Int) -> some View {
-        Text(text)
-            .font(.caption2.weight(.semibold)).monospacedDigit()
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill((n > 0 ? Color.green : n < 0 ? Color.red : Color.gray).opacity(0.18)))
-            .foregroundStyle(n > 0 ? Color.green : n < 0 ? Color.red : Color.secondary)
+    /// Why there is no count, or today's and the week's change. Always there, so that all rows have one height.
+    private func detail(_ row: GitHubStars.Row, problem: String?) -> Text {
+        if let problem { return Text(problem) }
+        guard let found = row.found, found.stars != nil else { return Text("Loading…") }
+        var parts: [Text] = []
+        if isNarrow, let stars = found.stars {
+            parts.append(Text(Image(systemName: "star.fill")).foregroundStyle(.yellow) + Text(" " + stars.formatted()).foregroundStyle(.primary))
+        }
+        guard changes else { return parts.first ?? Text(verbatim: " ") }
+        if let today = found.today { parts.append(change(L("\(GitHubStars.change(today)) today"), today)) }
+        if let week = found.week, let days = found.weekDays { parts.append(change(L("\(GitHubStars.change(week)) in \(days) days"), week)) }
+        guard let first = parts.first else { return Text(verbatim: " ") }
+        return parts.dropFirst().reduce(first) { $0 + Text(verbatim: " · ") + $1 }
+    }
+
+    private func change(_ text: String, _ n: Int) -> Text {
+        Text(text).foregroundStyle(n > 0 ? Color.green : n < 0 ? Color.red : Color.secondary)
     }
 }
 
@@ -94,14 +86,8 @@ struct WebsitesWidget: View {
             if options.hidden(feed.value), feed.lastError == nil {
                 Color.clear.watching([feed]).accessibilityHidden(true)
             } else {
-                IntegrationCard(title: DeckOptions(context.options).title ?? L("Websites"), symbol: "globe", feed: feed) { answer in
-                    let down = options.shown(answer.sites).filter { $0.state == "down" }.count
-                    if down > 0 {
-                        Text(L("\(down) down")).font(.caption2.weight(.semibold)).foregroundStyle(.red)
-                    } else if let checked = answer.sites.compactMap(\.checked).max() {
-                        Text(CalendarText.time(Date(timeIntervalSince1970: Double(checked) / 1000)))
-                            .font(.caption2).foregroundStyle(.secondary)
-                    }
+                ServiceCard(title: title, symbol: "globe", tint: .blue, note: { down($0) > 0 ? "" : checked($0) }, feed: feed) { answer in
+                    if down(answer) > 0 { Tag(text: L("\(down(answer)) down"), tint: .red) }
                 } content: { answer in
                     let shown = options.shown(answer.sites)
                     if !answer.enabled {
@@ -109,26 +95,55 @@ struct WebsitesWidget: View {
                     } else if shown.isEmpty {
                         WidgetMessage(text: L("No sites. Add them in the computer’s settings (General › Website status)."), symbol: "globe")
                     } else {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 6) {
-                                ForEach(shown) { site in
-                                    HStack(spacing: 8) {
-                                        IntegrationDot(color: site.state == "up" ? IntegrationTone.good
-                                                : site.state == "down" ? IntegrationTone.bad : IntegrationTone.off)
-                                        Text(site.name).font(.callout.weight(.medium)).lineLimit(1)
-                                        Spacer(minLength: 4)
-                                        Text(site.detail(times: options.times)).font(.caption).monospacedDigit()
-                                            .foregroundStyle(site.state == "down" ? Color.red : Color.secondary).lineLimit(1)
-                                    }
-                                    .accessibilityElement(children: .combine)
-                                }
-                            }
-                        }
-                        .scrollBounceBehavior(.basedOnSize)
+                        SiteRows(title: title, sites: shown, down: down(answer), checked: checked(answer), times: options.times)
                     }
                 }
                 .widgetCard()
             }
         }
+    }
+
+    private var title: String { DeckOptions(context.options).title ?? L("Websites") }
+
+    private func down(_ answer: WebsitesAnswer) -> Int { options.shown(answer.sites).filter { $0.state == "down" }.count }
+
+    private func checked(_ answer: WebsitesAnswer) -> String {
+        answer.sites.compactMap(\.checked).max().map { CalendarText.time(Date(timeIntervalSince1970: Double($0) / 1000)) } ?? ""
+    }
+}
+
+private struct SiteRows: View {
+    let title: String
+    let sites: [WebsiteStatus]
+    let down: Int
+    let checked: String
+    let times: Bool
+    @Environment(\.widgetSpace) private var space
+
+    private enum Row: Identifiable {
+        case summary, site(WebsiteStatus)
+
+        var id: String {
+            switch self {
+            case .summary: return "summary"
+            case let .site(site): return "site/" + site.id
+            }
+        }
+    }
+
+    var body: some View {
+        // A card of one row has no header: it starts with what the header says.
+        let isRow = space.size.height < 72
+        WidgetRows(data: (isRow ? [.summary] : []) + sites.map(Row.site), spacing: 1, scrolls: true) { row in
+            switch row {
+            case .summary:
+                WidgetRow(title: title, note: down > 0 ? L("\(down) down") : checked) { StatusMark(tone: down > 0 ? .bad : .good) }
+            case let .site(site):
+                WidgetRow(title: site.name, note: site.detail(times: times)) {
+                    StatusMark(tone: site.state == "up" ? .good : site.state == "down" ? .bad : .off)
+                }
+            }
+        }
+        .fillsRowCard()
     }
 }

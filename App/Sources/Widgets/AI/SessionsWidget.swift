@@ -7,69 +7,88 @@ import SwiftUI
 struct SessionsWidget: View {
     let context: WidgetContext
     @State private var selected: CodingSession?
+    @Environment(\.widgetSpace) private var space
 
-    private var feed: WorkFeed { WorkFeed(context.session.work) }
     private var layout: SessionsLayout { SessionsLayout(option: context.options["layout"]?.stringValue) }
 
     var body: some View {
-        if layout == .summary {
-            SessionsSummaryView(context: context, selected: $selected)
-                .padding(10)
-                .aiWidgetFill()
-                .sheet(item: $selected) { session in
-                    SessionDetailSheet(connection: context.connection, sessionID: session.id, fallback: session)
-                }
-                .accessibilityIdentifier("ai-sessions")
-        } else {
-            standard
-        }
-    }
-
-    @ViewBuilder private var standard: some View {
-        let feed = feed
-        let sessions = feed.ordered
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("AI SESSIONS").font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                Spacer(minLength: 4)
-                CountChip(count: feed.counts.working, label: L("working"), color: .green)
-                CountChip(count: feed.counts.waiting, label: L("waiting"), color: .orange)
-                CountChip(count: feed.counts.idle, label: L("idle"), color: .gray)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("sessions-counts")
-            if context.session.work == nil {
-                AIWidgetNote(text: context.session.unavailable.contains(.work) ? L("Not shared by this computer") : L("Loading…"))
-            } else if sessions.isEmpty {
-                AIWidgetNote(text: L("No coding sessions running"))
-            } else if layout == .list || context.place.w < 4 {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        ForEach(sessions) { s in
-                            Button { selected = s } label: { SessionRow(session: s, offset: context.connection.prompts.queue.offset) }
-                                .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .scrollBounceBehavior(.basedOnSize)
+        Group {
+            if layout == .summary {
+                SessionsSummaryView(context: context, selected: $selected)
             } else {
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 8)], spacing: 8) {
-                        ForEach(sessions) { s in
-                            Button { selected = s } label: { SessionTile(session: s) }
-                                .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .scrollBounceBehavior(.basedOnSize)
+                standard
             }
         }
-        .padding(10)
-        .aiWidgetFill()
         .sheet(item: $selected) { session in
             SessionDetailSheet(connection: context.connection, sessionID: session.id, fallback: session)
         }
         .accessibilityIdentifier("ai-sessions")
+    }
+
+    private var standard: some View {
+        let feed = WorkFeed(context.session.work)
+        let sessions = feed.ordered
+        let counts = HStack(spacing: 10) {
+            SessionCount(count: feed.counts.working, activity: .working, label: L("working"))
+            SessionCount(count: feed.counts.waiting, activity: .waiting, label: L("waiting"))
+            SessionCount(count: feed.counts.idle, activity: .idle, label: L("idle"))
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("sessions-counts")
+        // In a narrow card the counts say more than half a title.
+        let isNarrow = space.size.width < 200
+        return ControlCard(title: isNarrow ? "" : L("AI sessions"), symbol: "sparkles", tint: .purple) {
+            counts
+        } content: {
+            VStack(alignment: .leading, spacing: 6) {
+                if isNarrow { counts }
+                list(sessions)
+            }
+        }
+        .accessibilityLabel(L("AI sessions"))
+    }
+
+    private func list(_ sessions: [CodingSession]) -> some View {
+        Group {
+            if context.session.work == nil {
+                SessionsMissing(context: context)
+            } else if sessions.isEmpty {
+                WidgetMessage(text: L("No coding sessions running"), symbol: "sparkles")
+            } else if layout == .list || context.place.w < 4 {
+                WidgetRows(data: sessions, spacing: 6, scrolls: true) { s in
+                    Button { selected = s } label: {
+                        WidgetRow(title: s.displayName, detail: Text(s.statusText),
+                                  note: s.since > 0 ? AIFormat.ago(agentMs: s.since, offset: context.connection.prompts.queue.offset) : "") {
+                            AgentMark(agent: s.agent, size: 28)
+                        } trailing: {
+                            SessionMark(activity: s.activity)
+                        }
+                    }
+                    .buttonStyle(PressedStyle())
+                    .accessibilityIdentifier("session-\(s.id)")
+                }
+            } else {
+                ControlGrid(items: sessions, minWidth: 124, maxHeight: 104, minHeight: 78) { s in
+                    Button { selected = s } label: { SessionTile(session: s) }
+                        .buttonStyle(PressedStyle())
+                        .accessibilityIdentifier("session-\(s.id)")
+                }
+            }
+        }
+    }
+}
+
+/// Why there are no sessions to show yet.
+private struct SessionsMissing: View {
+    let context: WidgetContext
+
+    var body: some View {
+        if context.session.unavailable.contains(.work) {
+            WidgetMessage(text: L("Not shared by this computer"), symbol: "lock.fill")
+        } else {
+            WidgetMessage(text: L("Loading…"), isLoading: true)
+        }
     }
 }
 
@@ -79,36 +98,28 @@ private struct SessionsSummaryView: View {
     let context: WidgetContext
     @Binding var selected: CodingSession?
 
-    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 40
-    private static let rowGap: CGFloat = 6
-
     var body: some View {
         let countsOnly = SessionsSummary.countsOnly(w: context.place.w, h: context.place.h)
-        VStack(alignment: .leading, spacing: 8) {
-            if !countsOnly {
-                Text("AI SESSIONS").font(.caption.weight(.bold)).foregroundStyle(.secondary)
-            }
+        ControlCard(title: countsOnly ? "" : L("AI sessions"), symbol: "sparkles", tint: .purple) {
             if context.session.work == nil {
-                AIWidgetNote(text: context.session.unavailable.contains(.work) ? L("Not shared by this computer") : L("Loading…"))
+                SessionsMissing(context: context)
             } else {
                 let summary = SessionsSummary(WorkFeed(context.session.work))
-                HStack(spacing: 6) {
-                    SummaryCount(count: summary.running, label: L("Running"), color: .green, compact: countsOnly)
-                    SummaryCount(count: summary.needsInput, label: L("Needs input"), color: .orange, compact: countsOnly)
-                    SummaryCount(count: summary.finished, label: L("Finished"), color: .blue, compact: countsOnly)
-                }
-                .frame(maxHeight: countsOnly ? .infinity : nil)
-                .accessibilityIdentifier("sessions-summary-counts")
-                if !countsOnly {
-                    GeometryReader { geo in
-                        let fit = max(0, Int((geo.size.height + Self.rowGap) / (rowHeight + Self.rowGap)))
-                        VStack(spacing: Self.rowGap) {
-                            ForEach(summary.actions.prefix(fit)) { s in
-                                Button { selected = s } label: { SummaryRow(session: s).frame(height: rowHeight) }
-                                    .buttonStyle(.plain)
-                            }
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: countsOnly ? 4 : 8) {
+                        SummaryCount(count: summary.running, activity: .working, label: L("Running"), compact: countsOnly)
+                        SummaryCount(count: summary.needsInput, activity: .waiting, label: L("Needs input"), compact: countsOnly)
+                        SummaryCount(count: summary.finished, activity: .done, label: L("Finished"), compact: countsOnly)
+                    }
+                    .frame(maxHeight: countsOnly ? .infinity : nil)
+                    .fixedSize(horizontal: false, vertical: !countsOnly)
+                    .accessibilityIdentifier("sessions-summary-counts")
+                    if !countsOnly {
+                        WidgetRows(data: summary.actions) { s in
+                            Button { selected = s } label: { SummaryRow(session: s) }
+                                .buttonStyle(PressedStyle())
+                                .accessibilityIdentifier("summary-session-\(s.id)")
                         }
-                        .frame(maxWidth: .infinity, alignment: .top)
                     }
                 }
             }
@@ -116,29 +127,40 @@ private struct SessionsSummaryView: View {
     }
 }
 
+/// A count as a tile, like the lists in Reminders.
 private struct SummaryCount: View {
     let count: Int
+    let activity: CodingSession.Activity
     let label: String
-    let color: Color
     let compact: Bool
 
     var body: some View {
-        VStack(spacing: 2) {
-            Text(verbatim: "\(count)")
-                .font((compact ? Font.title3 : Font.title2).weight(.bold).monospacedDigit())
-                .foregroundStyle(count == 0 ? Color.secondary : Color.primary)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .multilineTextAlignment(.center)
+        VStack(alignment: compact ? .center : .leading, spacing: 2) {
+            if compact {
+                SessionMark(activity: activity)
+                number
+            } else {
+                HStack {
+                    SessionMark(activity: activity)
+                    Spacer(minLength: 4)
+                    number
+                }
+            }
+            Text(label).font(.caption).foregroundStyle(.secondary)
+                // A single word shrinks rather than breaks.
+                .lineLimit(label.contains(" ") ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(compact ? .center : .leading)
         }
-        .padding(.vertical, compact ? 2 : 6)
-        .frame(maxWidth: .infinity, maxHeight: compact ? .infinity : nil)
-        .background(color.opacity(count == 0 ? 0.05 : 0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.horizontal, compact ? 1 : 10)
+        .padding(.vertical, compact ? 4 : 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.tertiarySystemFill), in: ControlTile.shape)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(count) \(label)"))
+    }
+
+    private var number: some View {
+        Text(verbatim: "\(count)").font(compact ? .headline : .title2.weight(.semibold)).monospacedDigit()
+            .foregroundStyle(count == 0 ? Color.secondary : Color.primary)
     }
 }
 
@@ -148,34 +170,23 @@ private struct SummaryRow: View {
     var body: some View {
         let name = session.summaryName
         let meta = [session.agent.name, session.title.flatMap { $0 == name ? nil : $0 }].compactMap { $0 }.joined(separator: " · ")
-        HStack(spacing: 8) {
-            SessionStatusDot(session: session)
-            AgentMark(agent: session.agent, size: 20)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(meta).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            Text(session.statusText).font(.caption2).foregroundStyle(session.statusColor).lineLimit(1)
+        WidgetRow(title: name, detail: Text(meta), note: session.statusText) {
+            AgentMark(agent: session.agent, size: 28)
+        } trailing: {
+            SessionMark(activity: session.activity)
         }
-        .padding(.horizontal, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("summary-session-\(session.id)")
     }
 }
 
-private struct CountChip: View {
+private struct SessionCount: View {
     let count: Int
+    let activity: CodingSession.Activity
     let label: String
-    let color: Color
 
     var body: some View {
         HStack(spacing: 3) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            Text(verbatim: "\(count)").font(.caption.weight(.semibold).monospacedDigit())
+            SessionMark(activity: activity).imageScale(.small)
+            Text(verbatim: "\(count)").font(.footnote.weight(.semibold)).monospacedDigit()
         }
         .opacity(count == 0 ? 0.45 : 1)
         .accessibilityLabel(Text(verbatim: "\(count) \(label)"))
@@ -196,7 +207,29 @@ extension CodingSession {
         }
     }
 
-    var statusColor: Color {
+    var displayName: String { name.isEmpty ? (project.isEmpty ? agent.name : project) : name }
+}
+
+/// What a session is doing, as a symbol.
+private struct SessionMark: View {
+    let activity: CodingSession.Activity
+
+    var body: some View {
+        Image(systemName: symbol).font(.footnote).foregroundStyle(color).accessibilityHidden(true)
+    }
+
+    private var symbol: String {
+        switch activity {
+        case .waiting: return "exclamationmark.bubble.fill"
+        case .failed: return "xmark.circle.fill"
+        case .working: return "bolt.fill"
+        case .done: return "checkmark.circle.fill"
+        case .idle: return "moon.fill"
+        case .unknown: return "questionmark.circle"
+        }
+    }
+
+    private var color: Color {
         switch activity {
         case .waiting: return .orange
         case .failed: return .red
@@ -205,76 +238,29 @@ extension CodingSession {
         case .idle, .unknown: return .gray
         }
     }
-
-    var displayName: String { name.isEmpty ? (project.isEmpty ? agent.name : project) : name }
 }
 
-private struct SessionStatusDot: View {
-    let session: CodingSession
-
-    var body: some View {
-        Circle()
-            .fill(session.statusColor)
-            .frame(width: 9, height: 9)
-            .overlay {
-                if session.activity == .working || session.activity == .waiting {
-                    Circle().stroke(session.statusColor.opacity(0.4), lineWidth: 3).scaleEffect(1.7)
-                }
-            }
-    }
-}
-
+/// A session as a tile; one that waits for an answer is outlined.
 private struct SessionTile: View {
     let session: CodingSession
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 6) {
-                AgentMark(agent: session.agent, size: 22)
+                AgentMark(agent: session.agent, size: 24)
                 Spacer(minLength: 0)
-                SessionStatusDot(session: session)
+                SessionMark(activity: session.activity).imageScale(.large)
             }
+            Spacer(minLength: 2)
             Text(session.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
-            Text(session.statusText)
-                .font(.caption)
-                .foregroundStyle(session.activity == .waiting ? Color.orange : Color.secondary)
-                .lineLimit(2)
+            Text(session.statusText).font(.caption).foregroundStyle(.secondary).lineLimit(2).minimumScaleFactor(0.9)
         }
         .padding(10)
-        .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
-        .background(session.statusColor.opacity(session.activity == .idle ? 0.06 : 0.14),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .contentShape(Rectangle())
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(.tertiarySystemFill), in: ControlTile.shape)
+        .overlay { if session.activity == .waiting { ControlTile.shape.strokeBorder(.orange, lineWidth: 2) } }
+        .contentShape(ControlTile.shape)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("session-\(session.id)")
-    }
-}
-
-private struct SessionRow: View {
-    let session: CodingSession
-    let offset: TimeInterval
-
-    var body: some View {
-        HStack(spacing: 8) {
-            AgentMark(agent: session.agent, size: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(session.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(session.statusText).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            if session.since > 0 {
-                Text(AIFormat.ago(agentMs: session.since, offset: offset))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-            SessionStatusDot(session: session)
-        }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 8)
-        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("session-\(session.id)")
     }
 }
 
@@ -397,26 +383,6 @@ struct SessionDetailSheet: View {
             if key != nil { dismiss() }
         }
         .accessibilityIdentifier("session-detail")
-    }
-}
-
-/// A short note in an AI widget.
-struct AIWidgetNote: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-extension View {
-    /// Fills the widget's cells and never draws outside them, whatever the content's own size.
-    func aiWidgetFill() -> some View {
-        frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading).clipped()
     }
 }
 

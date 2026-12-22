@@ -112,7 +112,7 @@ struct ControlTile: View {
             HStack(spacing: 10) {
                 if hasGlyph { glyph.font(.title3).frame(minWidth: 24 * unit) }
                 VStack(alignment: .leading, spacing: 1) {
-                    text(size.width >= 150 * unit ? .subheadline.weight(.medium) : .footnote.weight(.medium), lines: detail.isEmpty && size.height >= 38 * unit ? 2 : 1, filled: filled)
+                    text(size.width >= 150 * unit ? .subheadline.weight(.medium) : .footnote.weight(.medium), lines: size.height >= (detail.isEmpty ? 38 : 56) * unit ? 2 : 1, filled: filled)
                 }
                 Spacer(minLength: 0)
             }
@@ -146,6 +146,29 @@ struct ControlButton: View {
         .buttonStyle(PressedStyle())
         .disabled(isBusy)
         .accessibilityLabel(detail.isEmpty ? title : "\(title), \(detail)")
+    }
+}
+
+/// A word that acts, at the end of a card's header ("Clear"). Its touch area reaches beyond the line.
+struct HeaderButton: View {
+    let title: String
+    /// Stands for the word in a narrow card, where it would cut the title.
+    var symbol: String?
+    let action: () -> Void
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
+
+    var body: some View {
+        Button(action: action) {
+            Group {
+                if let symbol, space.size.width < 150 { Image(systemName: symbol).fontWeight(.semibold) } else { Text(title).lineLimit(1) }
+            }
+            .font(.footnote)
+            .foregroundStyle(look.accentColor)
+            .contentShape(Rectangle().inset(by: -13))
+        }
+        .buttonStyle(PressedStyle())
+        .accessibilityLabel(title)
     }
 }
 
@@ -209,6 +232,8 @@ struct ControlGrid<Item: Identifiable, Cell: View>: View {
     let items: [Item]
     var minWidth: CGFloat = 104
     var maxHeight: CGFloat = 120
+    /// Higher for tiles whose second line must stay in sight.
+    var minHeight: CGFloat = 38
     @ViewBuilder let cell: (Item) -> Cell
     @ScaledMetric(relativeTo: .subheadline) private var unit: CGFloat = 1
 
@@ -221,7 +246,7 @@ struct ControlGrid<Item: Identifiable, Cell: View>: View {
         GeometryReader { geo in
             let gap: CGFloat = 8
             // Tiles are 38 points high or more (46 with the gap they answer in), a little less where that keeps all in sight.
-            let low = (fits(34 * unit, geo.size, gap) && !fits(38 * unit, geo.size, gap) ? 34 : 38) * unit
+            let low = (minHeight == 38 && fits(34 * unit, geo.size, gap) && !fits(38 * unit, geo.size, gap) ? 34 : minHeight) * unit
             let most = most(geo.size, gap)
             let fitting = (1...most).filter { CGFloat(lines($0)) * (low + gap) - gap <= geo.size.height + 0.5 }
             let columns = fitting.min { shape($0, geo.size, gap) < shape($1, geo.size, gap) } ?? most
@@ -485,7 +510,7 @@ struct ControlCard<Accessory: View, Content: View>: View {
     var body: some View {
         let small = space.size.width < 140 && space.size.height < 140
         VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
-            if space.size.height >= 72, !(small && namesItself) {
+            if space.size.height >= 72, !(small && namesItself), !title.isEmpty {
                 ViewThatFits(in: .horizontal) {
                     WidgetHeader(title: title, symbol: symbol, tint: tint, note: note) { trailing }
                     // The tiles say what they are: a note that explains them is worth more than the title.

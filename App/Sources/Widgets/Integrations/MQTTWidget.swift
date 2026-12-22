@@ -11,6 +11,9 @@ struct MQTTWidget: View {
     @State private var armed = IntegrationArmedTaps()
     /// A slider value being dragged or waiting for Send, by action id.
     @State private var drafts: [String: Double] = [:]
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
+    @ScaledMetric(relativeTo: .footnote) private var unit: CGFloat = 1
 
     init(context: WidgetContext) {
         self.context = context
@@ -20,128 +23,112 @@ struct MQTTWidget: View {
     }
 
     private var options: MQTTOptions { MQTTOptions(context.options) }
-    private var title: String { DeckOptions(context.options).title ?? "MQTT" }
     private var push: PushValues? { context.session.push }
 
-    var body: some View {
-        IntegrationCard(title: title, symbol: "antenna.radiowaves.left.and.right", feed: feed, model: model) { status in
-            IntegrationTicking(seconds: 15) { now in
-                Text(PushFormat.ago(ms: status.lastMessageAt, now: now).map { L("Last message \($0)") } ?? "—")
-                    .font(.caption2).foregroundStyle(.secondary)
+    private enum Row: Identifiable {
+        case status(MQTTStatus), value(String), action(MQTTActionDefinition)
+
+        var id: String {
+            switch self {
+            case .status: return "status"
+            case let .value(key): return "value/" + key
+            case let .action(action): return "action/" + action.id
             }
-        } content: { status in
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    IntegrationDot(color: color(status.tone))
-                    Text(status.text).font(.caption).foregroundStyle(status.tone == .bad ? Color.red : Color.secondary).lineLimit(2)
-                }
-                .accessibilityElement(children: .combine)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 6) {
-                        IntegrationTicking(seconds: 15) { now in
-                            VStack(alignment: .leading, spacing: 4) {
-                                ForEach(options.keys, id: \.self) { key in valueRow(key, now: now) }
-                            }
-                        }
-                        let actions = options.actions(config: context.session.config?.config)
-                        if !actions.isEmpty {
-                            Divider()
-                            ForEach(actions) { action in actionRow(action) }
-                        }
+        }
+    }
+
+    var body: some View {
+        ServiceCard(title: DeckOptions(context.options).title ?? "MQTT", symbol: "antenna.radiowaves.left.and.right", tint: .purple,
+                    feed: feed, model: model) { status in
+            let rows = [Row.status(status)] + options.keys.map(Row.value) + options.actions(config: context.session.config?.config).map(Row.action)
+            IntegrationTicking(seconds: 15) { now in
+                WidgetRows(data: rows, varies: true) { row in
+                    switch row {
+                    case let .status(status): statusRow(status, now: now)
+                    case let .value(key): valueRow(key, now: now)
+                    case let .action(action): actionRow(action)
                     }
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .onAppear { model.feeds = [feed] }
     }
 
-    private func color(_ tone: MQTTStatus.Tone) -> Color {
-        switch tone {
-        case .good: return IntegrationTone.good
-        case .busy: return IntegrationTone.busy
-        case .bad: return IntegrationTone.bad
-        case .off: return IntegrationTone.off
+    private func statusRow(_ status: MQTTStatus, now: Date) -> some View {
+        let tone: StatusMark.Tone = {
+            switch status.tone {
+            case .good: return .good
+            case .busy: return .busy
+            case .bad: return .bad
+            case .off: return .off
+            }
+        }()
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            StatusMark(tone: tone)
+            let ago = PushFormat.ago(ms: status.lastMessageAt, now: now).map { Text(" · " + (space.size.width < 150 ? $0 : L("Last message \($0)"))).foregroundStyle(.secondary) }
+            (ago.map { Text(status.text) + $0 } ?? Text(status.text)).font(.caption).lineLimit(3)
         }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private func valueRow(_ key: String, now: Date) -> some View {
         if let item = push?.items[key] {
             let view = PushView(item: item)
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
-                    Text(view.title ?? key).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(view.title ?? key)
                     Spacer(minLength: 4)
-                    if let ago = PushFormat.ago(ms: view.at, now: now) {
-                        Text(ago).font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
-                    }
+                    if let ago = PushFormat.ago(ms: view.at, now: now) { Text(ago) }
                 }
-                Text(PushFormat.value(view.items.map(JSONValue.array) ?? view.value) + (view.unit.map { " " + $0 } ?? ""))
-                    .font(.callout.weight(.semibold)).monospacedDigit().lineLimit(2).minimumScaleFactor(0.7)
-                    .foregroundStyle(IntegrationColor.of(view.color) ?? view.shownLevel?.color ?? Color.primary)
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                HStack(spacing: 6) {
+                    if let level = view.shownLevel { level.mark }
+                    Text(PushFormat.value(view.items.map(JSONValue.array) ?? view.value) + (view.unit.map { " " + $0 } ?? ""))
+                        .font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(2).minimumScaleFactor(0.8)
+                        .foregroundStyle(IntegrationColor.of(view.color) ?? view.shownLevel?.mark.color ?? Color.primary)
+                }
             }
             .accessibilityElement(children: .combine)
         } else {
-            HStack {
-                Text(key).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text("No data yet").font(.caption2).foregroundStyle(.tertiary)
-            }
+            WidgetRow(title: key, note: L("No data yet")) { EmptyView() }
         }
     }
 
     @ViewBuilder
     private func actionRow(_ action: MQTTActionDefinition) -> some View {
+        let busy = model.isBusy(action.id)
         switch action.kind {
         case .button, .toggle:
             let on = action.kind == .toggle ? MQTTState.isOn(action.stateKey.flatMap { push?.items[$0] }) : nil
-            Button {
-                guard armed.tap(action.id, askFirst: action.askFirst) else { return }
+            let armed = armed.armed == action.id
+            ControlButton(title: armed ? L("Tap again to send") : action.name,
+                          detail: armed ? action.name : action.kind == .toggle ? on.map { $0 ? L("On") : L("Off") } ?? "—" : "",
+                          symbol: action.kind == .toggle ? "power" : "paperplane.fill", tint: armed ? .orange : nil,
+                          state: armed ? .armed : on.map { $0 ? .on : .off } ?? .action, isBusy: busy) {
+                guard self.armed.tap(action.id, askFirst: action.askFirst) else { return }
                 Task { await send(action, value: nil) }
-            } label: {
-                HStack {
-                    Text(action.name).font(.callout.weight(.medium)).lineLimit(1)
-                    Spacer(minLength: 4)
-                    if model.isBusy(action.id) {
-                        ProgressView().controlSize(.small)
-                    } else if armed.armed == action.id {
-                        Text("Tap again to send").font(.caption2.weight(.semibold))
-                    } else if action.kind == .toggle {
-                        Text(on.map { $0 ? L("On") : L("Off") } ?? "—").font(.caption.weight(.semibold))
-                    }
-                }
-                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(ServiceButtonStyle(tint: armed.armed == action.id ? .orange : .accentColor, selected: on == true))
-            .disabled(model.isBusy(action.id))
+            .frame(height: (space.size.width < 150 ? 60 : 46) * unit)
             .accessibilityIdentifier("mqtt-action-\(action.id)")
         case .slider:
             let state = MQTTState.number(action.stateKey.flatMap { push?.items[$0] })
             let value = drafts[action.id] ?? state ?? action.min
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(action.name).font(.callout.weight(.medium)).lineLimit(1)
-                    Spacer()
-                    Text(action.format(value)).font(.callout).monospacedDigit()
-                }
+            SliderRow(title: action.name, value: action.format(value)) {} control: {
                 Slider(value: Binding(get: { value }, set: { drafts[action.id] = action.snap($0) }),
                        in: action.min...max(action.top, action.min + action.step / 1000), step: action.step) { editing in
-                    guard !editing, let draft = drafts[action.id] else { return }
-                    if !action.askFirst {
-                        Task { await send(action, value: draft) }
-                    }
+                    guard !editing, !action.askFirst, let draft = drafts[action.id] else { return }
+                    Task { await send(action, value: draft) }
                 }
-                .disabled(model.isBusy(action.id))
+                .tint(look.accentColor)
+                .disabled(busy)
+                .accessibilityLabel(action.name)
                 .accessibilityIdentifier("mqtt-slider-\(action.id)")
+            } trailing: {
                 if action.askFirst, let draft = drafts[action.id], draft != state {
-                    Button {
+                    SymbolButton(symbol: "arrow.up", label: L("Send \(action.format(draft))"), tint: .orange, state: .on, isBusy: busy, size: .small) {
                         Task { await send(action, value: draft) }
-                    } label: {
-                        Text(L("Send \(action.format(draft))")).font(.caption.weight(.semibold)).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(ServiceButtonStyle(tint: .orange))
-                    .disabled(model.isBusy(action.id))
                 }
             }
         }

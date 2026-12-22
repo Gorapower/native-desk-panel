@@ -5,24 +5,6 @@ import UIKit
 // Shared pieces of the agent-fed integration widgets (S9). Reads go through `ServiceFeed` (one per host and route,
 // shared by that host's widgets) and commands through `ServiceWidgetModel` (S10), both bound to the widget's own host.
 
-/// A small status dot.
-struct IntegrationDot: View {
-    let color: Color
-    var size: CGFloat = 8
-
-    var body: some View {
-        Circle().fill(color).frame(width: size, height: size).accessibilityHidden(true)
-    }
-}
-
-enum IntegrationTone {
-    static let good = Color.green
-    static let busy = Color.blue
-    static let warning = Color.orange
-    static let bad = Color.red
-    static let off = Color.gray
-}
-
 extension Color {
     /// `#rrggbb` or `#rgb`; nil when it is not one.
     init?(integrationHex: String?) {
@@ -36,12 +18,12 @@ extension Color {
 }
 
 extension PushView.Level {
-    var color: Color {
+    var mark: StatusMark {
         switch self {
-        case .ok: return .green
-        case .warn: return .orange
-        case .error: return .red
-        case .info: return .blue
+        case .ok: return StatusMark(tone: .good)
+        case .warn: return StatusMark(tone: .warning)
+        case .error: return StatusMark(tone: .bad)
+        case .info: return StatusMark(tone: .info)
         }
     }
 }
@@ -60,27 +42,6 @@ enum IntegrationColor {
         case "gray", "grey": return .gray
         default: return nil
         }
-    }
-}
-
-/// A header row: the title with a symbol, and a trailing note.
-struct IntegrationHeader<Trailing: View>: View {
-    let title: String
-    let symbol: String
-    @ViewBuilder var trailing: () -> Trailing
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if !title.isEmpty { WidgetHeader(title: title, symbol: symbol) }
-            Spacer(minLength: 4)
-            trailing()
-        }
-    }
-}
-
-extension IntegrationHeader where Trailing == EmptyView {
-    init(title: String, symbol: String) {
-        self.init(title: title, symbol: symbol) { EmptyView() }
     }
 }
 
@@ -144,54 +105,6 @@ struct IntegrationPicture<Placeholder: View>: View {
     }
 }
 
-/// The frame of an integration widget: the title with a trailing note (counts, last update), the feed's value or
-/// why there is none, and the status line of the last command. Watches its feeds while on screen.
-struct IntegrationCard<Value: Decodable & Sendable, Trailing: View, Content: View>: View {
-    let title: String
-    let symbol: String
-    let feed: ServiceFeed<Value>
-    var model: ServiceWidgetModel?
-    var also: [ServiceWatchable] = []
-    /// Drawn while the feed has no value (not read yet, or unreachable), instead of the spinner or the error: what
-    /// the widget can show without the computer's answer (the Game library's own games).
-    var fallback: Value?
-    @ViewBuilder var trailing: (Value) -> Trailing
-    @ViewBuilder let content: (Value) -> Content
-
-    var body: some View {
-        let shown = feed.lastError == .notAllowed ? nil : feed.value ?? fallback
-        VStack(alignment: .leading, spacing: 6) {
-            IntegrationHeader(title: title, symbol: symbol) {
-                if let shown { trailing(shown) }
-            }
-            Group {
-                if let shown {
-                    content(shown)
-                } else if let error = feed.lastError {
-                    WidgetMessage(text: error.message, symbol: error == .notAllowed ? "lock" : "wifi.exclamationmark")
-                } else {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .opacity(feed.lastError != nil && feed.value != nil ? 0.55 : 1)
-            ServiceStatusLine(model: model)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .clipped()
-        .watching([feed] + also)
-    }
-}
-
-extension IntegrationCard where Trailing == EmptyView {
-    init(title: String, symbol: String, feed: ServiceFeed<Value>, model: ServiceWidgetModel? = nil,
-         also: [ServiceWatchable] = [], @ViewBuilder content: @escaping (Value) -> Content) {
-        self.init(title: title, symbol: symbol, feed: feed, model: model, also: also, trailing: { _ in EmptyView() },
-                  content: content)
-    }
-}
-
 /// Lays its children out in rows, wrapping to the next row when one does not fit (temperature chips).
 struct IntegrationFlow: Layout {
     var spacing: CGFloat = 6
@@ -241,39 +154,22 @@ struct IntegrationFlow: Layout {
     }
 }
 
-/// The button look of the container and MQTT controls.
-struct ServiceButtonStyle: ButtonStyle {
-    var tint: Color = .accentColor
-    var selected = false
-    var prominent = false
+/// A caption over a picture, like a photo's title in Photos.
+struct PictureCaption: View {
+    let text: String
+    var symbol: String?
+    var fill = Color.black.opacity(0.5)
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout.weight(.medium))
-            .lineLimit(2)
-            .minimumScaleFactor(0.7)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(prominent || selected ? Color.white : Color.primary)
-            .background(background(configuration.isPressed), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
-                if selected && !prominent {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(tint, lineWidth: 2)
-                }
-            }
-            .modifier(DimsWhenDisabled())
+    var body: some View {
+        HStack(spacing: 4) {
+            if let symbol { Image(systemName: symbol) }
+            Text(text)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.white)
+        .lineLimit(1)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(fill, in: Capsule())
     }
-
-    private func background(_ pressed: Bool) -> Color {
-        if prominent || selected { return tint.opacity(pressed ? 0.75 : 1) }
-        return Color(.tertiarySystemFill).opacity(pressed ? 1 : 0.7)
-    }
-}
-
-private struct DimsWhenDisabled: ViewModifier {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func body(content: Content) -> some View { content.opacity(isEnabled ? 1 : 0.45) }
 }

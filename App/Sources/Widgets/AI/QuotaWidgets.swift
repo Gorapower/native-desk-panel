@@ -2,9 +2,23 @@ import DeskPanelKit
 import SwiftUI
 
 /// AI quotas (`quotas`) and CodexBar (`codexbar`): each provider's usage windows with reset times and the pace
-/// forecast, a few cards at a time with rotation; CodexBar can lead with the 30-day cost overview.
+/// forecast, a few providers at a time with rotation; CodexBar can lead with the 30-day cost overview.
 struct QuotasWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
+
+    /// The widget line by line, so that a small card ends on a whole line and scrolls to the others.
+    private struct Line: Identifiable {
+        enum Kind {
+            case provider(QuotaProvider), error(String), limit(QuotaLimit), session(String)
+            case overview(QuotaOverview), totals(QuotaOverview), model(QuotaOverview.ModelCost, currency: String)
+        }
+
+        let id: String
+        let kind: Kind
+        /// Starts another provider under the one before.
+        var isNext = false
+    }
 
     var body: some View {
         let report = QuotaReport(context.session.quotas)
@@ -15,46 +29,82 @@ struct QuotasWidget: View {
         let count = providers.count + (overview == nil ? 0 : 1)
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let window = paging.window(count: count, at: timeline.date)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(context.widget.type == "codexbar" ? "CODEXBAR" : L("AI QUOTAS"))
-                        .font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                    Spacer()
-                    if window.count < count {
-                        Text(L("\(window.lowerBound + 1)–\(window.upperBound) of \(count)"))
-                            .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                    }
-                }
+            ControlCard(title: context.widget.type == "codexbar" ? "CodexBar" : L("AI quotas"), symbol: "gauge.with.dots.needle.67percent",
+                        tint: .green, note: window.count < count ? L("\(window.lowerBound + 1)–\(window.upperBound) of \(count)") : "") {
                 if context.session.quotas == nil {
-                    AIWidgetNote(text: context.session.unavailable.contains(.quotas)
-                                 ? L("Not shared by this computer") : L("Quota data arrives once the computer is connected."))
+                    WidgetMessage(text: context.session.unavailable.contains(.quotas)
+                                  ? L("Not shared by this computer") : L("Quota data arrives once the computer is connected."), symbol: "gauge.with.dots.needle.0percent")
                 } else if count == 0 {
-                    AIWidgetNote(text: L("No quota data from the providers this widget shows"))
+                    WidgetMessage(text: L("No quota data from the providers this widget shows"), symbol: "gauge.with.dots.needle.0percent")
                 } else {
-                    let layout = context.place.w >= context.place.h * 2
-                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
-                    // the cards scroll when the widget's cells are too small for them
-                    ScrollView {
-                        layout {
-                            ForEach(Array(window), id: \.self) { index in
-                                if let overview, index == 0 {
-                                    OverviewCard(overview: overview)
-                                } else {
-                                    ProviderCard(provider: providers[index - (overview == nil ? 0 : 1)], now: timeline.date,
-                                                 sessionDetails: paging.sessionDetails)
-                                }
-                            }
-                        }
+                    let sections = window.map { index in
+                        if let overview, index == 0 { return lines(overview) }
+                        return lines(providers[index - (overview == nil ? 0 : 1)], sessionDetails: paging.sessionDetails)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(maxHeight: .infinity, alignment: .top)
+                    if sections.count > 1, space.isWide, space.size.width / CGFloat(sections.count) >= 170 {
+                        HStack(alignment: .top, spacing: 24) {
+                            ForEach(Array(sections.enumerated()), id: \.offset) { rows($0.element, now: timeline.date) }
+                        }
+                    } else {
+                        rows(sections.enumerated().flatMap { index, section in
+                            section.enumerated().map { Line(id: $1.id, kind: $1.kind, isNext: index > 0 && $0 == 0) }
+                        }, now: timeline.date)
+                    }
                 }
             }
-            .padding(10)
             .animation(.easeInOut(duration: 0.3), value: window)
         }
-        .aiWidgetFill()
         .accessibilityIdentifier("ai-\(context.widget.type)")
+    }
+
+    private func lines(_ provider: QuotaProvider, sessionDetails: Bool) -> [Line] {
+        var lines = [Line(id: provider.id, kind: .provider(provider))]
+        if let error = provider.error { lines.append(Line(id: provider.id + "/error", kind: .error(error))) }
+        lines += provider.limits.enumerated().map { Line(id: "\(provider.id)/\($0.offset)", kind: .limit($0.element)) }
+        if sessionDetails, let codex = provider.codex, codex.model != nil {
+            let text = [codex.model, codex.effort, codex.totalTokens.map { L("\(QuotaFormat.tokens($0)) tokens") }].compactMap { $0 }
+            lines.append(Line(id: provider.id + "/session", kind: .session(text.joined(separator: " · "))))
+        }
+        return lines
+    }
+
+    private func lines(_ overview: QuotaOverview) -> [Line] {
+        [Line(id: "overview", kind: .overview(overview)), Line(id: "overview/totals", kind: .totals(overview))]
+            + overview.topModels.prefix(3).map { Line(id: "overview/" + $0.id, kind: .model($0, currency: overview.currencyCode)) }
+    }
+
+    private func rows(_ lines: [Line], now: Date) -> some View {
+        WidgetRows(data: lines, varies: true) { line in
+            Group {
+                switch line.kind {
+                case let .provider(provider): ProviderTitle(provider: provider)
+                case let .error(text): ControlNote(text: text, isWarning: true)
+                case let .limit(limit): LimitRow(limit: limit, now: now)
+                case let .session(text): Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                case let .overview(overview):
+                    HStack(spacing: 8) {
+                        Image(systemName: "chart.bar.fill").font(.footnote).foregroundStyle(.orange).frame(width: 22)
+                        Text("Overview").font(.subheadline.weight(.semibold))
+                        Text(L("\(overview.windowDays)-day spend")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .lineLimit(1)
+                    .accessibilityIdentifier("quota-overview")
+                case let .totals(overview):
+                    HStack(alignment: .firstTextBaseline, spacing: 20) {
+                        AIStat(value: overview.totalCost.formatted(.currency(code: overview.currencyCode)), label: L("Estimated spend"))
+                        AIStat(value: QuotaFormat.tokens(overview.totalTokens), label: L("Tokens"))
+                    }
+                case let .model(model, currency):
+                    HStack {
+                        Text(model.model).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(model.cost, format: .currency(code: currency)).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    .font(.footnote)
+                }
+            }
+            .padding(.top, line.isNext ? 10 : 0)
+        }
     }
 }
 
@@ -62,67 +112,60 @@ extension QuotaProvider {
     var agent: CodingAgent { CodingAgent(source: family) }
 }
 
-private struct ProviderCard: View {
+private struct ProviderTitle: View {
     let provider: QuotaProvider
-    let now: Date
-    let sessionDetails: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                AgentMark(agent: provider.agent, size: 20)
-                Text(provider.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                if !provider.plan.isEmpty {
-                    Text(provider.plan).font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(Color.secondary.opacity(0.15), in: Capsule())
-                }
-                Spacer(minLength: 0)
-                if let extra = provider.extra { Text(extra).font(.caption2).foregroundStyle(.secondary) }
-            }
-            if let error = provider.error {
-                Text(error).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }
-            ForEach(Array(provider.limits.enumerated()), id: \.offset) { _, limit in
-                LimitRow(limit: limit, now: now)
-            }
-            if sessionDetails, let codex = provider.codex, codex.model != nil {
-                Text([codex.model, codex.effort, codex.totalTokens.map { L("\(QuotaFormat.tokens($0)) tokens") }]
-                    .compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-            }
+        HStack(spacing: 8) {
+            AgentMark(agent: provider.agent, size: 22)
+            Text(provider.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+            if !provider.plan.isEmpty { Tag(text: provider.plan) }
+            Spacer(minLength: 0)
+            if let extra = provider.extra { Text(extra).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(provider.agent.color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("quota-\(provider.id)")
     }
 }
 
+/// One usage window: how much is used, against how much of its time has passed.
 private struct LimitRow: View {
     let limit: QuotaLimit
     let now: Date
 
     var body: some View {
         let pace = limit.pace(at: now)
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text(limit.label).font(.caption.weight(.medium)).lineLimit(1)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(limit.label).lineLimit(1)
                 Spacer(minLength: 4)
-                Text(verbatim: "\(Int(limit.percent.rounded()))%").font(.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(QuotaColor.color(limit.percent))
+                Text(verbatim: "\(Int(limit.percent.rounded()))%").fontWeight(.semibold).monospacedDigit()
             }
-            QuotaBar(percent: limit.percent, marker: pace?.elapsed)
-            HStack {
+            .font(.footnote)
+            MeterBar(fraction: limit.percent / 100, tint: QuotaColor.color(limit.percent))
+                .overlay {
+                    if let elapsed = pace?.elapsed {
+                        GeometryReader { geo in
+                            Capsule().fill(.primary).frame(width: 2, height: 10)
+                                .position(x: min(max(geo.size.width * elapsed, 1), geo.size.width - 1), y: geo.size.height / 2)
+                        }
+                    }
+                }
+            HStack(spacing: 4) {
                 Text(AIFormat.reset(limit.resetsAt, now: now) ?? limit.resetDescription ?? "")
                 Spacer(minLength: 4)
-                if let pace { Text(pace.text).foregroundStyle(pace.kind == .over ? Color.red : Color.secondary) }
+                if let pace {
+                    if pace.kind == .over { Image(systemName: "exclamationmark.triangle.fill").imageScale(.small).foregroundStyle(.red) }
+                    Text(pace.text).foregroundStyle(pace.kind == .over ? Color.red : Color.secondary)
+                }
             }
-            .font(.caption2.monospacedDigit())
+            .font(.caption)
+            .monospacedDigit()
             .foregroundStyle(.secondary)
             .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -132,119 +175,66 @@ enum QuotaColor {
     }
 }
 
-/// The used share as a bar, with the elapsed share of the window as a marker.
-private struct QuotaBar: View {
-    let percent: Double
-    let marker: Double?
+/// A number over what it counts.
+private struct AIStat: View {
+    let value: String
+    let label: String
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.1))
-                Capsule().fill(QuotaColor.color(percent))
-                    .frame(width: geo.size.width * min(1, max(0, percent / 100)))
-                if let marker {
-                    Rectangle().fill(Color.primary.opacity(0.7))
-                        .frame(width: 2)
-                        .offset(x: geo.size.width * marker - 1)
-                }
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(.title3.weight(.semibold)).monospacedDigit()
+            Text(label).font(.caption).foregroundStyle(.secondary)
         }
-        .frame(height: 6)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct OverviewCard: View {
-    let overview: QuotaOverview
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "chart.bar.fill").foregroundStyle(.orange)
-                Text("Overview").font(.subheadline.weight(.semibold))
-                Text(L("\(overview.windowDays)-day spend")).font(.caption2).foregroundStyle(.secondary)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
-                VStack(alignment: .leading) {
-                    Text("Estimated spend").font(.caption2).foregroundStyle(.secondary)
-                    Text(overview.totalCost, format: .currency(code: overview.currencyCode)).font(.title3.weight(.bold))
-                }
-                VStack(alignment: .leading) {
-                    Text("Tokens").font(.caption2).foregroundStyle(.secondary)
-                    Text(QuotaFormat.tokens(overview.totalTokens)).font(.title3.weight(.bold))
-                }
-            }
-            ForEach(overview.topModels.prefix(3)) { model in
-                HStack {
-                    Text(model.model).font(.caption).lineLimit(1)
-                    Spacer()
-                    Text(model.cost, format: .currency(code: overview.currencyCode)).font(.caption.monospacedDigit())
-                }
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .accessibilityIdentifier("quota-overview")
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .accessibilityElement(children: .combine)
     }
 }
 
 /// Quota ring (`quotaring`): one provider's chosen limit as a ring with the pace marker.
 struct QuotaRingWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let choice = QuotaRingChoice(options: context.options)
-        let report = QuotaReport(context.session.quotas)
-        let picked = choice.pick(report)
+        let picked = choice.pick(QuotaReport(context.session.quotas))
         let agent = CodingAgent(source: picked?.0.family ?? choice.provider)
         TimelineView(.periodic(from: .now, by: 30)) { timeline in
             let limit = picked?.1
             let pace = limit?.pace(at: timeline.date)
-            GeometryReader { geo in
-                let ring = max(0, min(geo.size.width, geo.size.height - 40) * 0.82)
-                VStack(spacing: 6) {
-                    ZStack {
-                        Circle().stroke(Color.primary.opacity(0.1), lineWidth: ring * 0.11)
-                        Circle()
-                            .trim(from: 0, to: min(1, (limit?.percent ?? 0) / 100))
-                            .stroke(limit.map { QuotaColor.color($0.percent) } ?? .gray,
-                                    style: StrokeStyle(lineWidth: ring * 0.11, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                        if let elapsed = pace?.elapsed {
-                            // the share of the window gone: a tick across the ring
-                            Capsule().fill(Color.primary)
-                                .frame(width: 3, height: ring * 0.15)
-                                .offset(y: -ring / 2)
-                                .rotationEffect(.degrees(elapsed * 360))
-                        }
-                        Text(limit.map { "\(Int($0.percent.rounded()))%" } ?? "—")
-                            .font(.system(size: max(12, ring * 0.25), weight: .bold).monospacedDigit())
-                    }
-                    .frame(width: ring, height: ring)
-                    .frame(maxWidth: .infinity)
-                    HStack(spacing: 4) {
-                        AgentMark(agent: agent, size: 14)
-                        Text([picked?.0.name ?? choice.provider, limit?.label].compactMap { $0 }.joined(separator: " · "))
-                            .font(.caption.weight(.semibold)).lineLimit(1)
-                    }
-                    Text(subtitle(limit: limit, pace: pace, now: timeline.date, hasReport: context.session.quotas != nil))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(pace?.kind == .over ? Color.red : Color.secondary)
-                        .lineLimit(1)
+            let layout = space.isWide ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 6))
+            layout {
+                Gauge(value: min(1, max(0, (limit?.percent ?? 0) / 100))) { EmptyView() } currentValueLabel: {
+                    Text(limit.map { "\(Int($0.percent.rounded()))%" } ?? "—")
+                        .font(.title2.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.4)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // The mark is the share of the window that has passed.
+                .gaugeStyle(RingGaugeStyle(tint: limit.map { QuotaColor.color($0.percent) } ?? .gray, range: pace.map { $0.elapsed...$0.elapsed }))
+                .aspectRatio(space.isWide ? 1 : nil, contentMode: .fit)
+                VStack(alignment: space.isWide ? .leading : .center, spacing: 1) {
+                    HStack(spacing: 4) {
+                        AgentMark(agent: agent, size: 16)
+                        Text([picked?.0.name ?? choice.provider, space.isCompact ? limit?.label : nil].compactMap { $0 }.joined(separator: " · "))
+                            .font((space.isCompact ? Font.caption : .footnote).weight(.semibold))
+                    }
+                    if !space.isCompact, let label = limit?.label { Text(label).font(.caption) }
+                    Text(subtitle(limit: limit, now: timeline.date))
+                        .font(.caption).monospacedDigit()
+                        .foregroundStyle(pace?.kind == .over ? Color.red : Color.secondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity, alignment: space.isWide ? .leading : .center)
             }
-            .padding(8)
         }
-        .aiWidgetFill()
+        .widgetInsets()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("ai-quotaring")
     }
 
-    private func subtitle(limit: QuotaLimit?, pace: QuotaLimit.Pace?, now: Date, hasReport: Bool) -> String {
-        guard let limit else { return hasReport ? L("No data") : L("Waiting…") }
+    private func subtitle(limit: QuotaLimit?, now: Date) -> String {
+        guard let limit else { return context.session.quotas != nil ? L("No data") : L("Waiting…") }
         return AIFormat.reset(limit.resetsAt, now: now) ?? limit.resetDescription ?? ""
     }
 }
@@ -255,39 +245,51 @@ struct LlamaSwapWidget: View {
     let context: WidgetContext
     @State private var status: LlamaSwapStatus?
     @State private var problem: String?
+    @Environment(\.widgetSpace) private var space
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("LLAMA-SWAP").font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                Spacer()
-                if let v = status?.version { Text(v).font(.caption2).foregroundStyle(.secondary) }
-            }
-            if let status, status.connected {
-                HStack(alignment: .firstTextBaseline, spacing: 14) {
-                    stat("\(status.inflight)", L("in flight"))
-                    stat(status.genTps.map { String(format: "%.0f", $0) } ?? "—", "tok/s")
-                    stat(status.todayRequests.map(String.init) ?? "—", L("today"))
-                }
-                Text(L("Tokens today: \(QuotaFormat.tokens(status.todayInputTokens)) in · \(QuotaFormat.tokens(status.todayOutputTokens)) out"))
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                if status.loadedModels.isEmpty {
-                    Text("No model loaded").font(.caption).foregroundStyle(.secondary)
-                } else {
-                    ForEach(status.loadedModels, id: \.self) { model in
-                        let busy = status.inflightRequests.contains { $0.model == model }
-                        Label(model, systemImage: busy ? "bolt.fill" : "cube")
-                            .font(.caption).lineLimit(1)
-                            .foregroundStyle(busy ? Color.green : Color.primary)
-                    }
-                }
-                Spacer(minLength: 0)
-            } else {
-                AIWidgetNote(text: problem ?? note(status))
+    private enum Row: Identifiable {
+        case stats, tokens, none, model(String, isBusy: Bool)
+
+        var id: String {
+            switch self {
+            case .stats: return "stats"
+            case .tokens: return "tokens"
+            case .none: return "none"
+            case let .model(name, _): return "model/" + name
             }
         }
-        .padding(10)
-        .aiWidgetFill()
+    }
+
+    var body: some View {
+        ControlCard(title: "llama-swap", symbol: "cpu.fill", tint: .indigo, note: status?.version ?? "") {
+            if let status, status.connected {
+                let models = status.loadedModels.map { model in Row.model(model, isBusy: status.inflightRequests.contains { $0.model == model }) }
+                WidgetRows(data: [.stats, .tokens] + (models.isEmpty ? [.none] : models), spacing: space.isCompact ? 3 : 5, varies: true) { row in
+                    switch row {
+                    case .stats:
+                        HStack(alignment: .firstTextBaseline, spacing: 16) {
+                            AIStat(value: "\(status.inflight)", label: L("in flight"))
+                            AIStat(value: status.genTps.map { String(format: "%.0f", $0) } ?? "—", label: "tok/s")
+                            AIStat(value: status.todayRequests.map(String.init) ?? "—", label: L("today"))
+                        }
+                    case .tokens:
+                        Text(L("Tokens today: \(QuotaFormat.tokens(status.todayInputTokens)) in · \(QuotaFormat.tokens(status.todayOutputTokens)) out"))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    case .none:
+                        Text("No model loaded").font(.footnote).foregroundStyle(.secondary)
+                    case let .model(name, isBusy):
+                        HStack(spacing: 8) {
+                            Image(systemName: isBusy ? "bolt.fill" : "cube").foregroundStyle(isBusy ? Color.green : Color.secondary).frame(width: 18)
+                            Text(name).fontWeight(.medium).lineLimit(1)
+                        }
+                        .font(.footnote)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            } else {
+                WidgetMessage(text: problem ?? note(status), symbol: "cpu", isLoading: problem == nil && status == nil)
+            }
+        }
         .task(id: context.key.description) {
             while !Task.isCancelled {
                 do {
@@ -308,12 +310,5 @@ struct LlamaSwapWidget: View {
         guard let s else { return L("Loading…") }
         if s.configured == false { return L("Set the llama-swap address on the computer") }
         return s.error ?? (s.configured == true ? L("Connecting to llama-swap…") : L("llama-swap is offline"))
-    }
-
-    private func stat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value).font(.title3.weight(.bold).monospacedDigit())
-            Text(label).font(.caption2).foregroundStyle(.secondary)
-        }
     }
 }
