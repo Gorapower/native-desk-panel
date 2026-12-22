@@ -278,8 +278,11 @@ struct StopwatchWidget: View {
         let state = context.localValue(Stopwatch.self, storeKey) ?? Stopwatch()
         let listsLaps = !state.laps.isEmpty && (space.size.height >= 200 || (space.isWide && !space.isCompact))
         VStack(alignment: .leading, spacing: space.isCompact ? 4 : 12) {
-            WidgetHeader(title: L("Stopwatch"), symbol: "stopwatch.fill", tint: look.accentColor,
-                         note: listsLaps ? "" : state.laps.last.map { "#\(state.laps.count)  " + Stopwatch.format($0, tenths: look.eInk) } ?? "")
+            // The last lap stands beside the title, or in its place in a narrow card.
+            let lap = listsLaps ? nil : state.laps.last.map { "#\(state.laps.count)  " + Stopwatch.format($0, tenths: look.eInk) }
+            let narrow = space.size.width < 230
+            WidgetHeader(title: narrow ? lap ?? L("Stopwatch") : L("Stopwatch"), symbol: "stopwatch.fill", tint: look.accentColor,
+                         note: narrow ? "" : lap ?? "")
             if listsLaps, space.isWide {
                 HStack(spacing: 20) {
                     VStack(spacing: 12) {

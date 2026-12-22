@@ -51,6 +51,10 @@ struct TimerFace: View {
                 time([.title, .title2, .title3])
                 MeterBar(fraction: progress, tint: tint)
             }
+            VStack(alignment: .leading, spacing: 4) {
+                time([.title3, .headline])
+                MeterBar(fraction: progress, tint: tint)
+            }
             time([.title3, .headline, .footnote])
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

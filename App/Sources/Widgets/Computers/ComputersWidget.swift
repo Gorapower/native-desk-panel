@@ -147,18 +147,22 @@ private struct ComputerTiles: View {
         // As many side by side as have room, else one below the other.
         let columns = max(1, min(choices.count, Int((space.size.width - 14) / (tileWidth + 6))))
         let rows = stride(from: 0, to: choices.count, by: columns).map { Array(choices[$0..<min($0 + columns, choices.count)]) }
+        // Name and state on one line where two rows of taller tiles have no room.
+        let oneLine = rows.count > 1 && space.size.height < 120
         WidgetRows(data: IndexedRow.rows(rows), spacing: 6, scrolls: true) { row in
             HStack(spacing: 6) {
-                ForEach(row.value) { tile($0) }
+                ForEach(row.value) { tile($0, oneLine: oneLine) }
                 ForEach(row.value.count..<columns, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
             }
         }
     }
 
-    private func tile(_ choice: HostPicker.Choice) -> some View {
-        Button { select(choice.id) } label: {
-            VStack(alignment: .leading, spacing: 1) {
+    private func tile(_ choice: HostPicker.Choice, oneLine: Bool) -> some View {
+        let layout = oneLine ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))
+        return Button { select(choice.id) } label: {
+            layout {
                 Text(verbatim: choice.name).font(.subheadline.weight(.semibold))
+                if oneLine { Spacer(minLength: 0) }
                 HStack(spacing: 4) {
                     Image(systemName: "circle.fill").imageScale(.small).font(.caption)
                         .foregroundStyle(choice.isShown ? AnyShapeStyle(look.onAccent) : choice.phase == .online ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
@@ -169,7 +173,7 @@ private struct ComputerTiles: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
-            .padding(.vertical, 7)
+            .padding(.vertical, oneLine ? 10 : 7)
             .foregroundStyle(choice.isShown ? AnyShapeStyle(look.onAccent) : AnyShapeStyle(.primary))
             .background(choice.isShown ? look.accentColor : Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())

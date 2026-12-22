@@ -322,13 +322,13 @@ struct NowPlayingWidget: View {
             }
             .barSlider()
             .disabled(!media.seekable)
-            .tint(look.accentColor)
+            .tint(.secondary)
             .accessibilityLabel("Position")
             .accessibilityValue(MediaTime.text(ms: shown))
             .accessibilityIdentifier("media-position")
         } else {
             // A live stream has no position: a full bar while it plays.
-            MeterBar(fraction: media?.isLive == true && media?.playing == true ? 1 : 0, tint: look.accentColor)
+            MeterBar(fraction: media?.isLive == true && media?.playing == true ? 1 : 0, tint: .secondary)
                 .accessibilityHidden(true)
         }
     }
