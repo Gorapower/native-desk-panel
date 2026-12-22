@@ -11,12 +11,10 @@ struct ShareSendView: View {
                 Section("Text") {
                     if let text = model.text {
                         Text(text.count > 600 ? String(text.prefix(600)) + "…" : text)
-                            .font(.body.monospaced())
                             .lineLimit(8)
                             .accessibilityIdentifier("share-text")
                         if let refusal = BridgeText.refusal(text) {
-                            Text(BridgeCopy.sendResult(refusal, name: L("The computer")))
-                                .foregroundStyle(.orange)
+                            note(BridgeCopy.sendResult(refusal, name: L("The computer")), succeeded: false)
                         }
                     } else if !model.loading {
                         Text("There is no text to send.").foregroundStyle(.secondary)
@@ -31,17 +29,27 @@ struct ShareSendView: View {
                         Button {
                             model.selection = target.id
                         } label: {
-                            HStack {
+                            HStack(spacing: 12) {
+                                Image(systemName: "desktopcomputer")
+                                    .font(.title3)
+                                    .symbolRenderingMode(.hierarchical)
+                                    .foregroundStyle(.tint)
+                                    .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(target.name).foregroundStyle(.primary)
-                                    Text(status(target)).font(.footnote).foregroundStyle(.secondary)
+                                    Text(verbatim: target.name)
+                                    Text(status(target)).font(.subheadline).foregroundStyle(.secondary)
                                 }
-                                Spacer()
-                                if model.selection == target.id {
-                                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                Spacer(minLength: 8)
+                                if target.check == .checking {
+                                    ProgressView()
+                                } else if model.selection == target.id {
+                                    Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint)
                                 }
                             }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(model.selection == target.id ? .isSelected : [])
                         .accessibilityIdentifier("share-target-\(target.name)")
                     }
                 } header: {
@@ -49,11 +57,22 @@ struct ShareSendView: View {
                 }
                 if let result = model.result, let target = model.targets.first(where: { $0.id == result.host }) {
                     Section {
-                        Label(BridgeCopy.sendResult(result.result, name: target.name),
-                              systemImage: result.result.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .foregroundStyle(result.result.succeeded ? Color.green : Color.orange)
+                        note(BridgeCopy.sendResult(result.result, name: target.name), succeeded: result.result.succeeded)
                             .accessibilityIdentifier("share-result")
                     }
+                }
+                // Names the computer the text goes to, which a button in the bar has no room for.
+                Section {
+                    Button { Task { await model.send() } } label: {
+                        Text(sendTitle).fontWeight(.semibold).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .buttonBorderShape(.capsule)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .disabled(!canSend)
+                    .accessibilityIdentifier("share-send")
                 }
             }
             .navigationTitle("Send to Computer")
@@ -62,12 +81,14 @@ struct ShareSendView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { model.cancel() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(sendTitle) { Task { await model.send() } }
-                        .disabled(!canSend)
-                        .accessibilityIdentifier("share-send")
-                }
             }
+        }
+    }
+
+    private func note(_ text: String, succeeded: Bool) -> some View {
+        Label { Text(text) } icon: {
+            Image(systemName: succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(succeeded ? .green : .orange)
         }
     }
 

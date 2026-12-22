@@ -59,14 +59,13 @@ struct PairingSheet: View {
     private var entry: some View {
         Form {
             Section {
-                VStack(alignment: .leading, spacing: 8) {
+                Hero(symbol: "qrcode") {
                     Text("On the computer")
-                        .font(.headline)
+                        .font(.title3.weight(.semibold))
                     Text("Open the PhoneBox agent's settings, turn on **Wi-Fi & Tailscale**, then choose **Pair a phone over Wi-Fi**. It shows a QR code and a check code.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                .padding(.vertical, 4)
             }
 
             if QRScannerSheet.isAvailable {
@@ -85,7 +84,7 @@ struct PairingSheet: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
-                    .font(.callout.monospaced())
+                    .font(.callout)
                     .focused($linkFieldFocused)
                     .accessibilityIdentifier("pair-link-field")
                     .onChange(of: linkText) { old, text in
@@ -112,9 +111,9 @@ struct PairingSheet: View {
                 Button {
                     accept(linkText)
                 } label: {
-                    Text("Continue")
-                        .frame(maxWidth: .infinity)
+                    Text("Continue").fontWeight(.semibold).frame(maxWidth: .infinity)
                 }
+                .formAction()
                 .disabled(linkText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("pair-continue")
             }
@@ -143,43 +142,32 @@ struct PairingSheet: View {
     private func confirmation(_ link: PairLink) -> some View {
         Form {
             Section {
-                VStack(spacing: 12) {
-                    Image(systemName: "desktopcomputer")
-                        .font(.system(size: 44))
-                        .foregroundStyle(.tint)
-                    Text(link.computerName)
-                        .font(.title2.bold())
-                        .multilineTextAlignment(.center)
-                    VStack(spacing: 4) {
+                Hero(symbol: "desktopcomputer") {
+                    Text(verbatim: link.computerName)
+                        .font(.title2.weight(.semibold))
+                    VStack(spacing: 2) {
                         Text("Check code")
-                            .font(.caption)
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        Text(link.checkCode)
+                        Text(verbatim: link.checkCode)
                             .font(.system(.largeTitle, design: .monospaced).weight(.semibold))
+                            .minimumScaleFactor(0.5)
+                            .lineLimit(1)
                             .accessibilityIdentifier("pair-check-code")
                     }
                     Text("Make sure the computer shows the same check code before you pair.")
-                        .font(.footnote)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-            }
-
-            Section("Connection") {
-                LabeledContent("Addresses", value: link.hosts.joined(separator: ", "))
-                LabeledContent("Port", value: String(link.port))
-                LabeledContent("Certificate") {
-                    Text(String(link.fingerprint.prefix(16)) + "…")
-                        .font(.caption.monospaced())
                 }
             }
 
             if let error {
                 Section {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                    Label {
+                        Text(error)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    }
                 }
             }
 
@@ -187,20 +175,26 @@ struct PairingSheet: View {
                 Button {
                     claimTask = Task { await pair(link) }
                 } label: {
-                    HStack {
-                        Spacer()
-                        if pairing {
-                            ProgressView()
-                            Text("Pairing…").padding(.leading, 6)
-                        } else {
-                            Text("Pair").bold()
-                        }
-                        Spacer()
+                    HStack(spacing: 8) {
+                        if pairing { ProgressView() }
+                        Text(pairing ? L("Pairing…") : L("Pair")).fontWeight(.semibold)
                     }
+                    .frame(maxWidth: .infinity)
                 }
+                .formAction()
                 .disabled(pairing)
                 .accessibilityIdentifier("pair-confirm")
+            }
 
+            Section("Connection") {
+                LabeledContent("Addresses", value: link.hosts.joined(separator: ", "))
+                LabeledContent("Port", value: String(link.port))
+                LabeledContent("Certificate") {
+                    Text(verbatim: String(link.fingerprint.prefix(16)) + "…").monospaced().font(.footnote)
+                }
+            }
+
+            Section {
                 Button("Use Another Link") {
                     self.link = nil
                     error = nil
@@ -227,6 +221,28 @@ struct PairingSheet: View {
             guard !Task.isCancelled else { return }
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
+    }
+}
+
+/// The top of a pairing step: a symbol and what to do or check, centered and without a row behind it.
+private struct Hero<Content: View>: View {
+    let symbol: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.largeTitle)
+                .imageScale(.large)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            content()
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
     }
 }
 

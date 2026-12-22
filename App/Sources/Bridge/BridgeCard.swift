@@ -11,41 +11,44 @@ struct BridgeCard: View {
     private var name: String { connection.credentials.name }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "doc.on.clipboard")
-                    .foregroundStyle(Color.accentColor)
-                Text("Clipboard Bridge")
-                    .font(.headline)
-                Spacer()
-                BridgeStatusBadge(status: bridge.receiveStatus)
+        Section {
+            LabeledContent("Status") {
+                Text(BridgeCopy.title(bridge.receiveStatus))
+                    .foregroundStyle(needsAction ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .accessibilityIdentifier("bridge-badge")
             }
-            Text(BridgeCopy.explanation(bridge.receiveStatus, name: name))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("bridge-status")
+            .accessibilityIdentifier("bridge-card")
             if showsControls {
                 Toggle(isOn: Binding(get: { bridge.receiveEnabled }, set: { bridge.setReceiveEnabled($0) })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("Receive Copies from \(name)"))
-                        if let receipt = bridge.lastReceived {
-                            Text(L("Last copy: \(receipt.characters) characters, \(receipt.at.formatted(date: .omitted, time: .standard))"))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
+                    Text(L("Receive Copies from \(name)"))
+                    if let receipt = bridge.lastReceived {
+                        Text(L("Last copy: \(receipt.characters) characters, \(receipt.at.formatted(date: .omitted, time: .standard))"))
                     }
                 }
                 .accessibilityIdentifier("bridge-receive-toggle")
-                Divider()
                 sendRow
+                if case let .finished(result, at) = bridge.sendState {
+                    Label {
+                        Text(BridgeCopy.sendResult(result, name: name))
+                    } icon: {
+                        Image(systemName: result.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(result.succeeded ? .green : .orange)
+                    }
+                    .font(.subheadline)
+                    .accessibilityIdentifier("bridge-send-result")
+                    .help(at.formatted(date: .omitted, time: .standard))
+                }
             }
+        } header: {
+            Text("Clipboard Bridge")
+        } footer: {
+            Text(BridgeCopy.explanation(bridge.receiveStatus, name: name))
+                .accessibilityIdentifier("bridge-status")
         }
-        .padding()
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("bridge-card")
     }
+
+    /// The bridge waits for something the user has to do.
+    private var needsAction: Bool { bridge.receiveStatus == .macOff || bridge.receiveStatus == .pairAgain }
 
     /// A computer without a bridge gets only the explanation.
     private var showsControls: Bool {
@@ -58,58 +61,26 @@ struct BridgeCard: View {
         return true // no switches reported: the agent's answer decides
     }
 
-    @ViewBuilder private var sendRow: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Send Clipboard to \(name)"))
-                    Text("Text only, up to 64 KB.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if bridge.sendState == .sending {
-                    ProgressView()
-                }
-                PasteButton(payloadType: String.self) { strings in
-                    let text = strings.first ?? ""
-                    Task { @MainActor in await bridge.send(text) }
-                }
-                .labelStyle(.titleAndIcon)
-                .buttonBorderShape(.capsule)
-                .disabled(!canSend)
-                .accessibilityIdentifier("bridge-send")
+    private var sendRow: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("Send Clipboard to \(name)"))
+                Text("Text only, up to 64 KB.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            if case let .finished(result, at) = bridge.sendState {
-                Label(BridgeCopy.sendResult(result, name: name), systemImage: result.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(result.succeeded ? Color.green : Color.orange)
-                    .accessibilityIdentifier("bridge-send-result")
-                    .help(at.formatted(date: .omitted, time: .standard))
+            Spacer()
+            if bridge.sendState == .sending {
+                ProgressView()
             }
-        }
-    }
-}
-
-struct BridgeStatusBadge: View {
-    let status: BridgeReceiveStatus
-
-    var body: some View {
-        Text(BridgeCopy.title(status))
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(color.opacity(0.15), in: Capsule())
-            .foregroundStyle(color)
-            .accessibilityIdentifier("bridge-badge")
-    }
-
-    private var color: Color {
-        switch status {
-        case .connected: return .green
-        case .waiting, .paused: return .blue
-        case .phoneOff, .notSupported: return .secondary
-        case .macOff, .pairAgain: return .orange
+            PasteButton(payloadType: String.self) { strings in
+                let text = strings.first ?? ""
+                Task { @MainActor in await bridge.send(text) }
+            }
+            .labelStyle(.titleAndIcon)
+            .buttonBorderShape(.capsule)
+            .disabled(!canSend)
+            .accessibilityIdentifier("bridge-send")
         }
     }
 }

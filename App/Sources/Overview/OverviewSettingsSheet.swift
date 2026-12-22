@@ -25,16 +25,19 @@ struct OverviewSettingsSheet: View {
                             update { _ = $0.toggleFavorite(key.id, offered: keys.map(\.id)) }
                         } label: {
                             HStack {
-                                Text(verbatim: key.icon.isEmpty ? "▶︎" : key.icon)
-                                    .frame(width: 28)
-                                Text(verbatim: key.spokenName)
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                if chosen {
-                                    Image(systemName: "star.fill").foregroundStyle(.yellow)
+                                Label {
+                                    Text(verbatim: key.spokenName).foregroundStyle(.primary)
+                                } icon: {
+                                    Text(verbatim: key.icon.isEmpty ? "▶︎" : key.icon).foregroundStyle(.primary)
                                 }
+                                Spacer()
+                                Image(systemName: chosen ? "star.fill" : "star")
+                                    .foregroundStyle(chosen ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
+                                    .accessibilityHidden(true)
                             }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         .disabled(!chosen && settings.favoriteKeys(in: keys).count >= OverviewHostSettings.maxFavorites)
                         .accessibilityAddTraits(chosen ? .isSelected : [])
                         .accessibilityIdentifier("overview-favorite-\(key.id)")
@@ -49,7 +52,9 @@ struct OverviewSettingsSheet: View {
                     ForEach(OverviewMetric.allCases) { metric in
                         Toggle(isOn: Binding(get: { settings.metrics.contains(metric) },
                                              set: { _ in update { $0.toggleMetric(metric) } })) {
-                            Label(metric.title, systemImage: metric.systemImage)
+                            Label { Text(metric.title) } icon: {
+                                Image(systemName: metric.systemImage).foregroundStyle(metric.tint)
+                            }
                         }
                     }
                 } header: {

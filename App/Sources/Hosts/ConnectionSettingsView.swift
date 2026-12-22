@@ -8,8 +8,16 @@ struct ConnectionSettingsView: View {
     let connection: HostConnection
     @Environment(\.dismiss) private var dismiss
     @State private var text: String
-    @State private var message: String?
+    @State private var message: Message?
     @State private var searchTask: Task<Void, Never>?
+
+    /// The answer to the last thing done here, shown right under its button.
+    private struct Message {
+        enum Place { case addresses, search }
+        let place: Place
+        let text: String
+        var failed = false
+    }
 
     init(registry: HostRegistry, connection: HostConnection) {
         self.registry = registry
@@ -27,25 +35,27 @@ struct ConnectionSettingsView: View {
                     LabeledContent("Answering at", value: connection.activeAddress ?? L("No answer yet"))
                     LabeledContent("Port", value: String(credentials.port))
                 }
-                Section {
-                    ForEach(credentials.hosts, id: \.self) { Text($0).monospaced() }
-                } header: {
-                    Text("From the pairing")
+                Section("From the pairing") {
+                    ForEach(credentials.hosts, id: \.self) { Text(verbatim: $0).monospacedDigit() }
                 }
                 Section("Found on this network") {
-                    Text(credentials.foundHost ?? L("None")).monospaced()
+                    if let found = credentials.foundHost {
+                        Text(verbatim: found).monospacedDigit()
+                    } else {
+                        Text("None").foregroundStyle(.secondary)
+                    }
                 }
                 Section {
                     TextField("192.168.1.20, desk.local", text: $text)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
-                        .monospaced()
                         .accessibilityIdentifier("manual-hosts-field")
                         .onSubmit(save)
                     Button("Save Addresses", action: save)
                         .disabled(text == credentials.manualHosts.joined(separator: ", "))
                         .accessibilityIdentifier("manual-hosts-save")
+                    answer(at: .addresses)
                 } header: {
                     Text("Your addresses")
                 } footer: {
@@ -67,16 +77,11 @@ struct ConnectionSettingsView: View {
                     .accessibilityIdentifier("search-network")
                     Toggle("Search Automatically", isOn: $search.searchesAutomatically)
                         .accessibilityIdentifier("search-automatically")
+                    answer(at: .search)
                 } header: {
                     Text("Search")
                 } footer: {
                     Text("Looks for this computer's certificate on this device's Wi-Fi network (at most the 254 addresses around this device), without sending its key. The automatic search runs when every address of the shown computer fails, at most every 45 seconds and less often after misses. It is off by default because trying every address of a network can trip alarms on office and school networks.")
-                }
-                if let message {
-                    Section {
-                        Text(message)
-                            .accessibilityIdentifier("connection-settings-message")
-                    }
                 }
             }
             .navigationTitle(credentials.name)
@@ -90,16 +95,30 @@ struct ConnectionSettingsView: View {
         .onDisappear { searchTask?.cancel() }
     }
 
+    @ViewBuilder
+    private func answer(at place: Message.Place) -> some View {
+        if let message, message.place == place {
+            Label {
+                Text(message.text)
+            } icon: {
+                Image(systemName: message.failed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(message.failed ? .orange : .green)
+            }
+            .font(.subheadline)
+            .accessibilityIdentifier("connection-settings-message")
+        }
+    }
+
     private func save() {
         do {
             if let list = try registry.setManualHosts(text, for: connection.id) {
                 text = list.joined(separator: ", ")
-                message = list.isEmpty ? L("Typed addresses cleared.") : L("Saved. Reconnecting…")
+                message = Message(place: .addresses, text: list.isEmpty ? L("Typed addresses cleared.") : L("Saved. Reconnecting…"))
             } else {
-                message = L("Enter up to 8 IPv4 addresses or host names, without https:// or a port.")
+                message = Message(place: .addresses, text: L("Enter up to 8 IPv4 addresses or host names, without https:// or a port."), failed: true)
             }
         } catch {
-            message = L("The addresses could not be saved in the Keychain (\(error)).")
+            message = Message(place: .addresses, text: L("The addresses could not be saved in the Keychain (\(error))."), failed: true)
         }
     }
 
@@ -109,7 +128,7 @@ struct ConnectionSettingsView: View {
         searchTask = Task {
             let found = await registry.searchAddress(for: id, automatic: false)
             guard !Task.isCancelled else { return }
-            message = found.map { L("Found at \($0). Reconnecting…") } ?? L("Not found on this network.")
+            message = Message(place: .search, text: found.map { L("Found at \($0). Reconnecting…") } ?? L("Not found on this network."), failed: found == nil)
         }
     }
 }
