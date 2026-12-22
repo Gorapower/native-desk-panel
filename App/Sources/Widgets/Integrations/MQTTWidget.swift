@@ -128,9 +128,11 @@ struct MQTTWidget: View {
                 .accessibilityIdentifier("mqtt-slider-\(action.id)")
             } trailing: {
                 if action.askFirst, let draft = drafts[action.id], draft != state {
-                    SymbolButton(symbol: "arrow.up", label: L("Send \(action.format(draft))"), tint: .orange, state: .on, isBusy: busy, size: .small) {
-                        Task { await send(action, value: draft) }
-                    }
+                    Button { Task { await send(action, value: draft) } } label: { Text("Send").padding(.horizontal, 6) }
+                        .buttonStyle(CapsuleControlStyle(tint: .orange, minHeight: 28))
+                        .fixedSize()
+                        .disabled(busy)
+                        .accessibilityLabel(L("Send \(action.format(draft))"))
                 }
             }
         }

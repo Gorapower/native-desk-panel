@@ -290,7 +290,8 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
     var scrolls = false
     /// Off when a row may be taller than the others: it could not be read to its end.
     var snaps = true
-    /// The rows have heights of their own (sections, texts of several lines). Always scrolls; at rest it ends on a whole row.
+    /// The rows have heights of their own (sections, texts of several lines). Always scrolls, and shows
+    /// a row only once all of it is in view.
     var varies = false
     @ViewBuilder let row: (Data.Element) -> Row
     @State private var rowHeight: CGFloat = 0
@@ -306,13 +307,13 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
             let gap = fit > 1 && data.count > fit ? min(spacing + min(24, rowHeight / 2), (geo.size.height - CGFloat(fit) * rowHeight) / CGFloat(fit - 1)) : spacing
             let whole = rowHeight <= geo.size.height
             if varies {
-                let end = lastWholeRow(in: geo.size.height)
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: spacing) {
                         ForEach(data) { element in
                             row(element)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[element.id] = $0 }
+                                .modifier(HiddenWhileCut())
                         }
                     }
                     .scrollTargetLayout()
@@ -321,9 +322,6 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
                 .scrollTargetBehavior(RowAligned(isEnabled: snaps && (heights.values.max() ?? 0) <= geo.size.height))
                 .scrollIndicatorsFlash(onAppear: true)
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(height: end)
-                // Other rows (the next provider) come with their own height at once, not cut while it animates.
-                .transaction(value: end) { $0.animation = nil }
                 .padding(.trailing, -Self.gutter)
             } else if scrolls {
                 ScrollView(.vertical) {
@@ -342,17 +340,6 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
         }
     }
 
-    /// Where the last row that fits ends; nil when all fit, or not even the first.
-    private func lastWholeRow(in height: CGFloat) -> CGFloat? {
-        var end: CGFloat = 0
-        for element in data {
-            guard let row = heights[element.id] else { return nil }
-            let next = end + (end > 0 ? spacing : 0) + row
-            if next > height + 0.5 { return end > 0 ? end : nil }
-            end = next
-        }
-        return nil
-    }
 
     private func rows(_ shown: Data.SubSequence) -> some View {
         ForEach(shown) { element in
@@ -391,7 +378,7 @@ struct WidgetRow<Leading: View, Trailing: View>: View {
                 ViewThatFits(in: .horizontal) {
                     lines(note: note, detail: detail, limit: isShort ? min(2, detailLines) : detailLines, isWhole: !note.isEmpty)
                     lines(note: "", detail: note.isEmpty ? detail : isShort ? Text(verbatim: note + " · ") + detail : detail + Text(verbatim: " · " + note),
-                          limit: isShort ? 2 : max(note.isEmpty ? 1 : 3, detailLines))
+                          limit: isShort ? (titleLines > 1 ? 1 : 2) : max(note.isEmpty ? 1 : 3, detailLines))
                 }
             } else if !note.isEmpty, space.size.width < 150 * unit {
                 lines(note: "", detail: Text(note), limit: 1)
@@ -496,6 +483,23 @@ struct StatusMark: View {
 }
 
 /// Stops scrolling at the top of a row.
+/// Hides a row while the top or the bottom of the list cuts it, so that none rests cut in half; a hidden row takes no
+/// touches either. One higher than the list stays.
+private struct HiddenWhileCut: ViewModifier {
+    @State private var isCut = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isCut ? 0 : 1)
+            .allowsHitTesting(!isCut)
+            .animation(.easeOut(duration: 0.15), value: isCut)
+            .onGeometryChange(for: Bool.self) { row in
+                guard let shown = row.bounds(of: .scrollView(axis: .vertical)), row.size.height <= shown.height else { return false }
+                return max(shown.minY, row.size.height - shown.maxY) > 2
+            } action: { isCut = $0 }
+    }
+}
+
 private struct RowAligned: ScrollTargetBehavior {
     let isEnabled: Bool
 

@@ -63,6 +63,7 @@ struct DockerWidget: View {
             .accessibilityIdentifier("docker-row-\(container.name)")
             if isOpen {
                 ForEach(container.actions, id: \.self) { action in
+                    // 8 + 6 points apart: their touch areas meet and do not overlap.
                     SymbolButton(symbol: symbol(action), label: action.title, size: .small) {
                         Task {
                             await model.perform(container.id, done: "\(container.name): \(action.done)") { client in
@@ -73,6 +74,7 @@ struct DockerWidget: View {
                     }
                     .disabled(busy)
                     .accessibilityIdentifier("docker-\(action.rawValue)-\(container.name)")
+                    .padding(.leading, 6)
                 }
                 .transition(.opacity)
             }

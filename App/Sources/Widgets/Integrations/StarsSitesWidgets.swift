@@ -14,8 +14,9 @@ struct GitHubStarsWidget: View {
     }
 
     @Environment(\.widgetSpace) private var space
-    /// The count goes under the name.
-    private var isNarrow: Bool { space.size.width < 150 }
+    /// The count goes under the name, and "owner/name" takes two lines where there is room.
+    private var isNarrow: Bool { space.size.width < 200 }
+    private var wrapsName: Bool { isNarrow && space.size.height >= 72 }
     private var changes: Bool { DeckOptions(context.options).bool("changes") ?? true }
 
     var body: some View {
@@ -26,14 +27,16 @@ struct GitHubStarsWidget: View {
             if rows.isEmpty {
                 WidgetMessage(text: GitHubStars.empty, symbol: "star")
             } else {
-                WidgetRows(data: IndexedRow.rows(rows), scrolls: true) { repoRow($0.value) }.fillsRowCard()
+                WidgetRows(data: IndexedRow.rows(rows), scrolls: true, varies: wrapsName) { repoRow($0.value) }.fillsRowCard()
             }
         }
     }
 
     private func repoRow(_ row: GitHubStars.Row) -> some View {
         let problem = row.repo == nil ? GitHubStars.notARepo : row.found.flatMap(GitHubStars.problem)
-        return WidgetRow(title: row.name, titleNote: row.repo == nil || isNarrow ? "" : row.owner, detail: detail(row, problem: problem)) {
+        return WidgetRow(title: wrapsName ? row.repo ?? row.name : row.name,
+                         titleNote: row.repo == nil || isNarrow ? "" : row.owner, titleLines: wrapsName ? 2 : 1,
+                         detail: detail(row, problem: problem)) {
             if problem != nil { StatusMark(tone: .warning) }
         } trailing: {
             if let stars = row.found?.stars, !isNarrow {
@@ -45,6 +48,7 @@ struct GitHubStarsWidget: View {
                 .fixedSize()
             }
         }
+        .accessibilityValue(isNarrow && !wrapsName && row.repo != nil ? row.owner : "")
     }
 
     /// Why there is no count, or today's and the week's change. Always there, so that all rows have one height.
