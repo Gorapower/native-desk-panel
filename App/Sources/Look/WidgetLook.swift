@@ -105,7 +105,8 @@ extension WidgetHeader where Accessory == EmptyView {
     }
 }
 
-/// A widget's main number with its unit: "62%", "13.2 GB".
+/// A widget's main number with its unit: "62%", "13.2 GB". Where it does not fit it takes a smaller text style, then
+/// leaves the unit's word out.
 struct WidgetValue: View {
     let value: String
     var unit: String = ""
@@ -115,18 +116,25 @@ struct WidgetValue: View {
         // A percent or degree sign belongs to the number; a word follows it, smaller ("62% load").
         let sign = unit.hasPrefix("°") ? unit : unit.hasPrefix("%") ? "%" : ""
         let word = unit.dropFirst(sign.count).trimmingCharacters(in: .whitespaces)
+        let smaller: Font.TextStyle = style == .title ? .title3 : style == .title3 ? .headline : style
+        ViewThatFits(in: .horizontal) {
+            line(value + sign, word: word, style: style)
+            line(value + sign, word: word, style: smaller)
+            line(value + sign, word: "", style: smaller).minimumScaleFactor(0.6)
+        }
+    }
+
+    private func line(_ number: String, word: String, style: Font.TextStyle) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(value + sign)
+            Text(number)
                 .font(.system(style, weight: .semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .layoutPriority(1)
             if !word.isEmpty {
                 Text(word).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
             }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
     }
 }
 
