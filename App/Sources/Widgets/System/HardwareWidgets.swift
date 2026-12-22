@@ -146,11 +146,19 @@ struct GPUDetailsWidget: View {
                 Spacer(minLength: 0)
                 if let t = g.temp { Text(verbatim: "\(SystemFormat.whole(t))°C").font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
-            // Room for the other sensors, the clocks and the fan under the levels, else they follow in the list.
-            let showsFacts = space.size.height > 220
-            SystemMeterList(meters: meters(g) + (showsFacts ? [] : facts(g).map { SystemMeter(id: $0, title: $0) }))
-            if showsFacts {
-                Text(facts(g).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+            // The other sensors, the clocks and the fan stand under the levels where all of them fit, else they follow
+            // in the list.
+            let list = SystemMeterList(meters: meters(g) + facts(g).map { SystemMeter(id: $0, title: $0) })
+            if space.size.height > 220 {
+                ViewThatFits(in: .vertical) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SystemMeterList(meters: meters(g)).frame(minHeight: 80, idealHeight: 80)
+                        Text(facts(g).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    list
+                }
+            } else {
+                list
             }
         }
         .accessibilityElement(children: .combine)

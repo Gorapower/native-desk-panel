@@ -120,6 +120,7 @@ struct WidgetValue: View {
                 .font(.system(style, weight: .semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
+                .layoutPriority(1)
             if !word.isEmpty {
                 Text(word).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
             }

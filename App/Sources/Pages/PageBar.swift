@@ -60,6 +60,7 @@ struct PageBar: View {
             .frame(width: vertical ? Self.verticalTabWidth : nil, height: vertical ? nil : Self.hitSize)
             .clipShape(barShape)
             .floatingSurface(in: barShape)
+            .padding(.vertical, -barShape.overhang)
         } else {
             ViewThatFits(in: vertical ? .vertical : .horizontal) {
                 stack(spacing: 0) { ForEach(pages.indices, id: \.self) { dot($0) } }
@@ -71,7 +72,8 @@ struct PageBar: View {
         }
     }
 
-    private var barShape: RoundedRectangle { RoundedRectangle(cornerRadius: 22, style: .continuous) }
+    /// Along the bottom the tabs are touchable above and below the bar that is drawn, which keeps to its reserved room.
+    private var barShape: TabBarShape { TabBarShape(overhang: vertical ? 0 : (Self.hitSize - Self.height) / 2) }
 
     @ViewBuilder
     private func stack<Content: View>(spacing: CGFloat, @ViewBuilder _ content: () -> Content) -> some View {
@@ -106,14 +108,14 @@ struct PageBar: View {
     private var counter: some View {
         stack(spacing: 0) {
             Button { select((current - 1 + pages.count) % pages.count) } label: {
-                target(Image(systemName: vertical ? "chevron.up" : "chevron.backward"), length: 38)
+                target(Image(systemName: vertical ? "chevron.up" : "chevron.backward"), length: Self.hitSize)
             }
             .accessibilityLabel("Previous Page")
             Text(verbatim: "\(current + 1) / \(pages.count)")
                 .monospacedDigit()
                 .fixedSize()
             Button { select((current + 1) % pages.count) } label: {
-                target(Image(systemName: vertical ? "chevron.down" : "chevron.forward"), length: 38)
+                target(Image(systemName: vertical ? "chevron.down" : "chevron.forward"), length: Self.hitSize)
             }
             .accessibilityLabel("Next Page")
         }
@@ -143,13 +145,13 @@ struct PageBar: View {
                         title
                     }
                     .padding(.horizontal, 12)
-                    .frame(minHeight: Self.hitSize - 6)
+                    .frame(minWidth: Self.hitSize, minHeight: Self.height - 6)
                 }
             }
             .font(.footnote.weight(selected ? .semibold : .regular))
             .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             .background(selected ? AnyShapeStyle(.primary.opacity(0.1)) : AnyShapeStyle(.clear),
-                        in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: vertical ? 19 : 13, style: .continuous))
             .frame(minHeight: Self.hitSize)
             .contentShape(Rectangle())
         }
@@ -163,6 +165,19 @@ struct PageBar: View {
         let page = pages[index]
         return L("Page \(index + 1), \(PanelLayout.shownTitle(page))")
     }
+}
+
+/// The page bar's outline, drawn `overhang` inside the top and bottom of the touchable area.
+private struct TabBarShape: InsettableShape {
+    let overhang: CGFloat
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let bar = rect.insetBy(dx: inset, dy: overhang + inset)
+        return RoundedRectangle(cornerRadius: min(22, bar.height / 2, bar.width / 2), style: .continuous).path(in: bar)
+    }
+
+    func inset(by amount: CGFloat) -> TabBarShape { TabBarShape(overhang: overhang, inset: inset + amount) }
 }
 
 /// The page's number, icon and title, shown for a moment after the page changes.

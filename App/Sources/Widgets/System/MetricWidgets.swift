@@ -13,8 +13,11 @@ struct StatWidget: View {
         let state = context.session.state
         let text = metric.text(in: state)
         VStack(alignment: .leading, spacing: 4) {
-            WidgetHeader(title: metric.title, symbol: metric.symbol, tint: metric.tint,
-                         note: space.size.width < 130 ? "" : share(state))
+            // The share goes before the name is cut.
+            ViewThatFits(in: .horizontal) {
+                WidgetHeader(title: metric.title, symbol: metric.symbol, tint: metric.tint, note: share(state))
+                WidgetHeader(title: metric.title, symbol: metric.symbol, tint: metric.tint)
+            }
             if space.isCompact, space.isWide {
                 HStack(alignment: .bottom, spacing: 10) {
                     reading(state, text: text).layoutPriority(1)
