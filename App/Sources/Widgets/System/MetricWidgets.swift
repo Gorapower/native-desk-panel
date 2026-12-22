@@ -99,10 +99,13 @@ struct GaugeWidget: View {
                     ring(fraction, color: color) {
                         // Not the number beside the ring a second time.
                         if text.unit != "%" {
-                            Text(verbatim: "\(SystemFormat.whole(fraction * 100))%").font(.footnote.weight(.semibold))
+                            ViewThatFits(in: .horizontal) {
+                                Text(verbatim: "\(SystemFormat.whole(fraction * 100))%").font(.footnote.weight(.semibold))
+                                Color.clear
+                            }
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .frame(minWidth: 48, maxWidth: .infinity, alignment: .trailing)
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
             } else {
