@@ -13,6 +13,7 @@ struct LyricsWidget: View {
     @State private var retryAt: TimeInterval = 0
     @State private var generation = 0
     @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     init(context: WidgetContext) {
         self.context = context
@@ -25,35 +26,30 @@ struct LyricsWidget: View {
     var body: some View {
         let display = LyricsDisplay.make(hasTrack: !trackKey.isEmpty, answer: answeredKey == trackKey ? answer : nil,
                                          hasPosition: feed.media?.hasLength == true, showPlain: options.plain)
-        VStack(alignment: .leading, spacing: 6) {
-            MediaTitle(text: options.title ?? L("Lyrics"), symbol: "quote.bubble")
+        VStack(alignment: .leading, spacing: space.isCompact ? 4 : 8) {
+            WidgetHeader(title: options.title ?? L("Lyrics"), symbol: "quote.bubble.fill", tint: look.accentColor, note: "LRCLIB")
             switch display {
             case let .timed(lines):
                 TimedLyrics(lines: lines, feed: feed, offset: options.offset(for: feed.media?.app ?? ""), look: look)
             case let .page(words, _):
+                if let note = display.message {
+                    Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(2).accessibilityIdentifier("lyrics-note")
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(Array(words.enumerated()), id: \.offset) { _, line in
-                            Text(line.isEmpty ? " " : line).font(.body).foregroundStyle(look.text)
+                            Text(line.isEmpty ? " " : line).font(space.isCompact ? .subheadline : .body).fontWeight(.medium)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if let note = display.message {
-                    Text(note).font(.caption2).foregroundStyle(.secondary).accessibilityIdentifier("lyrics-note")
-                }
             default:
-                MediaNote(text: display.message ?? "", symbol: display == .loading ? nil : "music.note.list")
+                WidgetMessage(text: display.message ?? "", symbol: "music.note.list", isLoading: display == .loading)
                     .accessibilityIdentifier("lyrics-note")
             }
-            HStack {
-                MediaStatusLine(feed: feed)
-                Spacer()
-                Text("LRCLIB").font(.caption2.weight(.medium)).foregroundStyle(.tertiary)
-            }
+            MediaStatusLine(feed: feed)
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetInsets()
         .onChange(of: context.session.state?.playback.media) { _, reading in feed.take(reading) }
         .mediaPolling(id: "lyrics|" + context.key.description) {
             let next = await feed.poll()
@@ -103,10 +99,10 @@ private struct TimedLyrics: View {
 
     var body: some View {
         GeometryReader { box in
-        let small = box.size.height < 110 // a short tile (the stock 3×2 minimum): smaller lines
+        let small = box.size.height < 110 // a short card (the stock 3×2 minimum): smaller lines
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: small ? 8 : 14) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                         row(index, line, small: small)
                     }
@@ -132,13 +128,11 @@ private struct TimedLyrics: View {
     private func row(_ index: Int, _ line: LyricLine, small: Bool) -> some View {
         let state = index == lit ? 0 : (lit.map { index < $0 } ?? false) ? -1 : 1
         return Group {
-            if line.text.isEmpty {
-                Image(systemName: "music.note").font(small ? .callout : .title3)
-            } else {
-                Text(line.text).font(small ? (state == 0 ? .callout.weight(.bold) : .callout) : (state == 0 ? .title3.weight(.bold) : .title3))
-            }
+            if line.text.isEmpty { Image(systemName: "music.note") } else { Text(line.text) }
         }
-        .foregroundStyle(state == 0 ? AnyShapeStyle(look.accentColor) : AnyShapeStyle(look.text.opacity(state < 0 ? 0.35 : 0.6)))
+        // One size for every line, so the page does not move when the next one lights up.
+        .font((small ? Font.callout : .title2).weight(.bold))
+        .foregroundStyle(look.text.opacity(state == 0 ? 1 : state < 0 ? 0.3 : 0.45))
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .id(index)

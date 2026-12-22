@@ -12,6 +12,7 @@ struct TrackpadWidget: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.panelLook) private var look
+    @Environment(\.widgetAppearance) private var appearance
     /// The night screen covers the panel: a page under it still counts as on screen, so the line closes here.
     @Environment(\.panelCovered) private var covered
     @State private var link: TrackpadLink?
@@ -25,19 +26,14 @@ struct TrackpadWidget: View {
 
     var body: some View {
         let options = options
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "rectangle.and.hand.point.up.left")
-                Text(options.title ?? L("Trackpad")).lineLimit(1)
-                Spacer(minLength: 4)
+        VStack(alignment: .leading, spacing: 8) {
+            WidgetHeader(title: options.title ?? L("Trackpad"), symbol: "rectangle.and.hand.point.up.left.fill", tint: look.accentColor) {
                 if options.control { TrackpadStatusChip(status: link?.status ?? .idle) }
             }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(look.text.opacity(0.85))
-            .padding(.horizontal, 6)
-
+            .padding(.horizontal, 4)
             pad(options)
         }
+        .widgetInsets(compact: true)
         .onAppear {
             onScreen = true
             update()
@@ -55,27 +51,17 @@ struct TrackpadWidget: View {
     private func pad(_ options: TrackpadOptions) -> some View {
         let refused = link?.status == .controlOff
         let enabled = options.control && !refused
+        // Its corners run along the card's.
+        let shape = RoundedRectangle(cornerRadius: max(6, look.cornerRadius(appearance) - 10), style: .continuous)
         ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(look.text.opacity(touching ? 0.10 : 0.06))
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(look.text.opacity(0.18), lineWidth: 1)
+            shape.fill(Color(touching ? .secondarySystemFill : .tertiarySystemFill))
+            if look.eInk { shape.strokeBorder(look.text, lineWidth: 1) }
 
             HStack(spacing: 0) {
                 if enabled, options.scrollBar == .left { bar(options) }
-                VStack(spacing: 8) {
-                    Image(systemName: enabled ? "cursorarrow.motionlines" : "lock.fill")
-                        .font(.title2)
-                        .foregroundStyle(enabled ? look.accentColor : look.text.opacity(0.6))
-                    Text(enabled ? options.hint : turnOnControl(options))
-                        .font(.caption)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(look.text.opacity(0.7))
-                        .minimumScaleFactor(0.7)
-                        .accessibilityIdentifier(enabled ? "trackpad-hint" : "trackpad-turn-on-control")
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                WidgetMessage(text: enabled ? options.hint : turnOnControl(options), symbol: enabled ? "cursorarrow.motionlines" : "lock.fill")
+                    .accessibilityIdentifier(enabled ? "trackpad-hint" : "trackpad-turn-on-control")
+                    .padding(10)
                 if enabled, options.scrollBar == .right { bar(options) }
             }
             .allowsHitTesting(false)
@@ -90,7 +76,7 @@ struct TrackpadWidget: View {
                     .accessibilityHint(options.hint)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(shape)
     }
 
     private func bar(_ options: TrackpadOptions) -> some View {
@@ -99,12 +85,12 @@ struct TrackpadWidget: View {
             Spacer()
             Image(systemName: "chevron.down")
         }
-        .font(.caption2.weight(.bold))
-        .foregroundStyle(look.text.opacity(barActive ? 0.9 : 0.45))
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(barActive ? .primary : .secondary)
         .padding(.vertical, 10)
         .frame(width: options.scrollBarWidth)
         .frame(maxHeight: .infinity)
-        .background(look.text.opacity(barActive ? 0.16 : 0.07))
+        .background(Color(barActive ? .systemFill : .quaternarySystemFill))
     }
 
     private func turnOnControl(_ options: TrackpadOptions) -> String {
@@ -145,8 +131,8 @@ private struct TrackpadStatusChip: View {
         }()
         Label(text, systemImage: symbol)
             .labelStyle(.titleAndIcon)
-            .font(.caption2)
-            .foregroundStyle(status == .socket ? Color.green : Color.secondary)
+            .font(.caption)
+            .foregroundStyle(status == .socket ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .accessibilityIdentifier("trackpad-status")

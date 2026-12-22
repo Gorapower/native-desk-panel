@@ -7,60 +7,48 @@ import UIKit
 /// Hacker News (`hackernews`): the top stories, as many as fit, every 15 minutes.
 struct HackerNewsWidget: View {
     let context: WidgetContext
-    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 33
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let feed = HackerNews.feed(host: context.connection.id)
+        // Two rows of cells hold more stories without their score and site.
+        let short = space.size.height < 130
         TimelineView(.everyMinute) { timeline in
-            VStack(alignment: .leading, spacing: 4) {
-                WebTitle(text: "Hacker News", trailing: feed.fetchedAt.map { SkyFormat.ago($0, now: timeline.date) })
-                GeometryReader { geometry in
-                    if let stories = feed.value, !stories.isEmpty {
-                        // `rows(height:)` counts rows of 33 points under a 30-point title.
-                        let fit = HackerNews.rows(height: geometry.size.height * 33 / rowHeight + 30)
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(stories.prefix(fit).enumerated()),
-                                    id: \.element.id) { index, story in
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text(verbatim: "\(index + 1)").font(.caption.weight(.bold).monospacedDigit())
-                                        .foregroundStyle(Color(red: 1, green: 0.4, blue: 0)).frame(minWidth: 18, alignment: .trailing)
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(story.title).font(.subheadline).lineLimit(1)
-                                        Text(story.meta).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                                    }
-                                }
-                                .frame(height: rowHeight, alignment: .leading)
+            VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
+                WidgetHeader(title: "Hacker News", symbol: "y.square.fill", tint: .orange,
+                             note: feed.fetchedAt.map { SkyFormat.ago($0, now: timeline.date) } ?? "")
+                if let stories = feed.value, !stories.isEmpty {
+                    WidgetRows(data: IndexedRow.rows(stories), spacing: short ? 3 : 10) { row in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(verbatim: "\(row.id + 1)").font(.caption.weight(.semibold)).monospacedDigit()
+                                .foregroundStyle(.secondary).frame(minWidth: 16, alignment: .trailing)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(row.value.title).font(space.isCompact ? .footnote : .subheadline).fontWeight(.medium)
+                                if !short { Text(row.value.meta).font(.caption).foregroundStyle(.secondary) }
                             }
+                            .lineLimit(1)
                         }
-                    } else {
-                        WebEmpty(text: feed.isLoading ? L("Loading…") : L("Offline"))
+                        .accessibilityElement(children: .combine)
                     }
+                } else {
+                    WidgetMessage(text: feed.isLoading ? L("Loading…") : L("Offline"), symbol: "wifi.slash", isLoading: feed.isLoading)
                 }
             }
-            .padding(10)
+            .widgetInsets()
         }
         .watching([feed])
         .accessibilityIdentifier("web-hackernews")
     }
 }
 
-/// One row of rates or prices: code, price, change and a trend line.
-private struct PriceRow: View {
-    let symbol: String
-    let price: String
-    let change: Double?
-    let series: [Double]
-    let rising: Bool
+/// The mark on a list whose last update failed: it still shows what it had.
+struct StaleMark: View {
+    let isStale: Bool
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(symbol).font(.subheadline.weight(.bold)).lineLimit(1).frame(minWidth: 38, alignment: .leading)
-            Text(price).font(.subheadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
-            Spacer(minLength: 4)
-            if let change { ChangeLabel(percent: change) } else { Text("—").font(.caption).foregroundStyle(.secondary) }
-            Sparkline(values: series)
-                .stroke(rising ? WebColors.up : WebColors.down, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
-                .frame(width: 56, height: 20)
+        if isStale {
+            Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
+                .accessibilityLabel("Some data may be stale")
         }
     }
 }
@@ -68,26 +56,26 @@ private struct PriceRow: View {
 /// Exchange rates (`exchange`): ECB reference rates against a base currency, the daily change and 30 days' trend.
 struct ExchangeWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let options = ExchangeOptions(options: context.options)
         let feed = ExchangeSeries.feed(host: context.connection.id, options: options)
-        VStack(alignment: .leading, spacing: 6) {
-            WebTitle(text: "1 \(options.base)", trailing: feed.value?.lastDay.map { "ECB · \($0)" },
-                     trailingSymbol: feed.failed && feed.value != nil ? "exclamationmark.triangle.fill" : nil)
+        VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
+            WidgetHeader(title: "1 \(options.base)", symbol: "arrow.left.arrow.right", tint: .green,
+                         note: space.size.width >= 170 ? feed.value?.lastDay.map { "ECB · \($0)" } ?? "" : "") {
+                StaleMark(isStale: feed.failed && feed.value != nil)
+            }
             if let series = feed.value, series.lastDay != nil {
-                VStack(spacing: 0) {
-                    ForEach(series.rows(options.symbols)) { row in
-                        PriceRow(symbol: row.symbol, price: MarketFormat.number(row.last), change: row.change,
-                                 series: row.series, rising: row.rising)
-                            .frame(maxHeight: .infinity)
-                    }
+                PriceRows(data: series.rows(options.symbols)) { row in
+                    PriceRow(name: row.symbol, price: MarketFormat.number(row.last), percent: row.change, change: MarketFormat.change(row.change ?? 0),
+                             trend: PriceTrend(row.change ?? 0), series: row.series, seriesTrend: row.rising ? .good : .bad)
                 }
             } else {
-                WebEmpty(text: feed.isLoading ? L("Loading…") : L("Rates unavailable"))
+                WidgetMessage(text: feed.isLoading ? L("Loading…") : L("Rates unavailable"), symbol: "arrow.left.arrow.right", isLoading: feed.isLoading)
             }
         }
-        .padding(10)
+        .widgetInsets()
         .watching([feed])
         .accessibilityIdentifier("web-exchange")
     }
@@ -96,26 +84,26 @@ struct ExchangeWidget: View {
 /// Crypto prices (`crypto`): CoinGecko prices with the 24-hour change and a 7-day trend.
 struct CryptoWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let options = CryptoOptions(options: context.options)
         let feed = CryptoPrice.feed(host: context.connection.id, options: options)
-        VStack(alignment: .leading, spacing: 6) {
-            WebTitle(text: L("Crypto"), trailing: L("\(options.currency.uppercased()) · 24 h · 7 d"),
-                     trailingSymbol: feed.failed && feed.value != nil ? "exclamationmark.triangle.fill" : nil)
+        VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
+            WidgetHeader(title: L("Crypto"), symbol: "bitcoinsign.circle.fill", tint: .orange,
+                         note: space.size.width >= 170 ? L("\(options.currency.uppercased()) · 24 h · 7 d") : "") {
+                StaleMark(isStale: feed.failed && feed.value != nil)
+            }
             if let coins = feed.value, !coins.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(coins) { coin in
-                        PriceRow(symbol: coin.symbol, price: MarketFormat.number(coin.price), change: coin.change24h,
-                                 series: coin.week, rising: coin.change24h >= 0)
-                            .frame(maxHeight: .infinity)
-                    }
+                PriceRows(data: coins) { coin in
+                    PriceRow(name: coin.symbol, price: MarketFormat.number(coin.price), percent: coin.change24h, change: MarketFormat.change(coin.change24h),
+                             trend: PriceTrend(coin.change24h), series: coin.week, seriesTrend: PriceTrend(coin.change24h))
                 }
             } else {
-                WebEmpty(text: feed.isLoading ? L("Loading…") : L("Prices unavailable"))
+                WidgetMessage(text: feed.isLoading ? L("Loading…") : L("Prices unavailable"), symbol: "bitcoinsign.circle", isLoading: feed.isLoading)
             }
         }
-        .padding(10)
+        .widgetInsets()
         .watching([feed])
         .accessibilityIdentifier("web-crypto")
     }
@@ -124,14 +112,15 @@ struct CryptoWidget: View {
 /// Image (`image`): a picture by address, reloaded every so many minutes (a webcam). Only `https` addresses load.
 struct WebImageWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let options = WebImageOptions(options: context.options)
         Group {
             if options.url == nil {
-                WebEmpty(text: L("Set an image address (https://…) in the widget's settings")).padding(10)
+                WidgetMessage(text: L("Set an image address (https://…) in the widget's settings"), symbol: "photo").widgetInsets()
             } else if !options.isHTTPS {
-                WebEmpty(text: L("Only https:// pictures load on iPhone and iPad")).padding(10)
+                WidgetMessage(text: L("Only https:// pictures load on iPhone and iPad"), symbol: "lock.slash").widgetInsets()
             } else {
                 loaded(options)
             }
@@ -141,20 +130,26 @@ struct WebImageWidget: View {
 
     private func loaded(_ options: WebImageOptions) -> some View {
         let feed = WebImageOptions.feed(host: context.connection.id, options: options)
-        return ZStack(alignment: .bottom) {
-            if let data = feed.value, let image = UIImage(data: data) {
+        let image = feed.value.flatMap(UIImage.init(data:))
+        return Group {
+            if let image {
                 Color.clear.overlay {
                     Image(uiImage: image).resizable().aspectRatio(contentMode: options.fill ? .fill : .fit)
                 }
                 .clipped()
             } else {
-                WebEmpty(text: feed.isLoading ? L("Loading…") : L("The picture did not load"))
+                WidgetMessage(text: feed.isLoading ? L("Loading…") : L("The picture did not load"), symbol: "photo", isLoading: feed.isLoading)
+                    .widgetInsets()
             }
-            if let caption = options.caption {
-                Text(caption).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .frame(maxWidth: .infinity)
-                    .background(.black.opacity(0.45))
+        }
+        .overlay(alignment: .bottomLeading) {
+            if let caption = options.caption, space.size.width >= 100 {
+                Text(caption).font(.footnote.weight(.semibold)).lineLimit(1)
+                    .foregroundStyle(image == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
+                    .padding(EdgeInsets(top: 20, leading: 14, bottom: 10, trailing: 14))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // Keeps the text readable on a bright picture.
+                    .background { if image != nil { LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom) } }
             }
         }
         .watching([feed])

@@ -10,7 +10,7 @@ private extension WidgetContext {
     @MainActor var configVersion: String { session.config?.version ?? "" }
 }
 
-/// Note (`note`, bare): a sticky note in its colour. A tap opens the editor; Save writes the text to the computer.
+/// Note (`note`, bare): a card in the note's own color. A tap opens the editor; Save writes the text to the computer.
 struct NoteWidget: View {
     let context: WidgetContext
     @State private var override: WidgetEditOverride<String>?
@@ -25,15 +25,12 @@ struct NoteWidget: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             editing = true
         } label: {
-            Text(shown.value)
-                .font(.system(size: NoteOptions.size(for: shown.value) * 1.6, weight: .medium))
-                .foregroundStyle(Color.black.opacity(0.82))
+            FittedText(text: shown.value, weight: .medium)
+                .foregroundStyle(color.readableLabel)
                 .multilineTextAlignment(.leading)
-                .minimumScaleFactor(0.3)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(12)
-                .background(color, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
+                .widgetInsets()
+                .widgetCard(signal: color)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L("Note: \(shown.value)"))
@@ -157,6 +154,8 @@ struct ChecklistWidget: View {
     let context: WidgetContext
     @State private var override: WidgetEditOverride<[String]>?
     @State private var editing = false
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     private var storeKey: String { TimeStoreKey.checklist(context.key) }
 
@@ -170,52 +169,52 @@ struct ChecklistWidget: View {
             let ticks = (context.localValue(ChecklistTicks.self, storeKey) ?? ChecklistTicks(day: today, items: items))
                 .current(items: items, today: today, daily: daily)
             let count = items.indices.filter { ticks.done.contains($0) }.count
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    TimeCardTitle(text: context.optionText("title") ?? L("Today"), trailing: "\(count) / \(items.count)")
+            VStack(alignment: .leading, spacing: space.isCompact ? 6 : 12) {
+                let complete = count == items.count && count > 0
+                WidgetHeader(title: context.optionText("title") ?? L("Today"),
+                             symbol: complete ? "checkmark.circle.fill" : "checklist", tint: complete ? .green : look.accentColor,
+                             note: space.size.width < 150 ? "" : "\(count) / \(items.count)") {
                     if WidgetEdits.canEdit(widgetID: context.widget.id) {
                         Button {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
                             editing = true
-                        } label: { Image(systemName: "pencil").font(.caption.weight(.semibold)) }
+                        } label: {
+                            Image(systemName: "pencil").fontWeight(.semibold).foregroundStyle(look.accentColor)
+                                .padding(.leading, 4)
+                                .contentShape(Rectangle().inset(by: -14))
+                        }
                         .buttonStyle(.plain)
                         .disabled(context.configVersion.isEmpty)
                         .accessibilityLabel("Edit items")
                         .accessibilityIdentifier("checklist-edit-\(context.widget.id)")
                     }
                 }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(items.enumerated()), id: \.offset) { i, item in
-                            let done = ticks.done.contains(i)
-                            Button {
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                var next = context.localValue(ChecklistTicks.self, storeKey) ?? ChecklistTicks(day: today, items: items)
-                                next.toggle(i, items: items, today: LocalDay.key(Date()), daily: daily)
-                                context.setLocalValue(next, storeKey)
-                            } label: {
-                                HStack(spacing: 8) {
-                                    Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(done ? Color.green : .secondary)
-                                    Text(item).strikethrough(done).foregroundStyle(done ? .secondary : .primary)
-                                        .lineLimit(2)
-                                    Spacer(minLength: 0)
-                                }
-                                .font(.subheadline)
-                                .padding(.vertical, 3)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("checklist-item-\(i)")
+                // An item may take two lines, so the list does not stop at whole rows.
+                WidgetRows(data: IndexedRow.rows(items), spacing: space.isCompact ? 6 : 12, scrolls: true, snaps: false) { item in
+                    let done = ticks.done.contains(item.id)
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        var next = context.localValue(ChecklistTicks.self, storeKey) ?? ChecklistTicks(day: today, items: items)
+                        next.toggle(item.id, items: items, today: LocalDay.key(Date()), daily: daily)
+                        context.setLocalValue(next, storeKey)
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                                .imageScale(.large)
+                                .foregroundStyle(done ? AnyShapeStyle(look.accentColor) : AnyShapeStyle(.tertiary))
+                            Text(item.value).foregroundStyle(done ? .secondary : .primary)
+                                .lineLimit(2)
+                            Spacer(minLength: 0)
                         }
+                        .font(space.isCompact ? .footnote : .subheadline)
+                        .contentShape(Rectangle().inset(by: -6))
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(done ? .isSelected : [])
+                    .accessibilityIdentifier("checklist-item-\(item.id)")
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
-            .padding(10)
-            .background {
-                if count == items.count, count > 0 { Color.green.opacity(0.12) }
-            }
+            .widgetInsets()
         }
         .accessibilityIdentifier("checklist-\(context.widget.id)")
         .sheet(isPresented: $editing) {

@@ -15,37 +15,35 @@ import SwiftUI
 struct FeedsWidget: View {
     let context: WidgetContext
     @State private var model: ServiceWidgetModel?
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let options = FeedsOptions(options: context.options)
         let feed = ServiceFeed<FeedsSnapshot>.for(context.connection, path: "/api/feeds", interval: { _ in 60 })
         let read = Set(context.localStore.value([String].self, for: FeedsReadList.storeKey) ?? [])
         TimelineView(.everyMinute) { timeline in
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
                 if let title = options.shownTitle {
-                    WebTitle(text: title, trailingSymbol: feed.value.map { options.errors($0).isEmpty } == false
-                             ? "exclamationmark.triangle.fill" : nil)
+                    WidgetHeader(title: title, symbol: "newspaper.fill", tint: look.accentColor) {
+                        StaleMark(isStale: feed.value.map { !options.errors($0).isEmpty } ?? false)
+                    }
                 }
                 if let snapshot = feed.value {
                     let items = options.items(snapshot)
                     if items.isEmpty {
-                        WebEmpty(text: options.emptyText(snapshot))
+                        WidgetMessage(text: options.emptyText(snapshot), symbol: "newspaper")
                     } else {
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: 8) {
-                                ForEach(items) { item in
-                                    row(item, options: options, snapshot: snapshot, read: read.contains(item.id), now: timeline.date)
-                                }
-                            }
+                        WidgetRows(data: items, spacing: space.isCompact ? 8 : 12, scrolls: true, snaps: options.lines == 1) { item in
+                            row(item, options: options, snapshot: snapshot, read: read.contains(item.id), now: timeline.date)
                         }
-                        .scrollIndicators(.hidden)
                     }
                 } else {
-                    WebEmpty(text: agentMissing(feed))
+                    WidgetMessage(text: agentMissing(feed), symbol: "newspaper", isLoading: feed.lastError == nil)
                 }
                 ServiceStatusLine(model: model)
             }
-            .padding(10)
+            .widgetInsets()
         }
         .watching([feed])
         .onAppear { if model == nil { model = ServiceWidgetModel(connection: context.connection) } }
@@ -57,18 +55,22 @@ struct FeedsWidget: View {
         return Button {
             open(item, options: options, snapshot: snapshot)
         } label: {
-            HStack(alignment: .top, spacing: 8) {
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(link && !read ? Color.orange : Color.clear)
-                    .frame(width: 3)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                // An unread article, as in Mail.
+                if options.canOpen(snapshot) {
+                    Image(systemName: "circle.fill").font(.caption).imageScale(.small)
+                        .foregroundStyle(link && !read ? look.accentColor : .clear)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title).font(.subheadline).lineLimit(options.lines).multilineTextAlignment(.leading)
+                    Text(item.title).font(space.isCompact ? .footnote : .subheadline).fontWeight(.medium)
+                        .lineLimit(options.lines).multilineTextAlignment(.leading)
                     let meta = options.meta(item, now: now)
-                    if !meta.isEmpty { Text(meta).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+                    if !meta.isEmpty { Text(meta).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
             }
-            .contentShape(Rectangle())
+            .contentShape(Rectangle().inset(by: -5))
         }
         .buttonStyle(.plain)
         .disabled(!item.openable)
@@ -95,30 +97,32 @@ struct FeedsWidget: View {
 /// Stocks (`stocks`): the computer's watchlist as a price list, or intraday charts in a grid.
 struct StocksWidget: View {
     let context: WidgetContext
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let options = StocksOptions(options: context.options)
         let feed = ServiceFeed<StocksSnapshot>.for(context.connection, path: "/api/stocks",
                                                    interval: { _ in options.chart ? 60 : 30 })
-        Group {
+        VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
             if options.chart {
                 chart(feed, options: options)
             } else {
                 list(feed, options: options)
             }
         }
-        .padding(10)
+        .widgetInsets()
         .watching([feed])
         .accessibilityIdentifier("web-stocks")
     }
 
-    private static var chinese: Bool { Localization.locale.language.languageCode == .chinese }
+    fileprivate static var chinese: Bool { Localization.locale.language.languageCode == .chinese }
 
-    private func color(_ percent: Double, _ options: StocksOptions) -> Color {
+    private func trend(_ percent: Double, _ options: StocksOptions) -> PriceTrend {
         switch StocksOptions.direction(percent) {
-        case 1: return options.greenUp ? WebColors.up : WebColors.down
-        case -1: return options.greenUp ? WebColors.down : WebColors.up
-        default: return .secondary
+        case 1: return options.greenUp ? .good : .bad
+        case -1: return options.greenUp ? .bad : .good
+        default: return .flat
         }
     }
 
@@ -126,52 +130,46 @@ struct StocksWidget: View {
         feed.value?.error != nil || (feed.lastError != nil && feed.value != nil)
     }
 
+    @ViewBuilder
+    private func missing(_ feed: ServiceFeed<StocksSnapshot>) -> some View {
+        WidgetMessage(text: feed.value != nil ? L("Rates unavailable") : agentMissing(feed), symbol: "chart.line.uptrend.xyaxis",
+                      isLoading: feed.value == nil && feed.lastError == nil)
+    }
+
+    @ViewBuilder
     private func list(_ feed: ServiceFeed<StocksSnapshot>, options: StocksOptions) -> some View {
-        let snapshot = feed.value
-        let updated = snapshot?.updated.map { Date(timeIntervalSince1970: Double($0) / 1000).formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.locale)) }
-        return VStack(alignment: .leading, spacing: 6) {
-            WebTitle(text: L("Stocks"), trailing: snapshot?.quotes.isEmpty == false ? (stale(feed) ? L("Some data may be stale") : updated) : nil)
-            if let quotes = snapshot?.quotes, !quotes.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(quotes) { quote in
-                        HStack(spacing: 8) {
-                            Text(quote.displayName(chinese: Self.chinese)).font(.subheadline.weight(.bold)).lineLimit(1)
-                            Spacer(minLength: 4)
-                            Text(quote.price.formatted(.number.precision(.fractionLength(0...8))))
-                                .font(.subheadline.monospacedDigit())
-                            Text(quote.percentText).font(.subheadline.weight(.semibold).monospacedDigit())
-                                .frame(minWidth: 62, alignment: .trailing)
-                            Text(quote.changeText).font(.caption.monospacedDigit()).frame(minWidth: 52, alignment: .trailing)
-                        }
-                        .foregroundStyle(color(quote.changePercent, options))
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(maxHeight: .infinity)
-                    }
-                }
-            } else {
-                WebEmpty(text: snapshot != nil ? L("Rates unavailable") : agentMissing(feed))
+        let quotes = feed.value?.quotes ?? []
+        WidgetHeader(title: L("Stocks"), symbol: "chart.line.uptrend.xyaxis", tint: look.accentColor,
+                     note: quotes.isEmpty || space.size.width < 170 ? "" : stale(feed) ? L("Some data may be stale") : updatedText(feed.value?.updated) ?? "") {
+            StaleMark(isStale: stale(feed))
+        }
+        if quotes.isEmpty {
+            missing(feed)
+        } else {
+            PriceRows(data: quotes) { quote in
+                PriceRow(name: quote.displayName(chinese: Self.chinese),
+                         price: quote.price.formatted(.number.precision(.fractionLength(0...8))),
+                         percent: quote.changePercent, change: quote.percentText, trend: trend(quote.changePercent, options), detail: quote.changeText)
             }
         }
     }
 
+    @ViewBuilder
     private func chart(_ feed: ServiceFeed<StocksSnapshot>, options: StocksOptions) -> some View {
         let quotes = Array((feed.value?.quotes ?? []).prefix(options.count))
-        return VStack(alignment: .leading, spacing: 4) {
-            if stale(feed) { Text("Some data may be stale").font(.caption2).foregroundStyle(.secondary) }
-            if quotes.isEmpty {
-                WebEmpty(text: feed.value != nil ? L("Rates unavailable") : agentMissing(feed))
-            } else {
-                Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-                    ForEach(0..<options.rows, id: \.self) { r in
-                        GridRow {
-                            ForEach(0..<options.columns, id: \.self) { c in
-                                let i = r * options.columns + c
-                                if i < quotes.count {
-                                    StockChartTile(connection: context.connection, quote: quotes[i], options: options,
-                                                   color: color(quotes[i].changePercent, options))
-                                } else {
-                                    Color.clear
-                                }
+        if stale(feed) { Text("Some data may be stale").font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+        if quotes.isEmpty {
+            missing(feed)
+        } else {
+            Grid(horizontalSpacing: 16, verticalSpacing: 12) {
+                ForEach(0..<options.rows, id: \.self) { r in
+                    GridRow {
+                        ForEach(0..<options.columns, id: \.self) { c in
+                            let i = r * options.columns + c
+                            if i < quotes.count {
+                                StockChartTile(connection: context.connection, quote: quotes[i], color: trend(quotes[i].changePercent, options).tint)
+                            } else {
+                                Color.clear
                             }
                         }
                     }
@@ -181,36 +179,40 @@ struct StocksWidget: View {
     }
 }
 
+/// When the computer last read its data.
+private func updatedText(_ milliseconds: Int64?) -> String? {
+    milliseconds.map {
+        Date(timeIntervalSince1970: Double($0) / 1000).formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.locale))
+    }
+}
+
 /// One intraday chart: the day's prices against yesterday's close.
 private struct StockChartTile: View {
     let connection: HostConnection
     let quote: StockQuote
-    let options: StocksOptions
     let color: Color
 
     var body: some View {
         let feed = ServiceFeed<StockMinutes>.for(connection, path: StockMinutes.path(code: quote.code), interval: { _ in 60 })
-        VStack(spacing: 2) {
-            HStack {
-                Text(quote.displayName(chinese: Localization.locale.language.languageCode == .chinese)).font(.caption2.weight(.bold))
-                    .lineLimit(1)
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                Text(quote.displayName(chinese: StocksWidget.chinese)).fontWeight(.semibold)
                 Spacer(minLength: 2)
-                Text(quote.percentText).font(.caption2.monospacedDigit()).foregroundStyle(color)
-                if feed.lastError != nil && feed.value != nil || feed.value?.error != nil {
-                    Image(systemName: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.orange)
-                        .accessibilityLabel("Some data may be stale")
-                }
+                Text(quote.percentText).fontWeight(.medium).monospacedDigit().foregroundStyle(color)
+                StaleMark(isStale: feed.lastError != nil && feed.value != nil || feed.value?.error != nil)
             }
+            .font(.caption)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             if let minutes = feed.value, minutes.points.count >= 2 {
                 IntradayChart(minutes: minutes, code: quote.code, color: color)
             } else {
-                WebEmpty(text: feed.lastError != nil ? L("Offline") : (feed.value != nil ? L("Rates unavailable") : L("Loading…")))
-                    .font(.caption2)
+                WidgetMessage(text: feed.lastError != nil ? L("Offline") : feed.value != nil ? L("Rates unavailable") : L("Loading…"),
+                              isLoading: feed.lastError == nil && feed.value == nil)
             }
         }
-        .padding(5)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.secondary.opacity(0.3)))
+        .accessibilityElement(children: .combine)
         .watching([feed])
     }
 }
@@ -237,13 +239,13 @@ private struct IntradayChart: View {
             var base = Path()
             base.move(to: CGPoint(x: 0, y: y(prev)))
             base.addLine(to: CGPoint(x: size.width, y: y(prev)))
-            canvas.stroke(base, with: .color(.gray.opacity(0.5)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            canvas.stroke(base, with: .color(Color(.systemGray3)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             var fill = line
             fill.addLine(to: CGPoint(x: size.width * CGFloat(xs.last!), y: y(prev)))
             fill.addLine(to: CGPoint(x: size.width * CGFloat(xs[0]), y: y(prev)))
             fill.closeSubpath()
             canvas.fill(fill, with: .color(color.opacity(0.15)))
-            canvas.stroke(line, with: .color(color), lineWidth: 1.5)
+            canvas.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
     }
 }
@@ -252,39 +254,49 @@ private struct IntradayChart: View {
 struct GubaWidget: View {
     let context: WidgetContext
 
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
+
     var body: some View {
         let options = GubaOptions(options: context.options)
         let feed = options.path.map { ServiceFeed<GubaSnapshot>.for(context.connection, path: $0, interval: { _ in 300 }) }
-        VStack(alignment: .leading, spacing: 6) {
-            if let feed, let code = options.code {
-                let updated = feed.value?.updated.map { Date(timeIntervalSince1970: Double($0) / 1000).formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.locale)) }
-                WebTitle(text: L("Stock forum · \(code)"),
-                         trailing: feed.value?.error == "stale" ? [updated, L("Offline")].compactMap { $0 }.joined(separator: " · ") : updated)
+        let isStale = feed?.value?.error == "stale"
+        let short = space.size.height < 130
+        VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
+            WidgetHeader(title: options.code.map { L("Stock forum · \($0)") } ?? L("Stock forum"), symbol: "text.bubble.fill", tint: look.accentColor,
+                         note: space.size.width < 170 ? "" : [updatedText(feed?.value?.updated), isStale ? L("Offline") : nil]
+                             .compactMap { $0 }.joined(separator: " · ")) {
+                StaleMark(isStale: isStale)
+            }
+            if let feed {
                 if let posts = feed.value?.posts, !posts.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(posts) { post in
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(String(post.title.prefix(40))).font(.caption).lineLimit(1)
+                    WidgetRows(data: posts, spacing: short ? 3 : 10, scrolls: true) { post in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(post.title).font(space.isCompact ? .footnote : .subheadline).fontWeight(.medium)
+                            if !short {
                                 HStack(spacing: 8) {
-                                    Text(String(post.author.prefix(10)))
+                                    Text(post.author).layoutPriority(-1)
                                     Text(post.shortTime)
-                                    Text(L("Reads \(post.reads)"))
-                                    Text(L("Comments \(post.comments)"))
+                                    if space.size.width >= 230 {
+                                        Text(L("Reads \(post.reads)"))
+                                        Text(L("Comments \(post.comments)"))
+                                    }
                                 }
-                                .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.caption).foregroundStyle(.secondary)
                             }
-                            .frame(maxHeight: .infinity, alignment: .leading)
                         }
+                        .lineLimit(1)
+                        .accessibilityElement(children: .combine)
                     }
                 } else {
-                    WebEmpty(text: feed.value != nil ? L("Offline") : agentMissing(feed))
+                    WidgetMessage(text: feed.value != nil ? L("Offline") : agentMissing(feed), symbol: "text.bubble",
+                                  isLoading: feed.value == nil && feed.lastError == nil)
                 }
             } else {
-                WebTitle(text: L("Stock forum"))
-                WebEmpty(text: L("Set a six-digit stock code in the widget's settings"))
+                WidgetMessage(text: L("Set a six-digit stock code in the widget's settings"), symbol: "text.bubble")
             }
         }
-        .padding(10)
+        .widgetInsets()
         .watching(feed.map { [$0 as ServiceWatchable] } ?? [])
         .accessibilityIdentifier("web-guba")
     }

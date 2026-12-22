@@ -6,13 +6,14 @@ import SwiftUI
 struct PageButtonsWidget: View {
     let context: WidgetContext
     @Environment(\.panelNavigation) private var navigation
+    @Environment(\.panelLook) private var look
 
     var body: some View {
         let layout = context.session.layout
         let indices = layout.map { PageButtons.pages($0, options: context.options) } ?? []
         VStack(alignment: .leading, spacing: 6) {
             if let title = context.options["title"]?.stringValue, !title.isEmpty {
-                Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.leading, 4)
+                Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).padding(.leading, 6)
             }
             GeometryReader { proxy in
                 let columns = PageButtons.columns(count: indices.count, width: proxy.size.width, height: proxy.size.height)
@@ -28,7 +29,7 @@ struct PageButtonsWidget: View {
                 }
             }
         }
-        .padding(6)
+        .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pagebuttons-\(context.widget.id)")
@@ -40,18 +41,23 @@ struct PageButtonsWidget: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             navigation.go(index)
         } label: {
-            HStack(spacing: 6) {
+            let title = Text(verbatim: page.title.isEmpty ? "\(index + 1)" : page.title)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    if !page.icon.isEmpty { Text(page.icon) }
+                    title
+                }
+                // Where both do not fit, the icon alone names the page.
                 if !page.icon.isEmpty { Text(page.icon) }
-                Text(page.title.isEmpty ? "\(index + 1)" : page.title).lineLimit(1).minimumScaleFactor(0.7)
+                title.minimumScaleFactor(0.6)
             }
-            .font(.subheadline.weight(selected ? .semibold : .regular))
+            .font(.subheadline.weight(selected ? .semibold : .medium))
+            .lineLimit(1)
+            .padding(.horizontal, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(selected ? Color.accentColor.opacity(0.25) : Color(.secondarySystemGroupedBackground),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5)
-            }
+            .foregroundStyle(selected ? AnyShapeStyle(look.onAccent) : AnyShapeStyle(.primary))
+            .background(selected ? look.accentColor : Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: "\(index + 1) · \(page.title)"))

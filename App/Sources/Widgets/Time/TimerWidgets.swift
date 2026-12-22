@@ -1,55 +1,116 @@
+import Charts
 import DeskPanelKit
 import SwiftUI
 
 // The timers keep their state in the host's `HostLocalStore` (survives a relaunch, never shared between computers);
 // `TimeAlertsController` moves them on and rings their alarms while the panel shows, on any page.
 
+/// A timer's face with its controls: the controls under it, or beside it in a wide card.
+private struct TimerLayout<Face: View, Controls: View>: View {
+    @ViewBuilder let face: () -> Face
+    @ViewBuilder let controls: () -> Controls
+    @Environment(\.widgetSpace) private var space
+
+    var body: some View {
+        if space.isWide, space.size.width >= (space.isCompact ? 170 : 280) {
+            HStack(spacing: space.isCompact ? 10 : 20) {
+                face()
+                controls().frame(maxWidth: .infinity)
+            }
+        } else {
+            VStack(spacing: space.isCompact ? 4 : 12) {
+                face()
+                controls()
+            }
+        }
+    }
+}
+
+/// Round buttons in a row, small where the card is.
+private struct ControlRow<Content: View>: View {
+    @ViewBuilder let content: (_ large: CGFloat, _ small: CGFloat) -> Content
+    @Environment(\.widgetSpace) private var space
+
+    var body: some View {
+        let narrow = space.size.width < 200
+        HStack(spacing: space.isCompact ? 5 : narrow ? 10 : 16) {
+            if space.isCompact { content(30, 26) } else if narrow { content(46, 36) } else { content(52, 44) }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 /// Quick timer (`timer`): presets start it; ▶/⏸ pauses, ✕ clears.
 struct QuickTimerWidget: View {
     let context: WidgetContext
     @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     private var storeKey: String { TimeStoreKey.timer(context.key) }
 
     var body: some View {
         let state = context.localValue(QuickTimer.self, storeKey) ?? QuickTimer()
         let color = context.optionColor("color", default: "#38bdf8")
-        TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
-            VStack(spacing: 6) {
-                TimeCardTitle(text: context.optionText("label") ?? L("Timer"))
-                let left = state.remaining(at: timeline.date)
-                TimeProgressRing(progress: state.isSet ? left / state.total : 0, color: color, label: state.isSet ? formatTimer(left) : "—")
-                .frame(maxHeight: .infinity)
-                if state.isSet {
-                    HStack(spacing: 14) {
-                        TimeRoundButton(symbol: "xmark", label: L("Clear"), tint: color) { update { $0.clear() } }
-                        TimeRoundButton(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? L("Pause") : L("Start"),
-                                    prominent: true, tint: color) { update { $0.toggle(at: Date()) } }
-                    }
-                } else {
-                    let presets = QuickTimer.presets(context.options)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: min(4, max(1, presets.count))), spacing: 4) {
-                        ForEach(presets, id: \.self) { minutes in
-                            Button {
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                update { $0.start(minutes: minutes, at: Date()) }
-                            } label: {
-                                Text(DailyCounter.format(minutes) + "m").font(.caption.weight(.semibold))
-                                    .frame(maxWidth: .infinity, minHeight: 26)
-                                    .background(color.opacity(0.18), in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("timer-preset-\(DailyCounter.format(minutes))")
+        VStack(alignment: .leading, spacing: space.isCompact ? 4 : 12) {
+            WidgetHeader(title: context.optionText("label") ?? L("Timer"), symbol: "timer", tint: color)
+            if state.isSet {
+                TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
+                    let left = state.remaining(at: timeline.date)
+                    TimerLayout {
+                        TimerFace(progress: left / state.total, tint: color, label: formatTimer(left))
+                    } controls: {
+                        ControlRow { large, small in
+                            RoundControl(symbol: "xmark", label: L("Clear"), tint: color, size: small) { update { $0.clear() } }
+                            RoundControl(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? L("Pause") : L("Start"),
+                                         prominent: true, tint: color, size: large) { update { $0.toggle(at: Date()) } }
                         }
                     }
                 }
+            } else {
+                presets(color)
             }
-            .padding(10)
         }
+        .widgetInsets()
         .accessibilityIdentifier("time-timer")
     }
 
+    /// The times to start it with, as capsules that share the card.
+    private func presets(_ color: Color) -> some View {
+        let presets = QuickTimer.presets(context.options)
+        return GeometryReader { proxy in
+            let columns = PageButtons.columns(count: presets.count, width: proxy.size.width, height: proxy.size.height)
+            let gap: CGFloat = space.isCompact ? 5 : 8
+            let rows = stride(from: 0, to: presets.count, by: columns).map { Array(presets[$0..<min($0 + columns, presets.count)]) }
+            VStack(spacing: gap) {
+                ForEach(IndexedRow.rows(rows)) { row in
+                    HStack(spacing: gap) {
+                        ForEach(row.value, id: \.self) { minutes in
+                            let number = DailyCounter.format(minutes)
+                            Button { update { $0.start(minutes: minutes, at: Date()) } } label: {
+                                ViewThatFits(in: .horizontal) {
+                                    Text(L("\(number) min"))
+                                    Text(verbatim: number)
+                                    Text(verbatim: number).minimumScaleFactor(0.5)
+                                }
+                                .monospacedDigit()
+                            }
+                            .buttonStyle(CapsuleControlStyle(tint: color, minHeight: 16))
+                            .frame(maxHeight: 48)
+                            .accessibilityLabel(L("\(number) min"))
+                            .accessibilityIdentifier("timer-preset-\(number)")
+                        }
+                        // The last row keeps the columns of the others.
+                        ForEach(row.value.count..<max(columns, row.value.count), id: \.self) { _ in Color.clear.frame(maxHeight: 48) }
+                    }
+                }
+            }
+            .font(space.isCompact ? .caption : .subheadline)
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
     private func update(_ change: (inout QuickTimer) -> Void) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         var state = context.localValue(QuickTimer.self, storeKey) ?? QuickTimer()
         change(&state)
         context.setLocalValue(state.isSet ? state : nil, storeKey)
@@ -61,6 +122,7 @@ struct QuickTimerWidget: View {
 struct PomodoroWidget: View {
     let context: WidgetContext
     @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     private var storeKey: String { TimeStoreKey.pomodoro(context.key) }
 
@@ -71,23 +133,37 @@ struct PomodoroWidget: View {
             let step = plan.steps[state.step]
             let color: Color = step.kind == .focus ? .red : step.kind == .long ? .blue : .green
             let left = state.remaining(at: timeline.date)
-            VStack(spacing: 6) {
-                TimeProgressRing(progress: 1 - left / step.length, color: color, label: formatTimer(left))
-                .frame(maxHeight: .infinity)
-                Text(state.label(plan: plan)).font(.subheadline.weight(.semibold)).foregroundStyle(color)
-                Text(subtitle(plan: plan, state: state)).font(.caption).foregroundStyle(.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                HStack(spacing: 14) {
-                    TimeRoundButton(symbol: "arrow.counterclockwise", label: L("Restart"), tint: color) { update(plan) { s, _ in s.restart(plan: plan) } }
-                    TimeRoundButton(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? L("Pause") : L("Start"),
-                                prominent: true, tint: color) { update(plan) { s, now in s.toggle(plan: plan, at: now) } }
-                    TimeRoundButton(symbol: "forward.end.fill", label: L("Skip"), tint: color) { update(plan) { s, now in s.skip(plan: plan, at: now) } }
+            VStack(alignment: .leading, spacing: space.isCompact ? 4 : 12) {
+                WidgetHeader(title: state.label(plan: plan), symbol: step.kind == .focus ? "brain.head.profile" : "cup.and.saucer.fill", tint: color,
+                             note: showsSubtitle || space.size.width < 220 ? "" : subtitle(plan: plan, state: state))
+                TimerLayout {
+                    TimerFace(progress: 1 - left / step.length, tint: color, label: formatTimer(left))
+                } controls: {
+                    VStack(spacing: 10) {
+                        if showsSubtitle {
+                            Text(subtitle(plan: plan, state: state)).font(.footnote).foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center).lineLimit(2)
+                        }
+                        ControlRow { large, small in
+                            RoundControl(symbol: "arrow.counterclockwise", label: L("Restart"), tint: color, size: small) {
+                                update(plan) { s, _ in s.restart(plan: plan) }
+                            }
+                            RoundControl(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? L("Pause") : L("Start"),
+                                         prominent: true, tint: color, size: large) { update(plan) { s, now in s.toggle(plan: plan, at: now) } }
+                            RoundControl(symbol: "forward.end.fill", label: L("Skip"), tint: color, size: small) {
+                                update(plan) { s, now in s.skip(plan: plan, at: now) }
+                            }
+                        }
+                    }
                 }
             }
-            .padding(10)
+            .widgetInsets()
         }
         .accessibilityIdentifier("time-pomodoro")
     }
+
+    /// The rounds and sessions have a line of their own.
+    private var showsSubtitle: Bool { !space.isCompact && (space.isWide || space.size.height >= 230) }
 
     private func subtitle(plan: PomodoroPlan, state: Pomodoro) -> String {
         if let bad = plan.bad { return L("Sequence not understood: \"\(bad)\"") }
@@ -97,6 +173,7 @@ struct PomodoroWidget: View {
     }
 
     private func update(_ plan: PomodoroPlan, _ change: (inout Pomodoro, Date) -> Void) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         let now = Date()
         var state = Pomodoro.load(context.localValue(Pomodoro.self, storeKey), plan: plan, now: now)
         // a step that has just ended is moved on by the alarm first (so ▶ does not restart a finished step)
@@ -111,6 +188,8 @@ struct PomodoroWidget: View {
 struct FocusHistoryWidget: View {
     let context: WidgetContext
     @State private var selected: Int?
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 5)) { timeline in
@@ -118,48 +197,71 @@ struct FocusHistoryWidget: View {
             let live = context.session.layout.map { TimeAlarms.liveFocusMinutes(layout: $0, store: context.localStore, at: timeline.date) } ?? 0
             let values = history.values(now: timeline.date, live: live)
             let days = FocusHistory.week(endingOn: timeline.date)
-            VStack(alignment: .leading, spacing: 4) {
-                TimeCardTitle(text: L("Focus history"), trailing: "\(values.reduce(0, +)) min")
-                GeometryReader { proxy in
-                    let maximum = Double(max(values.max() ?? 1, 1))
-                    let points = values.enumerated().map { i, v in
-                        CGPoint(x: (Double(i) + 0.5) / 7 * proxy.size.width,
-                                y: proxy.size.height * (0.92 - Double(v) / maximum * 0.85))
-                    }
-                    ZStack(alignment: .topLeading) {
-                        Path { p in p.addLines(points) }
-                            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
-                        Circle().fill(Color.accentColor).frame(width: 8, height: 8).position(points[6])
-                        if let selected {
-                            Rectangle().fill(Color.secondary.opacity(0.4)).frame(width: 1, height: proxy.size.height)
-                                .position(x: points[selected].x, y: proxy.size.height / 2)
-                            Text(verbatim: "\(days[selected].formatted(.dateTime.weekday(.abbreviated).locale(Localization.locale))) · \(values[selected]) min")
-                                .font(.caption2.weight(.semibold))
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(.regularMaterial, in: Capsule())
-                                .position(x: min(max(points[selected].x, 48), proxy.size.width - 48), y: 10)
-                        }
+            VStack(alignment: .leading, spacing: space.isCompact ? 4 : 8) {
+                // A small card has the number at the end of its first line.
+                WidgetHeader(title: L("Focus history"), symbol: "chart.bar.fill", tint: look.accentColor) {
+                    if space.isCompact {
+                        Text(verbatim: "\(shown(values, days).day) \(shown(values, days).minutes) min".trimmingCharacters(in: .whitespaces))
+                            .font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
                     }
                 }
-                HStack(spacing: 0) {
-                    ForEach(0..<7, id: \.self) { i in
-                        Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            selected = selected == i ? nil : i
-                        } label: {
-                            Text(days[i].formatted(.dateTime.weekday(.abbreviated).locale(Localization.locale)))
-                                .font(.caption2.weight(i == 6 ? .bold : .regular))
-                                .foregroundStyle(selected == i ? Color.accentColor : .secondary)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(L("\(days[i].formatted(.dateTime.weekday(.wide).locale(Localization.locale))), \(values[i]) minutes"))
+                if !space.isCompact {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        WidgetValue(value: "\(shown(values, days).minutes)", unit: "min")
+                        Text(shown(values, days).day).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
+                bars(values, days)
             }
-            .padding(10)
+            .widgetInsets()
         }
         .accessibilityIdentifier("time-focushistory")
+    }
+
+    /// The picked day's minutes, else the whole week's.
+    private func shown(_ values: [Int], _ days: [Date]) -> (day: String, minutes: Int) {
+        guard let selected else { return ("", values.reduce(0, +)) }
+        return (days[selected].formatted(.dateTime.weekday(.abbreviated).locale(Localization.locale)), values[selected])
+    }
+
+    private func bars(_ values: [Int], _ days: [Date]) -> some View {
+        let top = Double(max(values.max() ?? 0, 1))
+        return VStack(spacing: 4) {
+            Chart(0..<7, id: \.self) { i in
+                // A day without focus keeps a low mark, so an empty week still reads as a chart.
+                BarMark(x: .value("Day", String(i)), y: .value("Minutes", max(Double(values[i]), top * 0.07)), width: .ratio(0.62))
+                    .foregroundStyle(values[i] == 0 ? Color(.systemFill) : look.accentColor.opacity(i == (selected ?? 6) ? 1 : 0.35))
+                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            }
+            .chartXScale(domain: (0..<7).map(String.init), range: .plotDimension(padding: 0))
+            .chartYScale(domain: 0...top)
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            HStack(spacing: 0) {
+                ForEach(0..<7, id: \.self) { i in
+                    Text(days[i].formatted(.dateTime.weekday(space.size.width < 260 ? .narrow : .abbreviated).locale(Localization.locale)))
+                        .fontWeight(i == (selected ?? 6) ? .semibold : .regular)
+                        .foregroundStyle(i == (selected ?? 6) ? .primary : .secondary)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .font(.caption)
+            .lineLimit(1)
+        }
+        .accessibilityHidden(true)
+        // Every day is a button, over its bar and its name.
+        .overlay {
+            HStack(spacing: 0) {
+                ForEach(0..<7, id: \.self) { i in
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        selected = selected == i ? nil : i
+                    } label: { Color.clear.contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L("\(days[i].formatted(.dateTime.weekday(.wide).locale(Localization.locale))), \(values[i]) minutes"))
+                }
+            }
+        }
     }
 }
 
@@ -167,44 +269,69 @@ struct FocusHistoryWidget: View {
 struct StopwatchWidget: View {
     let context: WidgetContext
     @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     private var storeKey: String { TimeStoreKey.stopwatch(context.key) }
 
     var body: some View {
         let state = context.localValue(Stopwatch.self, storeKey) ?? Stopwatch()
-        // hundredths while running; e-ink redraws every few seconds, with tenths
-        TimelineView(.periodic(from: .now, by: state.isRunning && !look.eInk ? 0.05 : look.refreshInterval)) { timeline in
-            VStack(spacing: 6) {
-                TimeCardTitle(text: L("Stopwatch"))
-                Text(Stopwatch.format(state.elapsed(at: timeline.date), tenths: look.eInk))
-                    .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
-                    .lineLimit(1).minimumScaleFactor(0.3)
-                    .frame(maxHeight: .infinity)
-                HStack(spacing: 14) {
-                    TimeRoundButton(symbol: state.isRunning ? "flag.fill" : "arrow.counterclockwise",
-                                label: state.isRunning ? L("Lap") : L("Restart")) { update { $0.lapOrReset(at: Date()) } }
-                    TimeRoundButton(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? L("Pause") : L("Start"),
-                                prominent: true) { update { $0.toggle(at: Date()) } }
-                }
-                if !state.laps.isEmpty, context.place.h >= 3 {
-                    VStack(spacing: 1) {
-                        ForEach(Array(state.laps.enumerated().reversed().prefix(context.place.h >= 4 ? 6 : 2)), id: \.offset) { i, lap in
-                            HStack {
-                                Text(verbatim: "#\(i + 1)").foregroundStyle(.secondary)
-                                Spacer()
-                                Text(Stopwatch.format(lap, tenths: look.eInk))
-                            }
-                            .font(.caption.monospacedDigit())
-                        }
+        let listsLaps = !state.laps.isEmpty && (space.size.height >= 200 || (space.isWide && !space.isCompact))
+        VStack(alignment: .leading, spacing: space.isCompact ? 4 : 12) {
+            WidgetHeader(title: L("Stopwatch"), symbol: "stopwatch.fill", tint: look.accentColor,
+                         note: listsLaps ? "" : state.laps.last.map { "#\(state.laps.count)  " + Stopwatch.format($0, tenths: look.eInk) } ?? "")
+            if listsLaps, space.isWide {
+                HStack(spacing: 20) {
+                    VStack(spacing: 12) {
+                        time(state)
+                        controls(state)
                     }
+                    laps(state)
                 }
+            } else if listsLaps {
+                time(state).frame(maxHeight: 80)
+                controls(state)
+                laps(state)
+            } else {
+                TimerLayout { time(state) } controls: { controls(state) }
             }
-            .padding(10)
         }
+        .widgetInsets()
         .accessibilityIdentifier("time-stopwatch")
     }
 
+    private func time(_ state: Stopwatch) -> some View {
+        // hundredths while running; e-ink redraws every few seconds, with tenths
+        TimelineView(.periodic(from: .now, by: state.isRunning && !look.eInk ? 0.05 : look.refreshInterval)) { timeline in
+            FittedText(text: Stopwatch.format(state.elapsed(at: timeline.date), tenths: look.eInk),
+                       styles: [.largeTitle, .title, .title2, .title3, .headline, .subheadline], weight: .medium, singleLine: true)
+                .monospacedDigit()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func controls(_ state: Stopwatch) -> some View {
+        ControlRow { large, small in
+            RoundControl(symbol: state.isRunning ? "flag.fill" : "arrow.counterclockwise", label: state.isRunning ? L("Lap") : L("Restart"),
+                         size: small) { update { $0.lapOrReset(at: Date()) } }
+            RoundControl(symbol: state.isRunning ? "pause.fill" : "play.fill", label: state.isRunning ? L("Pause") : L("Start"),
+                         prominent: true, size: large) { update { $0.toggle(at: Date()) } }
+        }
+    }
+
+    private func laps(_ state: Stopwatch) -> some View {
+        WidgetRows(data: IndexedRow.rows(state.laps).reversed().prefix(6)) { lap in
+            HStack {
+                Text(verbatim: "#\(lap.id + 1)").foregroundStyle(.secondary)
+                Spacer()
+                Text(Stopwatch.format(lap.value, tenths: look.eInk))
+            }
+            .font(.subheadline)
+            .monospacedDigit()
+        }
+    }
+
     private func update(_ change: (inout Stopwatch) -> Void) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         var state = context.localValue(Stopwatch.self, storeKey) ?? Stopwatch()
         change(&state)
         context.setLocalValue(state == Stopwatch() ? nil : state, storeKey)
@@ -217,6 +344,7 @@ struct WaterIntakeWidget: View {
     let context: WidgetContext
     @State private var custom = ""
     @FocusState private var typing: Bool
+    @Environment(\.widgetSpace) private var space
 
     private var storeKey: String { TimeStoreKey.water(context.key) }
 
@@ -225,39 +353,54 @@ struct WaterIntakeWidget: View {
         TimelineView(.everyMinute) { timeline in
             let state = WaterIntake.fresh(context.localValue(WaterIntake.self, storeKey), settings: settings, now: timeline.date)
             VStack(alignment: .leading, spacing: 6) {
-                TimeCardTitle(text: L("Water intake"))
-                Text(verbatim: "\(ml(state.total)) / \(ml(settings.goal))").font(.title3.weight(.semibold).monospacedDigit())
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                ProgressView(value: Double(min(settings.goal, state.total)), total: Double(settings.goal)).tint(.cyan)
-                Text(L("\(ml(max(0, settings.goal - state.total))) remaining")).font(.caption).foregroundStyle(.secondary)
+                WidgetHeader(title: L("Water intake"), symbol: "drop.fill", tint: .cyan)
                 Spacer(minLength: 0)
-                HStack(spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    WidgetValue(value: state.total.formatted(), unit: "/ " + ml(settings.goal))
+                }
+                MeterBar(fraction: Double(state.total) / Double(settings.goal), tint: .cyan)
+                Text(L("\(ml(max(0, settings.goal - state.total))) remaining")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
                     ForEach([250, 500], id: \.self) { amount in
-                        Button("+" + ml(amount)) { add(amount, settings) }
-                            .buttonStyle(.bordered).controlSize(.small).lineLimit(1).minimumScaleFactor(0.7)
-                            .accessibilityIdentifier("water-add-\(amount)")
-                    }
-                }
-                if context.place.h >= 4 || context.place.w >= 5 {
-                    HStack(spacing: 6) {
-                        TextField("ml", text: $custom)
-                            .keyboardType(.numberPad)
-                            .textFieldStyle(.roundedBorder)
-                            .focused($typing)
-                            .frame(maxWidth: 90)
-                        Button("Log water") {
-                            if let amount = Int(custom), (1...20000).contains(amount) { add(amount, settings) }
-                            custom = ""
-                            typing = false
+                        Button { add(amount, settings) } label: {
+                            ViewThatFits(in: .horizontal) {
+                                Text(verbatim: "+" + ml(amount))
+                                Text(verbatim: "+\(amount)").minimumScaleFactor(0.6)
+                            }
                         }
-                        .buttonStyle(.bordered).controlSize(.small)
-                        .disabled(Int(custom).map { !(1...20000).contains($0) } ?? true)
+                        .buttonStyle(CapsuleControlStyle(tint: .cyan))
+                        .accessibilityLabel(Text(verbatim: "+" + ml(amount)))
+                        .accessibilityIdentifier("water-add-\(amount)")
                     }
                 }
+                .font(.footnote)
+                .frame(maxHeight: space.size.height >= 220 ? 40 : 32)
+                if context.place.h >= 4 || context.place.w >= 5 { ownAmount(settings) }
             }
-            .padding(10)
+            .widgetInsets(compact: space.size.height < 200)
         }
         .accessibilityIdentifier("time-water-intake")
+    }
+
+    private func ownAmount(_ settings: WaterIntake.Settings) -> some View {
+        HStack(spacing: 8) {
+            TextField("ml", text: $custom)
+                .keyboardType(.numberPad)
+                .focused($typing)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 32)
+                .background(Color(.tertiarySystemFill), in: Capsule())
+            Button("Log water") {
+                if let amount = Int(custom), (1...20000).contains(amount) { add(amount, settings) }
+                custom = ""
+                typing = false
+            }
+            .buttonStyle(CapsuleControlStyle(tint: .cyan))
+            .frame(maxHeight: 32)
+            .disabled(Int(custom).map { !(1...20000).contains($0) } ?? true)
+        }
+        .font(.footnote)
     }
 
     private func ml(_ n: Int) -> String { n.formatted() + " ml" }

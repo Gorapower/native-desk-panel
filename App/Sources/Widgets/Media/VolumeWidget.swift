@@ -17,6 +17,7 @@ struct VolumeWidget: View {
     @State private var gestureSent: (gesture: Int, level: Int)?
     @State private var pending: Task<Void, Never>?
     @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     init(context: WidgetContext) {
         self.context = context
@@ -26,33 +27,43 @@ struct VolumeWidget: View {
     var body: some View {
         let level = feed.level(perApp: false)
         let usable = level?.canControl == true
-        GeometryReader { geo in
-            // vertical only when there is room for the title, the readout and three buttons beside the bar
-            let vertical = geo.size.height > geo.size.width * 1.15 && geo.size.height >= 200
-            VStack(alignment: .leading, spacing: 8) {
-                MediaTitle(text: L("Volume"), symbol: level?.muted == true ? "speaker.slash" : "speaker.wave.2")
-                if vertical {
-                    HStack(spacing: 10) {
-                        bar(level, vertical: true)
-                        VStack(spacing: 8) {
-                            value(level)
-                            Spacer(minLength: 0)
-                            buttons(usable: usable, muted: level?.muted == true, vertical: true)
-                        }
-                    }
-                } else {
-                    HStack(spacing: 10) {
-                        bar(level, vertical: false).frame(maxHeight: 44)
-                        value(level).frame(minWidth: 56)
-                    }
-                    Spacer(minLength: 0)
-                    buttons(usable: usable, muted: level?.muted == true, vertical: false)
+        let muted = level?.muted == true
+        // vertical only when there is room for the title, the readout and three buttons beside the bar
+        let vertical = space.size.height > space.size.width * 1.15 && space.size.height >= 200
+        VStack(alignment: .leading, spacing: space.isCompact ? 5 : 12) {
+            let symbol = muted ? "speaker.slash.fill" : "speaker.wave.2.fill"
+            if space.size.width < 150, !vertical {
+                // The symbol says what it is; the line has room for the level.
+                HStack(spacing: 6) {
+                    Image(systemName: symbol).foregroundStyle(look.accentColor).accessibilityHidden(true)
+                    value(level, style: .footnote)
                 }
-                MediaStatusLine(feed: feed)
+                .font(.footnote)
+            } else {
+                WidgetHeader(title: L("Volume"), symbol: symbol, tint: look.accentColor) {
+                    if space.isCompact, !vertical { value(level, style: .footnote).fixedSize() }
+                }
             }
-            .padding(10)
-            .opacity(usable ? 1 : 0.55)
+            if vertical {
+                HStack(spacing: 14) {
+                    bar(level, vertical: true).frame(maxWidth: 96)
+                    VStack(spacing: 8) {
+                        value(level, style: .title2)
+                        Spacer(minLength: 0)
+                        buttons(usable: usable, muted: muted, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            } else {
+                if !space.isCompact { value(level, style: .title) }
+                bar(level, vertical: false).frame(maxHeight: 56)
+                if !space.isCompact { Spacer(minLength: 0) }
+                buttons(usable: usable, muted: muted, vertical: false)
+            }
+            MediaStatusLine(feed: feed)
         }
+        .opacity(usable ? 1 : 0.55)
+        .widgetInsets()
         // on the widget's root: the bar is replaced when the tile switches layout, and this must still see the reset
         .onChange(of: holdActive) { _, active in
             guard !active else { return }
@@ -69,10 +80,11 @@ struct VolumeWidget: View {
         .accessibilityIdentifier("volume-widget")
     }
 
-    private func value(_ level: AudioLevel?) -> some View {
+    private func value(_ level: AudioLevel?, style: Font.TextStyle) -> some View {
         Text(level.map { $0.muted && drag == nil ? L("Muted") : "\(Int((drag ?? Double($0.volume)).rounded()))%" } ?? L("n/a"))
-            .font(.title2.monospacedDigit().weight(.semibold))
-            .foregroundStyle(level?.muted == true ? Color.red : look.text)
+            .font(.system(style, weight: .semibold))
+            .monospacedDigit()
+            .foregroundStyle(level?.muted == true ? .secondary : .primary)
             .minimumScaleFactor(0.6)
             .lineLimit(1)
             .accessibilityIdentifier("volume-value")
@@ -82,11 +94,12 @@ struct VolumeWidget: View {
         let shown = (drag ?? Double(level?.volume ?? 0)) / 100
         return GeometryReader { geo in
             ZStack(alignment: vertical ? .bottom : .leading) {
-                RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill))
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(level?.muted == true ? Color.secondary : look.accentColor)
+                Color(.tertiarySystemFill)
+                Rectangle()
+                    .fill(level?.muted == true ? AnyShapeStyle(.tertiary) : AnyShapeStyle(look.accentColor))
                     .frame(width: vertical ? nil : geo.size.width * shown, height: vertical ? geo.size.height * shown : nil)
             }
+            .clipShape(RoundedRectangle(cornerRadius: min(18, min(geo.size.width, geo.size.height) / 2), style: .continuous))
             .contentShape(Rectangle())
             // a quick swipe turns the page: a tap sets the level, and the bar follows the finger only after a short
             // hold (so a page swipe that crosses the bar never changes the volume)
@@ -166,7 +179,7 @@ struct VolumeWidget: View {
     }
 
     private func buttons(usable: Bool, muted: Bool, vertical: Bool) -> some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: space.isCompact ? 4 : 8))
         return layout {
             step(.mute, symbol: muted ? "speaker.slash.fill" : "speaker.fill", label: muted ? L("Unmute") : L("Mute"), usable: usable)
             step(.down, symbol: "minus", label: L("Volume down"), usable: usable)
@@ -179,12 +192,10 @@ struct VolumeWidget: View {
             Task { await feed.send(.volume(op, perApp: false), key: op.rawValue) }
         } label: {
             Image(systemName: symbol)
-                .font(.body.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9))
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(look.text)
+        .font(space.isCompact ? .footnote : .body)
+        .buttonStyle(CapsuleControlStyle(tint: .secondary, minHeight: space.isCompact ? 26 : 40))
+        .frame(maxHeight: space.isCompact ? 32 : 44)
         .disabled(!usable || feed.isBusy(op.rawValue))
         .accessibilityLabel(label)
         .accessibilityIdentifier("volume-\(op.rawValue)")

@@ -111,9 +111,6 @@ public enum HackerNews {
             WebFeed(hostID: host, key: "hn", maxAge: 15 * 60) { try await load($0) }
         }
     }
-
-    /// Rows that fit in `height` points (33 a row under a 30-point title), at least one.
-    public static func rows(height: Double) -> Int { max(1, Int(((height - 30) / 33).rounded(.down))) }
 }
 
 // MARK: - Exchange rates (Frankfurter, ECB)
