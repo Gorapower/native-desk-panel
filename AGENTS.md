@@ -245,8 +245,8 @@ Run these from the repository root. Linux has no Xcode: build and test on a Mac 
   internal SSD is used only when technically necessary, with the reason written down; the known exceptions are
   simulator device data (`~/Library/Developer/CoreSimulator`) and Xcode's and SwiftPM's own caches. Do not delete or
   move what is already on the internal SSD: a storage audit owns that cleanup.
-- Simulators used for proof: iPhone 17 / iOS 27.2 `1C9B9226-2D39-4C8B-9703-1E8E1A3D5119` and
-  iPad mini (A17 Pro) / iOS 27.0 `D6CA172C-20F8-42A3-8AE7-CC3150391194`.
+- Simulators used for proof (shared by every project, iOS 27.3): iPhone 17 `959D8712-8112-46CA-82AD-C3FB223CB9BC` and
+  iPad Air 13-inch (M4) `1FB79CDE-D33C-40FF-BE90-728985CE2235`. If one is in use, wait and retry; do not create another.
 
 ### 1. Sync and test
 

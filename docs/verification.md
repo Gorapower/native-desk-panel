@@ -15,7 +15,8 @@ how to repeat any of it is in [AGENTS.md › Proof](../AGENTS.md#proof).
 | Stock agent, isolated | The real protocol: Linux x64 release zips, checksum verified, isolated `HOME`/`XDG_*`, auto-update off, only harmless marker shortcuts, run by the four stock tests and by pairing the simulators | AGENTS.md › Proof › 4 |
 | Simulator proof | Screenshots of every widget type on both simulators in both orientations, end-to-end passes; driven only through the T3 Device tools | proof simulators below |
 
-Proof simulators: iPhone 17 / iOS 27.2 and iPad mini (A17 Pro) / iOS 27.0 (Xcode 27.2, XcodeGen from Homebrew, Mac
+Proof simulators: iPhone 17 and iPad Air 13-inch (M4), both iOS 27.3 (before December 21, 2026: iPhone 17 / iOS 27.2
+and iPad mini (A17 Pro) / iOS 27.0; Xcode 27.2, XcodeGen from Homebrew, Mac
 mini over SSH). A few early widget passes also used an iPhone 17e or iPhone 18 Pro on iOS 27.2. The screenshots taken
 during the build are in git history (`docs/proof/`, removed after phase 2); the README keeps a few.
 
