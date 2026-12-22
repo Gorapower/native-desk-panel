@@ -7,6 +7,8 @@ struct PrinterWidget: View {
     let context: WidgetContext
     let kind: PrinterKind
     @State private var feed: ServiceFeed<PrintersAnswer>
+    @Environment(\.widgetSpace) private var space
+    @ScaledMetric(relativeTo: .subheadline) private var unit: CGFloat = 1
 
     init(context: WidgetContext, kind: PrinterKind) {
         self.context = context
@@ -21,75 +23,127 @@ struct PrinterWidget: View {
         DeckOptions(context.options).title ?? context.catalogEntry?.name ?? L("Printer")
     }
 
+    /// A printer line by line, so that a small card ends on a whole line and scrolls to the others.
+    private struct Line: Identifiable {
+        enum Kind { case name, time, note, info, temperatures }
+
+        let id: String
+        let kind: Kind
+        let card: PrinterCard
+    }
+
+    private func lines(_ printers: [PrinterStatus], now: Date) -> [Line] {
+        printers.enumerated().flatMap { index, printer in
+            let card = PrinterCard(printer, kind: kind, now: now)
+            var kinds: [Line.Kind] = [.name]
+            if card.remaining != nil { kinds.append(.time) }
+            if card.note != nil { kinds.append(.note) }
+            if !info(card).isEmpty { kinds.append(.info) }
+            if options.temps, !card.temperatures.isEmpty { kinds.append(.temperatures) }
+            return kinds.map { Line(id: "\(index)/\($0)", kind: $0, card: card) }
+        }
+    }
+
+    private func info(_ card: PrinterCard) -> String {
+        [card.layer, options.file ? card.file : nil].compactMap { $0 }.joined(separator: " · ")
+    }
+
     var body: some View {
-        IntegrationCard(title: title, symbol: "printer.dotmatrix", feed: feed) { _ in
-            if feed.lastError != nil, feed.value != nil {
-                Text("Could not refresh").font(.caption2).foregroundStyle(.orange)
-            }
-        } content: { answer in
+        ServiceCard(title: title, symbol: "printer.fill", tint: .teal, feed: feed) { answer in
             switch options.body(answer, kind: kind) {
             case let .message(text):
-                WidgetMessage(text: text, symbol: "printer.dotmatrix")
+                WidgetMessage(text: text, symbol: "printer")
             case let .printers(printers):
                 IntegrationTicking(seconds: 1) { now in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 10) {
-                            ForEach(Array(printers.enumerated()), id: \.offset) { _, printer in
-                                card(PrinterCard(printer, kind: kind, now: now), showName: printers.count > 1 || options.printer == nil)
+                    WidgetRows(data: lines(printers, now: now), spacing: 6, varies: true) { line in
+                        lineView(line, showName: printers.count > 1 || options.printer == nil)
+                            .padding(.top, line.kind == .name && !line.id.hasPrefix("0/") ? 8 : 0)
+                    }
+                }
+            }
+        }
+    }
+
+    private func mark(_ card: PrinterCard) -> StatusMark {
+        switch card.tone {
+        case .good: return StatusMark(tone: .good, symbolName: card.phase == .printing ? "play.circle.fill" : nil)
+        case .busy: return StatusMark(tone: .busy)
+        case .warning: return StatusMark(tone: .warning, symbolName: card.phase == .paused ? "pause.circle.fill" : nil)
+        case .bad: return StatusMark(tone: .bad)
+        case .off: return StatusMark(tone: .off)
+        }
+    }
+
+    @ViewBuilder
+    private func lineView(_ line: Line, showName: Bool) -> some View {
+        let card = line.card
+        let mark = mark(card)
+        switch line.kind {
+        case .name:
+            VStack(alignment: .leading, spacing: 5) {
+                let name = Text(card.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                let label = Text(card.label).font(showName ? .caption : .subheadline.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(showName ? .secondary : .primary).lineLimit(1)
+                HStack(spacing: 6) {
+                    mark
+                    if !showName {
+                        label
+                    } else if space.size.width < 200 * unit {
+                        VStack(alignment: .leading, spacing: 0) {
+                            name
+                            // "Printing · 42%" is cut in the narrowest card: the mark says printing, the number counts.
+                            ViewThatFits(in: .horizontal) {
+                                label
+                                Text(card.label.components(separatedBy: " · ").last ?? card.label)
+                                    .font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
                             }
                         }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(card.name + ", " + card.label)
+                    } else {
+                        name
+                        Spacer(minLength: 0)
+                        label.layoutPriority(1)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
                 }
+                if let progress = card.progress { MeterBar(fraction: progress, tint: mark.color) }
+            }
+            .accessibilityElement(children: .combine)
+        case .time:
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    remaining(card)
+                    Spacer(minLength: 8)
+                    done(card)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    remaining(card)
+                    done(card)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        case .note:
+            Text(card.note ?? "").font(.footnote).foregroundStyle(card.tone == .bad ? Color.red : Color.secondary).lineLimit(3)
+        case .info:
+            Text(info(card)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+        case .temperatures:
+            IntegrationFlow(spacing: 5) {
+                ForEach(Array(card.temperatures.enumerated()), id: \.offset) { TemperatureChip(temperature: $0.element) }
             }
         }
     }
 
-    private func color(_ tone: PrinterCard.Tone) -> Color {
-        switch tone {
-        case .good: return IntegrationTone.good
-        case .busy: return IntegrationTone.busy
-        case .warning: return IntegrationTone.warning
-        case .bad: return IntegrationTone.bad
-        case .off: return IntegrationTone.off
-        }
+    private func remaining(_ card: PrinterCard) -> some View {
+        Text(L("\(PrinterCard.duration(card.remaining ?? 0)) left")).font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1)
     }
 
-    private func card(_ card: PrinterCard, showName: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                IntegrationDot(color: color(card.tone))
-                if showName { Text(card.name).font(.callout.weight(.semibold)).lineLimit(1) }
-                Spacer(minLength: 4)
-                Text(card.label).font(.caption.weight(.semibold)).foregroundStyle(color(card.tone)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
-            }
-            if let progress = card.progress {
-                ProgressView(value: progress).tint(color(card.tone))
-            }
-            if let remaining = card.remaining {
-                HStack {
-                    Text(L("\(PrinterCard.duration(remaining)) left")).font(.callout.weight(.medium)).monospacedDigit()
-                    Spacer()
-                    if let done = card.doneAt {
-                        Text(L("done at \(doneText(done))")).font(.caption).foregroundStyle(.secondary)
-                    } else if card.phase == .paused {
-                        Text("Paused").font(.caption).foregroundStyle(.orange)
-                    }
-                }
-            }
-            if let note = card.note {
-                Text(note).font(.caption).foregroundStyle(card.tone == .bad ? Color.red : Color.secondary).lineLimit(3)
-            }
-            let info = [card.layer, options.file ? card.file : nil].compactMap { $0 }
-            if !info.isEmpty {
-                Text(info.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            if options.temps, !card.temperatures.isEmpty {
-                FlowTemperatures(temperatures: card.temperatures)
-            }
+    @ViewBuilder
+    private func done(_ card: PrinterCard) -> some View {
+        if let done = card.doneAt {
+            Text(L("done at \(doneText(done))")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        } else if card.phase == .paused {
+            Text("Paused").font(.caption).foregroundStyle(.secondary)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func doneText(_ date: Date) -> String {
@@ -102,26 +156,25 @@ struct PrinterWidget: View {
     }
 }
 
-private struct FlowTemperatures: View {
-    let temperatures: [PrinterCard.Temperature]
+/// A nozzle's or the bed's temperature; the one in use is outlined.
+private struct TemperatureChip: View {
+    let temperature: PrinterCard.Temperature
+    @Environment(\.panelLook) private var look
 
     var body: some View {
-        IntegrationFlow(spacing: 6) {
-            ForEach(Array(temperatures.enumerated()), id: \.offset) { chip($0.element) }
-        }
-    }
-
-    private func chip(_ t: PrinterCard.Temperature) -> some View {
-        HStack(spacing: 3) {
-            if let color = Color(integrationHex: t.color) {
+        HStack(spacing: 4) {
+            if let color = Color(integrationHex: temperature.color) {
                 Circle().fill(color).frame(width: 8, height: 8).overlay(Circle().strokeBorder(Color.secondary.opacity(0.4), lineWidth: 0.5))
             }
-            Text(t.label).foregroundStyle(.secondary)
-            Text(t.text).monospacedDigit()
+            Text(temperature.label).foregroundStyle(.secondary)
+            Text(temperature.text).monospacedDigit()
         }
-        .font(.caption2.weight(t.active ? .bold : .regular))
-        .padding(.horizontal, 5).padding(.vertical, 2)
-        .background(Capsule().fill(t.active ? Color.accentColor.opacity(0.18) : Color(.tertiarySystemFill)))
+        .font(.caption.weight(temperature.active ? .semibold : .regular))
+        .padding(.horizontal, 7)
+        .padding(.vertical, 1.5)
+        .background(Color(.tertiarySystemFill), in: Capsule())
+        .overlay { if temperature.active { Capsule().strokeBorder(look.accentColor, lineWidth: 1.5) } }
         .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 }

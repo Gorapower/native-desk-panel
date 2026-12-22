@@ -24,16 +24,14 @@ struct HomeAssistantWidget: View {
     var body: some View {
         Group {
             if let first = feeds.first {
-                IntegrationCard(title: title, symbol: "house", feed: first, model: model, also: Array(feeds.dropFirst())) { _ in
+                ServiceCard(title: title, symbol: "house.fill", tint: .orange, namesItself: true, feed: first, model: model,
+                            also: Array(feeds.dropFirst())) { _ in
                     content
                 }
             } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    if !title.isEmpty { WidgetHeader(title: title, symbol: "house") }
+                ControlCard(title: title, symbol: "house.fill", tint: .orange) {
                     WidgetMessage(text: HAOptions.empty, symbol: "house")
                 }
-                .padding(10)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .onAppear { model.feeds = feeds }
@@ -46,24 +44,18 @@ struct HomeAssistantWidget: View {
             if !states.configured {
                 WidgetMessage(text: states.error ?? L("Set up Home Assistant in the computer’s settings."), symbol: "house")
             } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 6)], spacing: 6) {
-                            ForEach(options.tiles(states)) { tile in
-                                HATile(item: tile.item, entity: tile.entity, busy: model.isBusy(tile.item.id)) {
-                                    Task { await toggle(tile.item.id) }
-                                }
-                            }
+                VStack(alignment: .leading, spacing: 6) {
+                    // High enough for the name and the state, which is all a sensor has to say.
+                    ControlGrid(items: options.tiles(states), minWidth: 88, minHeight: 60) { tile in
+                        HATile(item: tile.item, entity: tile.entity, busy: model.isBusy(tile.item.id)) {
+                            Task { await toggle(tile.item.id) }
                         }
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                    if let error = states.error {
-                        Label(error, systemImage: "exclamationmark.triangle").font(.caption2).foregroundStyle(.orange).lineLimit(2)
-                    }
+                    if let error = states.error { ControlNote(text: error, isWarning: true) }
                 }
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            WidgetMessage(text: L("Loading…"), isLoading: true)
         }
     }
 
@@ -77,50 +69,25 @@ private struct HATile: View {
     let entity: HAEntity
     let busy: Bool
     let toggle: () -> Void
-    @Environment(\.panelLook) private var look
 
     private var switchable: Bool { HAOptions.canSwitch(item, entity) }
 
-    private var face: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                if item.showIcon {
-                    Image(systemName: entity.symbol)
-                        .font(.title3)
-                        .foregroundStyle(entity.isOn ? look.accentColor : Color.secondary)
-                        .symbolRenderingMode(.hierarchical)
-                }
-                Spacer(minLength: 0)
-                if busy { ProgressView().controlSize(.small) }
-            }
-            Spacer(minLength: 0)
-            if item.showName {
-                Text(item.name ?? entity.name).font(.caption.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
-            }
-            Text(entity.stateText).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-        }
-        .padding(8)
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(entity.isOn ? look.accentColor.opacity(0.18) : Color(.tertiarySystemFill))
-        )
-        .opacity(entity.isUnavailable ? 0.45 : 1)
-        .contentShape(Rectangle())
-    }
-
     var body: some View {
+        let name = item.name ?? entity.name
+        let tile = ControlTile(title: item.showName ? name : entity.stateText, detail: item.showName ? entity.stateText : "",
+                               symbol: item.showIcon ? entity.symbol : nil, state: entity.isOn ? .on : .off, isBusy: busy)
         Group {
             if switchable {
-                Button(action: toggle) { face }
-                    .buttonStyle(.plain)
+                Button(action: toggle) { tile }
+                    .buttonStyle(PressedStyle())
                     .disabled(busy)
             } else {
-                face
+                tile
             }
         }
+        .opacity(entity.isUnavailable ? 0.45 : 1)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "\(item.name ?? entity.name), \(entity.stateText)"))
+        .accessibilityLabel(Text(verbatim: "\(name), \(entity.stateText)"))
         .accessibilityHint(switchable ? L("Switches it on the computer’s Home Assistant") : "")
         .accessibilityIdentifier("ha-tile-\(entity.id)")
     }
@@ -146,18 +113,20 @@ struct HomeAssistantDashboardWidget: View {
             if let loaded {
                 DashboardWebView(url: loaded)
             }
-            if dashboard.bases.isEmpty {
-                WidgetMessage(text: HADashboard.noAddress, symbol: "house")
-            } else if loaded == nil {
-                if unreachable {
-                    WidgetMessage(text: HADashboard.noAnswer, symbol: "wifi.exclamationmark")
-                } else {
-                    ProgressView()
+            Group {
+                if dashboard.bases.isEmpty {
+                    WidgetMessage(text: HADashboard.noAddress, symbol: "house")
+                } else if loaded == nil {
+                    if unreachable {
+                        WidgetMessage(text: HADashboard.noAnswer, symbol: "wifi.exclamationmark")
+                    } else {
+                        WidgetMessage(text: L("Loading…"), isLoading: true)
+                    }
                 }
             }
+            .widgetInsets()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .onScreenChange { onScreen = $0 }
         .task(id: [onScreen, scenePhase == .active].description + dashboard.bases.description + dashboard.path) {
             await watch()

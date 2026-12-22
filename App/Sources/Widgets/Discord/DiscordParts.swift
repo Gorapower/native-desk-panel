@@ -194,11 +194,7 @@ struct DiscordChannelList: View {
                 }
                 Spacer(minLength: 0)
                 if canEdit, !second {
-                    Button(editing ? L("Done") : L("Favourites")) { editing.toggle() }
-                        .font(.footnote)
-                        .foregroundStyle(look.accentColor)
-                        .contentShape(Rectangle().inset(by: -12))
-                        .buttonStyle(PressedStyle())
+                    HeaderButton(title: editing ? L("Done") : L("Favourites")) { editing.toggle() }
                         .accessibilityIdentifier("discord-edit-favourites")
                 }
             }

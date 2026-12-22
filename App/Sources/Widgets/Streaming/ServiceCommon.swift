@@ -122,39 +122,47 @@ struct ServiceCard<Value: Decodable & Sendable, Accessory: View, Content: View>:
     var tint: Color = .secondary
     /// See `ControlCard.namesItself`.
     var namesItself = false
+    /// See `ControlCard.keepsAccessory`.
+    var keepsAccessory = false
+    /// A quiet word at the end of the header: a count, when it was read.
+    var note: (Value) -> String = { _ in "" }
     let feed: ServiceFeed<Value>
     var model: ServiceWidgetModel?
     var also: [ServiceWatchable] = []
+    /// Shown while the feed has no value: what the widget can show without the computer's answer.
+    var fallback: Value?
     @ViewBuilder var accessory: (Value) -> Accessory
     @ViewBuilder let content: (Value) -> Content
 
     var body: some View {
-        let value = feed.lastError == .notAllowed ? nil : feed.value
-        ControlCard(title: title, symbol: symbol, tint: tint, namesItself: namesItself,
-                    staleReason: value == nil ? nil : feed.lastError?.message, status: model?.controlStatus) {
+        let value = feed.lastError == .notAllowed ? nil : feed.value ?? fallback
+        ControlCard(title: title, symbol: symbol, tint: tint, note: value.map(note) ?? "", namesItself: namesItself,
+                    keepsAccessory: keepsAccessory, staleReason: value == nil || feed.value == nil ? nil : feed.lastError?.message, status: model?.controlStatus) {
             if let value { accessory(value) }
         } content: {
-            FeedContent(feed: feed, content: content)
+            FeedContent(feed: feed, fallback: fallback, content: content)
         }
         .watching([feed] + also)
     }
 }
 
 extension ServiceCard where Accessory == EmptyView {
-    init(title: String, symbol: String, tint: Color = .secondary, namesItself: Bool = false, feed: ServiceFeed<Value>,
-         model: ServiceWidgetModel? = nil, also: [ServiceWatchable] = [], @ViewBuilder content: @escaping (Value) -> Content) {
-        self.init(title: title, symbol: symbol, tint: tint, namesItself: namesItself, feed: feed, model: model, also: also,
-                  accessory: { _ in EmptyView() }, content: content)
+    init(title: String, symbol: String, tint: Color = .secondary, namesItself: Bool = false, note: @escaping (Value) -> String = { _ in "" },
+         feed: ServiceFeed<Value>, model: ServiceWidgetModel? = nil, also: [ServiceWatchable] = [], fallback: Value? = nil,
+         @ViewBuilder content: @escaping (Value) -> Content) {
+        self.init(title: title, symbol: symbol, tint: tint, namesItself: namesItself, note: note, feed: feed, model: model, also: also,
+                  fallback: fallback, accessory: { _ in EmptyView() }, content: content)
     }
 }
 
 /// What a feed has: its value, why there is none, or that it is still loading. Does not watch the feed.
 struct FeedContent<Value: Decodable & Sendable, Content: View>: View {
     let feed: ServiceFeed<Value>
+    var fallback: Value?
     @ViewBuilder let content: (Value) -> Content
 
     var body: some View {
-        if let value = feed.value, feed.lastError != .notAllowed {
+        if let value = feed.value ?? fallback, feed.lastError != .notAllowed {
             content(value)
         } else if let error = feed.lastError {
             WidgetMessage(text: error.message, symbol: error == .notAllowed ? "lock.fill" : "wifi.exclamationmark")

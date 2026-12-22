@@ -7,61 +7,78 @@ import SwiftUI
 struct GitHubWidget: View {
     let context: WidgetContext
     @Environment(\.openURL) private var openURL
+    @Environment(\.widgetSpace) private var space
+
+    /// The repository goes under the title.
+    private var isNarrow: Bool { space.size.width < 300 }
 
     private var snapshot: GitHubSnapshot? { GitHubSnapshot.from(work: context.session.work) }
     private var listsNotes: Bool { DeckOptions(context.options).bool("notifications") == true }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                WidgetHeader(title: "GitHub", symbol: "arrow.triangle.pull")
-                Spacer(minLength: 4)
-                if let user = snapshot?.user { Text("@" + user).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
-                if let snapshot {
-                    Label(snapshot.notificationText, systemImage: "bell").font(.caption2.weight(.semibold))
-                        .foregroundStyle(snapshot.notifications > 0 ? Color.primary : Color.secondary)
-                }
+    private enum Row: Identifiable {
+        case section(String, count: String)
+        case empty(String)
+        case note(Int, GitHubNote)
+        case pull(Int, GitHubPullRequest, mine: Bool)
+
+        var id: String {
+            switch self {
+            case let .section(title, _): return "section/" + title
+            case let .empty(text): return "empty/" + text
+            case let .note(index, _): return "note/\(index)"
+            case let .pull(index, _, mine): return "pull/\(mine)/\(index)"
             }
+        }
+    }
+
+    private func rows(_ s: GitHubSnapshot) -> [Row] {
+        var rows: [Row] = []
+        if listsNotes, !s.notificationItems.isEmpty {
+            rows.append(.section(L("Notifications"), count: s.notificationText))
+            rows += s.notificationItems.prefix(12).enumerated().map { .note($0.offset, $0.element) }
+        }
+        rows.append(.section(L("Review requests"), count: "\(s.reviewRequests.count)"))
+        rows += s.reviewRequests.isEmpty ? [.empty(L("No review requests"))]
+            : s.reviewRequests.enumerated().map { .pull($0.offset, $0.element, mine: false) }
+        rows.append(.section(L("My pull requests"), count: "\(s.myPrs.count)"))
+        rows += s.myPrs.isEmpty ? [.empty(L("No open pull requests"))] : s.myPrs.enumerated().map { .pull($0.offset, $0.element, mine: true) }
+        return rows
+    }
+
+    var body: some View {
+        ControlCard(title: "GitHub", symbol: "arrow.triangle.pull", tint: .purple, note: snapshot?.user.map { "@" + $0 } ?? "") {
             if let snapshot {
-                IntegrationTicking(seconds: 60) { now in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 6) {
-                            if listsNotes, !snapshot.notificationItems.isEmpty {
-                                section(L("Notifications"), count: snapshot.notificationText)
-                                ForEach(Array(snapshot.notificationItems.prefix(12).enumerated()), id: \.offset) { _, note in
-                                    noteRow(note, now: now)
+                Label(snapshot.notificationText, systemImage: snapshot.notifications > 0 ? "bell.fill" : "bell")
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(snapshot.notifications > 0 ? Color.primary : Color.secondary)
+                    .fixedSize()
+            }
+        } content: {
+            if let snapshot {
+                VStack(alignment: .leading, spacing: 6) {
+                    IntegrationTicking(seconds: 60) { now in
+                        WidgetRows(data: rows(snapshot), spacing: isNarrow ? 6 : 3, varies: true) { row in
+                            switch row {
+                            case let .section(title, count):
+                                HStack {
+                                    Text(title)
+                                    Spacer(minLength: 4)
+                                    Text(count).monospacedDigit()
                                 }
+                                .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                                .padding(.top, row.id == rows(snapshot).first?.id ? 0 : 6)
+                            case let .empty(text): Text(text).font(.footnote).foregroundStyle(.secondary)
+                            case let .note(_, note): noteRow(note, now: now)
+                            case let .pull(_, pull, mine): prRow(pull, mine: mine)
                             }
-                            section(L("Review requests"), count: "\(snapshot.reviewRequests.count)")
-                            if snapshot.reviewRequests.isEmpty {
-                                Text("No review requests").font(.caption).foregroundStyle(.secondary)
-                            }
-                            ForEach(Array(snapshot.reviewRequests.enumerated()), id: \.offset) { _, pr in prRow(pr, mine: false) }
-                            section(L("My pull requests"), count: "\(snapshot.myPrs.count)")
-                            if snapshot.myPrs.isEmpty {
-                                Text("No open pull requests").font(.caption).foregroundStyle(.secondary)
-                            }
-                            ForEach(Array(snapshot.myPrs.enumerated()), id: \.offset) { _, pr in prRow(pr, mine: true) }
                         }
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                }
-                if let error = snapshot.error {
-                    Text("GitHub: " + error).font(.caption2).foregroundStyle(.orange).lineLimit(3)
+                    if let error = snapshot.error { ControlNote(text: "GitHub: " + error, isWarning: true) }
                 }
             } else {
                 WidgetMessage(text: L("Waiting for GitHub data…"), symbol: "arrow.triangle.pull")
             }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func section(_ title: String, count: String) -> some View {
-        HStack {
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-            Spacer()
-            Text(count).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
         }
     }
 
@@ -72,70 +89,47 @@ struct GitHubWidget: View {
                 openURL(url)
             }
         } label: {
-            HStack(spacing: 6) {
+            WidgetRow(title: pr.title, titleNote: isNarrow ? "" : pr.label, detail: isNarrow ? Text(pr.label) : nil) {
                 if mine {
                     checks(pr.checks)
                 } else {
-                    Image(systemName: "eye").font(.caption).foregroundStyle(.secondary).frame(width: 16)
+                    Image(systemName: "eye.fill").font(.footnote).foregroundStyle(.secondary).frame(minWidth: 18).accessibilityHidden(true)
                 }
-                Text(pr.label).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
-                Text(pr.title).font(.callout).lineLimit(1).opacity(pr.draft ? 0.6 : 1)
-                Spacer(minLength: 4)
-                if mine, let review = pr.reviewText {
-                    Text(review).font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(Capsule().fill((review == "approved" ? Color.green : Color.orange).opacity(0.2)))
-                        .foregroundStyle(review == "approved" ? Color.green : Color.orange)
-                }
+            } trailing: {
+                if mine, let review = pr.reviewText { Tag(text: review, tint: review == "approved" ? .green : .orange) }
             }
-            .contentShape(Rectangle())
+            .opacity(pr.draft ? 0.6 : 1)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressedStyle())
         .disabled(pr.url == nil)
-        .accessibilityElement(children: .combine)
         .accessibilityHint(pr.url == nil ? "" : L("Opens the pull request"))
         .accessibilityIdentifier("github-pr-\(pr.label)")
     }
 
     private func checks(_ checks: GitHubPullRequest.Checks) -> some View {
-        let (symbol, color): (String, Color) = {
+        let (tone, label): (StatusMark.Tone, String) = {
             switch checks {
-            case .passed: return ("checkmark.circle.fill", .green)
-            case .failed: return ("xmark.circle.fill", .red)
-            case .pending: return ("circle.dotted.circle", .orange)
-            case .none: return ("minus.circle", .secondary)
+            case .passed: return (.good, L("Checks passed"))
+            case .failed: return (.bad, L("Checks failed"))
+            case .pending: return (.busy, L("Checks running"))
+            case .none: return (.off, L("No checks"))
             }
         }()
-        return Image(systemName: symbol).font(.caption).foregroundStyle(color).frame(width: 16)
-            .accessibilityLabel({
-                switch checks {
-                case .passed: return L("Checks passed")
-                case .failed: return L("Checks failed")
-                case .pending: return L("Checks running")
-                case .none: return L("No checks")
-                }
-            }())
+        return StatusMark(tone: tone).accessibilityHidden(false).accessibilityLabel(label)
     }
 
     private func noteRow(_ note: GitHubNote, now: Date) -> some View {
         Button {
             if let url = note.url { openURL(url) }
         } label: {
-            HStack(spacing: 6) {
+            let label = (note.repo.split(separator: "/").last.map(String.init) ?? note.repo) + (note.number > 0 ? "#\(note.number)" : "")
+            WidgetRow(title: note.title, titleNote: isNarrow ? "" : label, detail: isNarrow ? Text(label) : nil,
+                      note: note.updated > 0 ? PushFormat.duration(now.timeIntervalSince1970 - Double(note.updated) / 1000) : "") {
                 Image(systemName: note.type == "PullRequest" ? "arrow.triangle.pull" : note.type == "Issue" ? "smallcircle.filled.circle" : "bell")
-                    .font(.caption).foregroundStyle(.secondary).frame(width: 16)
-                Text((note.repo.split(separator: "/").last.map(String.init) ?? note.repo) + (note.number > 0 ? "#\(note.number)" : ""))
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
-                Text(note.title).font(.callout).lineLimit(1)
-                Spacer(minLength: 4)
-                if note.updated > 0 {
-                    Text(PushFormat.duration(now.timeIntervalSince1970 - Double(note.updated) / 1000)).font(.caption2).foregroundStyle(.secondary)
-                }
+                    .font(.footnote).foregroundStyle(.secondary).frame(minWidth: 18).accessibilityHidden(true)
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressedStyle())
         .disabled(note.url == nil)
-        .accessibilityElement(children: .combine)
     }
 }

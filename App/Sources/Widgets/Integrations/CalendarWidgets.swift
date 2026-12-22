@@ -23,33 +23,43 @@ struct NextUpWidget: View {
 
     var body: some View {
         IntegrationTicking(seconds: 15) { now in
-            let pick = feed.value.flatMap { NextUp.pick($0, filter: CalendarFilter(context.options), now: now) }
-            let accent = Color(integrationHex: pick?.event.color) ?? look.accentColor
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    WidgetHeader(title: DeckOptions(context.options).title ?? L("Next up"), symbol: "calendar")
-                    Spacer()
-                    if let pick { Text(pick.when).font(.caption.weight(.semibold)).foregroundStyle(accent).lineLimit(1) }
+            ServiceCard(title: DeckOptions(context.options).title ?? L("Next up"), symbol: "calendar", tint: .red, feed: feed) { answer in
+                if let when = pick(answer, now: now)?.when {
+                    Text(when).font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                if let pick {
-                    Spacer(minLength: 0)
-                    Text(pick.event.title).font(.title3.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.7)
-                    Text(pick.meta).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    if let progress = pick.progress { ProgressView(value: progress).tint(accent) }
-                    Spacer(minLength: 0)
-                } else if feed.value == nil, let error = feed.lastError {
-                    WidgetMessage(text: error.message, symbol: "calendar")
+            } content: { answer in
+                if let pick = pick(answer, now: now) {
+                    let color = Color(integrationHex: pick.event.color) ?? look.accentColor
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ViewThatFits(in: .vertical) {
+                                Text(pick.event.title).font(.title3.weight(.semibold)).lineLimit(2)
+                                Text(pick.event.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            }
+                            Text(pick.meta).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                        .eventBar(color)
+                        if let progress = pick.progress { MeterBar(fraction: progress, tint: color) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
                 } else {
-                    WidgetMessage(text: CalendarText.empty(feed.value, none: L("No upcoming events.")), symbol: "calendar")
+                    WidgetMessage(text: CalendarText.empty(answer, none: L("No upcoming events.")), symbol: "calendar")
                 }
-            }
-            .padding(10)
-            .overlay(alignment: .leading) {
-                if pick?.isNow == true { Rectangle().fill(accent).frame(width: 3).padding(.vertical, 10) }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .watching([feed])
+    }
+
+    private func pick(_ answer: CalendarAnswer, now: Date) -> NextUp? {
+        NextUp.pick(answer, filter: CalendarFilter(context.options), now: now)
+    }
+}
+
+private extension View {
+    /// The bar in the calendar's color before an event, like in Calendar.
+    func eventBar(_ color: Color) -> some View {
+        padding(.leading, 11)
+            .overlay(alignment: .leading) { Capsule().fill(color).frame(width: 4) }
     }
 }
 
@@ -64,77 +74,82 @@ struct AgendaWidget: View {
         _feed = State(initialValue: AgentCalendarFeed.of(context.connection))
     }
 
+    @Environment(\.panelLook) private var look
     private var showLocation: Bool { DeckOptions(context.options).bool("location") ?? true }
+
+    private enum Row: Identifiable {
+        case day(String), event(String, Agenda.Row)
+
+        var id: String {
+            switch self {
+            case let .day(title): return title
+            case let .event(id, _): return id
+            }
+        }
+    }
 
     var body: some View {
         IntegrationTicking(seconds: 30) { now in
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    WidgetHeader(title: DeckOptions(context.options).title ?? L("Agenda"), symbol: "calendar")
-                    Spacer()
-                    if feed.value?.errors.isEmpty == false {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
-                            .accessibilityLabel(feed.value?.errors.joined(separator: ". ") ?? "")
-                    }
+            ServiceCard(title: DeckOptions(context.options).title ?? L("Agenda"), symbol: "calendar", tint: .red, feed: feed) { answer in
+                if !answer.errors.isEmpty {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        .accessibilityLabel(answer.errors.joined(separator: ". "))
                 }
-                if let answer = feed.value {
-                    let agenda = Agenda(answer, options: context.options, now: now)
-                    if agenda.isEmpty {
-                        WidgetMessage(text: answer.updated == 0 && answer.events.isEmpty
-                                    ? CalendarText.empty(answer, none: "") : agenda.emptyText, symbol: "calendar")
-                    } else if context.place.h <= 1 {
-                        compact(agenda)
-                    } else {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 6) {
-                                ForEach(agenda.days, id: \.title) { day in
-                                    Text(day.title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-                                    ForEach(Array(day.rows.enumerated()), id: \.offset) { _, row in rowView(row) }
-                                }
-                            }
-                        }
-                        .scrollBounceBehavior(.basedOnSize)
-                    }
-                } else if let error = feed.lastError {
-                    WidgetMessage(text: error.message, symbol: "calendar")
+            } content: { answer in
+                let agenda = Agenda(answer, options: context.options, now: now)
+                if agenda.isEmpty {
+                    WidgetMessage(text: answer.updated == 0 && answer.events.isEmpty
+                                  ? CalendarText.empty(answer, none: "") : agenda.emptyText, symbol: "calendar")
+                } else if context.place.h <= 1 {
+                    compact(agenda)
                 } else {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    let rows = agenda.days.flatMap { day in
+                        [Row.day(day.title)] + day.rows.enumerated().map { Row.event("\(day.title)/\($0.offset)", $0.element) }
+                    }
+                    WidgetRows(data: rows, spacing: 7, varies: true) { row in
+                        switch row {
+                        case let .day(title):
+                            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                                .padding(.top, row.id == rows.first?.id ? 0 : 5)
+                        case let .event(_, event): rowView(event)
+                        }
+                    }
                 }
             }
-            .padding(10)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .watching([feed])
     }
+
+    private func color(_ row: Agenda.Row) -> Color { Color(integrationHex: row.event.color) ?? look.accentColor }
 
     private func compact(_ agenda: Agenda) -> some View {
         let rows = agenda.days.flatMap(\.rows)
         let row = rows.first(where: { $0.isNow }) ?? rows.first(where: { $0.trailing != nil }) ?? rows[0]
-        return HStack(spacing: 6) {
-            Circle().fill(Color(integrationHex: row.event.color) ?? .accentColor).frame(width: 8, height: 8)
-            Text(row.event.title).font(.callout.weight(.semibold)).lineLimit(1)
-            Spacer(minLength: 4)
-            Text(row.trailing ?? row.time).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                Text(row.event.title).font(.subheadline.weight(.semibold))
+                Spacer(minLength: 8)
+                Text(row.trailing ?? row.time).font(.caption).foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(row.event.title).font(.footnote.weight(.semibold))
+                Text(row.trailing ?? row.time).font(.caption).foregroundStyle(.secondary)
+            }
+            .minimumScaleFactor(0.8)
         }
+        .lineLimit(1)
+        .eventBar(color(row))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func rowView(_ row: Agenda.Row) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Circle().fill(Color(integrationHex: row.event.color) ?? .accentColor).frame(width: 8, height: 8)
-            Text(row.time).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(minWidth: 44, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.event.title + (showLocation ? row.event.location.map { " · " + $0 } ?? "" : ""))
-                    .font(.callout.weight(row.isNow ? .semibold : .regular)).lineLimit(2)
-                if let progress = row.progress {
-                    ProgressView(value: progress).tint(Color(integrationHex: row.event.color) ?? .accentColor)
-                }
-            }
-            Spacer(minLength: 4)
-            if let trailing = row.trailing { Text(trailing).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+        let location = showLocation ? row.event.location.map { " · " + $0 } ?? "" : ""
+        return VStack(alignment: .leading, spacing: 4) {
+            WidgetRow(title: row.event.title, titleLines: 2, detail: Text(row.time + location), note: row.trailing ?? "") { EmptyView() }
+            if let progress = row.progress { MeterBar(fraction: progress, tint: color(row)) }
         }
-        .padding(.vertical, row.isNow ? 3 : 0)
-        .padding(.horizontal, row.isNow ? 4 : 0)
-        .background(RoundedRectangle(cornerRadius: 6).fill(row.isNow ? Color.accentColor.opacity(0.12) : .clear))
-        .accessibilityElement(children: .combine)
+        .eventBar(color(row))
+        .padding(row.isNow ? 6 : 0)
+        .background(row.isNow ? color(row).opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }

@@ -26,31 +26,25 @@ struct CameraWidget: View {
                     .overlay { Image(uiImage: image).resizable().aspectRatio(contentMode: options.fill ? .fill : .fit) }
                     .clipped()
             } else if let message = answer?.message ?? (options.camera == nil ? CameraAnswer.state("pick").message : nil) {
-                WidgetMessage(text: message, symbol: "video.slash")
+                WidgetMessage(text: message, symbol: "video.slash").widgetInsets()
             } else {
-                ProgressView()
+                WidgetMessage(text: L("Loading…"), isLoading: true).widgetInsets()
             }
             VStack {
                 HStack {
                     if image != nil, imageIsScreen {
-                        Label("Screen", systemImage: "record.circle").font(.caption2.weight(.bold))
-                            .padding(.horizontal, 6).padding(.vertical, 3)
-                            .background(Capsule().fill(.red.opacity(0.85))).foregroundStyle(.white)
+                        PictureCaption(text: L("Screen"), symbol: "record.circle", fill: .red.opacity(0.85))
                     }
                     Spacer()
                 }
                 Spacer()
                 if let caption = options.caption, image != nil {
-                    Text(caption).font(.caption.weight(.semibold)).foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(.black.opacity(0.5)))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    PictureCaption(text: caption).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(8)
+            .padding(10)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .onScreenChange { onScreen = $0 }
         .task(id: "\(onScreen)|\(covered)|\(scenePhase == .active)|\(options.camera ?? "")") { await run() }
         .accessibilityIdentifier("camera-\(context.widget.id)")
@@ -118,23 +112,17 @@ struct PhotoFrameWidget: View {
                     .transition(.opacity)
                     .id(image)
             } else if let message {
-                WidgetMessage(text: message, symbol: "photo.on.rectangle")
+                WidgetMessage(text: message, symbol: "photo.on.rectangle").widgetInsets()
             } else {
-                ProgressView()
+                WidgetMessage(text: L("Loading…"), isLoading: true).widgetInsets()
             }
             if let name, image != nil {
-                VStack {
-                    Spacer()
-                    Text(name).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(.black.opacity(0.5)))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(8)
+                PictureCaption(text: name)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .padding(10)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .animation(.easeInOut(duration: 0.8), value: image)
         .onScreenChange { onScreen = $0 }
         .task(id: "\(onScreen)|\(scenePhase == .active)|\(options.interval)|\(options.shuffle)|\(options.filename)") { await run() }

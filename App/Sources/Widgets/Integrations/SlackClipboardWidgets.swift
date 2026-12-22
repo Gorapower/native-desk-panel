@@ -20,63 +20,40 @@ struct SlackWidget: View {
     private var showText: Bool { DeckOptions(context.options).bool("text") == true }
 
     var body: some View {
-        IntegrationCard(title: DeckOptions(context.options).title ?? "Slack", symbol: "number", feed: feed, model: model) { answer in
+        ServiceCard(title: DeckOptions(context.options).title ?? "Slack", symbol: "number", tint: .purple, keepsAccessory: true,
+                    note: { $0.enabled && $0.snapshot.checked != nil && $0.snapshot.updated != nil ? $0.snapshot.countText : "" },
+                    feed: feed, model: model) { answer in
             if answer.enabled, answer.snapshot.checked != nil {
-                HStack(spacing: 6) {
-                    if answer.snapshot.updated != nil {
-                        Text(answer.snapshot.countText).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                    }
-                    refreshButton
+                let waiting = waitUntil.map { $0 > Date() } ?? false
+                SymbolButton(symbol: "arrow.clockwise", label: L("Refresh Slack"), isBusy: model.isBusy("refresh"), size: .small) {
+                    Task { await refresh() }
                 }
+                .disabled(waiting)
+                .accessibilityIdentifier("slack-refresh")
             }
         } content: { answer in
             IntegrationTicking(seconds: 30) { now in
                 switch SlackRules.body(answer) {
                 case .loading:
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    WidgetMessage(text: L("Loading…"), isLoading: true)
                 case let .message(text):
                     WidgetMessage(text: text, symbol: "number")
                 case let .list(snapshot):
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 6) {
                         if let error = snapshot.error {
-                            Text(L("Slack refresh failed; last update \(PushFormat.ago(ms: snapshot.updated, now: now) ?? "—"). \(error)"))
-                                .font(.caption2).foregroundStyle(.orange).lineLimit(3)
+                            ControlNote(text: L("Slack refresh failed; last update \(PushFormat.ago(ms: snapshot.updated, now: now) ?? "—"). \(error)"),
+                                        isWarning: true)
                         }
                         if snapshot.items.isEmpty {
                             WidgetMessage(text: SlackRules.empty, symbol: "checkmark.circle")
                         } else {
-                            ScrollView {
-                                LazyVStack(alignment: .leading, spacing: 6) {
-                                    ForEach(Array(snapshot.items.enumerated()), id: \.offset) { _, message in
-                                        row(message, snapshot: snapshot, now: now)
-                                    }
-                                }
-                            }
-                            .scrollBounceBehavior(.basedOnSize)
+                            WidgetRows(data: IndexedRow.rows(snapshot.items), spacing: 6, varies: true) { row($0.value, snapshot: snapshot, now: now) }.fillsRowCard()
                         }
                     }
                 }
             }
         }
         .onAppear { model.feeds = [feed] }
-    }
-
-    private var refreshButton: some View {
-        let waiting = waitUntil.map { $0 > Date() } ?? false
-        return Button {
-            Task { await refresh() }
-        } label: {
-            if model.isBusy("refresh") {
-                ProgressView().controlSize(.mini)
-            } else {
-                Image(systemName: "arrow.clockwise").font(.caption.weight(.semibold))
-            }
-        }
-        .buttonStyle(.borderless)
-        .disabled(model.isBusy("refresh") || waiting)
-        .opacity(waiting ? 0.4 : 1)
-        .accessibilityLabel("Refresh Slack")
-        .accessibilityIdentifier("slack-refresh")
     }
 
     private func refresh() async {
@@ -102,24 +79,11 @@ struct SlackWidget: View {
     }
 
     private func row(_ message: SlackMessage, snapshot: SlackSnapshot, now: Date) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: message.isDirect ? "envelope.fill" : "at")
-                .font(.caption).foregroundStyle(.secondary).frame(width: 16)
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(message.sender).font(.callout.weight(.semibold)).lineLimit(1)
-                    if let place = message.place {
-                        Text(place).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Spacer(minLength: 4)
-                    Text(PushFormat.ago(ms: message.at, now: now) ?? "").font(.caption2).foregroundStyle(.secondary)
-                }
-                if let text = SlackRules.text(message, snapshot: snapshot, showText: showText, now: now) {
-                    Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(3)
-                }
-            }
+        WidgetRow(title: message.sender, titleNote: message.place ?? "",
+                  detail: SlackRules.text(message, snapshot: snapshot, showText: showText, now: now).map { Text($0) }, detailLines: 3,
+                  note: PushFormat.ago(ms: message.at, now: now) ?? "") {
+            Image(systemName: message.isDirect ? "envelope.fill" : "at").font(.footnote).foregroundStyle(.secondary).frame(minWidth: 18)
         }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -129,6 +93,7 @@ struct ClipboardHistoryWidget: View {
     let context: WidgetContext
     @State private var model: ServiceWidgetModel
     @State private var feed: ServiceFeed<ClipboardAnswer>
+    @Environment(\.panelLook) private var look
 
     init(context: WidgetContext) {
         self.context = context
@@ -140,14 +105,12 @@ struct ClipboardHistoryWidget: View {
     private var pastes: Bool { DeckOptions(context.options).bool("paste") == true }
 
     var body: some View {
-        IntegrationCard(title: DeckOptions(context.options).title ?? L("Clipboard"), symbol: "doc.on.clipboard",
-                        feed: feed, model: model) { answer in
+        ServiceCard(title: DeckOptions(context.options).title ?? L("Clipboard"), symbol: "doc.on.clipboard.fill", tint: .indigo, keepsAccessory: true,
+                    feed: feed, model: model) { answer in
             if answer.recording, !answer.items.isEmpty {
-                Button("Clear") {
+                HeaderButton(title: L("Clear"), symbol: "xmark") {
                     Task { await model.perform("clear") { try await $0.action(ClipboardAnswer.clearPath) } }
                 }
-                .font(.caption.weight(.semibold))
-                .buttonStyle(.borderless)
                 .disabled(model.isBusy("clear"))
                 .accessibilityIdentifier("clipboard-clear")
             }
@@ -157,12 +120,7 @@ struct ClipboardHistoryWidget: View {
                 WidgetMessage(text: text, symbol: "doc.on.clipboard")
             case let .list(items):
                 IntegrationTicking(seconds: 30) { now in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 4) {
-                            ForEach(items) { item in row(item, now: now) }
-                        }
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
+                    WidgetRows(data: items, spacing: 6, scrolls: true) { row($0, now: now) }.fillsRowCard()
                 }
             }
         }
@@ -170,28 +128,27 @@ struct ClipboardHistoryWidget: View {
     }
 
     private func row(_ item: ClipboardItem, now: Date) -> some View {
-        Button {
+        let busy = model.isBusy("use-\(item.id)")
+        return Button {
             Task {
                 await model.perform("use-\(item.id)", done: pastes ? L("Pasted") : L("Copied on the computer")) { client in
                     try await client.action(ClipboardAnswer.usePath(item.id, widget: context.key))
                 }
             }
         } label: {
-            HStack(spacing: 8) {
-                Text(item.line).font(.callout).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                if model.isBusy("use-\(item.id)") {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text(PushFormat.duration(now.timeIntervalSince1970 - Double(item.at) / 1000))
-                        .font(.caption2).foregroundStyle(.secondary)
+            WidgetRow(title: item.line, note: PushFormat.duration(now.timeIntervalSince1970 - Double(item.at) / 1000)) {
+                Group {
+                    if busy {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: pastes ? "arrow.right.doc.on.clipboard" : "doc.on.doc").font(.footnote).foregroundStyle(look.accentColor)
+                    }
                 }
+                .frame(minWidth: 18, minHeight: 32)
             }
-            .padding(.vertical, 4)
-            .padding(.horizontal, 6)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(.tertiarySystemFill)))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressedStyle())
+        .disabled(busy)
         .accessibilityHint(pastes ? L("Pastes it on the computer") : L("Copies it on the computer"))
         .accessibilityIdentifier("clipboard-item-\(item.id)")
     }

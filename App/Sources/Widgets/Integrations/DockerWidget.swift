@@ -17,100 +17,68 @@ struct DockerWidget: View {
     }
 
     private var options: DockerOptions { DockerOptions(context.options) }
-    private var title: String { DeckOptions(context.options).title ?? "Docker" }
 
     var body: some View {
-        IntegrationCard(title: title, symbol: "shippingbox", feed: feed, model: model) { answer in
-            if let count = options.count(answer) {
-                Text(L("\(count) running")).font(.caption2).foregroundStyle(.secondary).monospacedDigit()
-            }
-        } content: { answer in
-            Group {
-                switch options.body(answer) {
-                case .loading:
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                case let .message(text):
-                    WidgetMessage(text: text, symbol: "shippingbox")
-                case let .rows(rows):
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 4) {
-                            ForEach(rows) { container in
-                                row(container, control: answer.control)
-                            }
-                        }
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                }
+        ServiceCard(title: DeckOptions(context.options).title ?? "Docker", symbol: "shippingbox.fill", tint: .blue,
+                    note: { options.count($0).map { L("\($0) running") } ?? "" }, feed: feed, model: model) { answer in
+            switch options.body(answer) {
+            case .loading:
+                WidgetMessage(text: L("Loading…"), isLoading: true)
+            case let .message(text):
+                WidgetMessage(text: text, symbol: "shippingbox")
+            case let .rows(rows):
+                WidgetRows(data: rows, spacing: 6, varies: true) { row($0, control: answer.control) }
             }
         }
         .onAppear { model.feeds = [feed] }
     }
 
-    private func color(_ tone: DockerContainer.Tone) -> Color {
+    private func tone(_ tone: DockerContainer.Tone) -> StatusMark.Tone {
         switch tone {
-        case .good: return IntegrationTone.good
-        case .warning: return IntegrationTone.warning
-        case .bad: return IntegrationTone.bad
-        case .off: return IntegrationTone.off
+        case .good: return .good
+        case .warning: return .warning
+        case .bad: return .bad
+        case .off: return .off
         }
     }
 
-    @ViewBuilder
     private func row(_ container: DockerContainer, control: Bool) -> some View {
         let busy = model.isBusy(container.id)
-        VStack(alignment: .leading, spacing: 4) {
+        let isOpen = open == container.id && control
+        return HStack(spacing: 8) {
             Button {
                 guard control else {
                     model.show(DockerOptions.controlOff, error: true)
                     return
                 }
-                withAnimation(.snappy) { open = open == container.id ? nil : container.id }
+                withAnimation(.snappy) { open = isOpen ? nil : container.id }
             } label: {
-                HStack(spacing: 8) {
-                    IntegrationDot(color: color(container.tone))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(container.name).font(.callout.weight(.medium)).lineLimit(1)
-                            .foregroundStyle(container.isRunning ? Color.primary : Color.secondary)
-                        if !container.detail.isEmpty {
-                            Text(container.detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 4)
-                    if busy {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Text(container.reading).font(.caption).foregroundStyle(.secondary).lineLimit(1).monospacedDigit()
-                    }
+                WidgetRow(title: container.name, detail: container.detail.isEmpty ? nil : Text(container.detail),
+                          note: isOpen ? "" : container.reading) {
+                    if busy { ProgressView().controlSize(.small).frame(minWidth: 18) } else { StatusMark(tone: tone(container.tone)) }
                 }
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
+            .buttonStyle(PressedStyle())
             .accessibilityHint(control ? L("Shows Start, Stop and Restart") : "")
             .accessibilityIdentifier("docker-row-\(container.name)")
-            if open == container.id, control {
-                HStack(spacing: 6) {
-                    ForEach(container.actions, id: \.self) { action in
-                        Button {
-                            Task {
-                                await model.perform(container.id, done: "\(container.name): \(action.done)") { client in
-                                    try await client.action(action.path(container: container.id))
-                                }
-                                open = nil
+            if isOpen {
+                ForEach(container.actions, id: \.self) { action in
+                    // 8 + 6 points apart: their touch areas meet and do not overlap.
+                    SymbolButton(symbol: symbol(action), label: action.title, size: .small) {
+                        Task {
+                            await model.perform(container.id, done: "\(container.name): \(action.done)") { client in
+                                try await client.action(action.path(container: container.id))
                             }
-                        } label: {
-                            Label(action.title, systemImage: symbol(action)).font(.caption.weight(.semibold))
-                                .frame(maxWidth: .infinity)
+                            open = nil
                         }
-                        .buttonStyle(ServiceButtonStyle(tint: action == .stop ? .red : action == .start ? .green : .accentColor))
-                        .disabled(busy)
-                        .accessibilityIdentifier("docker-\(action.rawValue)-\(container.name)")
                     }
+                    .disabled(busy)
+                    .accessibilityIdentifier("docker-\(action.rawValue)-\(container.name)")
+                    .padding(.leading, 6)
                 }
                 .transition(.opacity)
             }
         }
-        .padding(.vertical, 2)
     }
 
     private func symbol(_ action: DockerAction) -> String {

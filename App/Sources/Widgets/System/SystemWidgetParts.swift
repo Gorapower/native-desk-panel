@@ -115,7 +115,7 @@ struct SystemActionBanner: View {
 
     var body: some View {
         Label {
-            Text(text).lineLimit(space.isCompact ? 3 : 2).minimumScaleFactor(0.8)
+            Text(text).lineLimit(space.isWide ? 2 : 4).minimumScaleFactor(0.8)
         } icon: {
             Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .foregroundStyle(isError ? Color.red : Color.green)

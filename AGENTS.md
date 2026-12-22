@@ -181,16 +181,19 @@ reference. The computer's config wins wherever it sets a theme, accent, font, co
 | A text as large as its room allows | `FittedText(text:styles:weight:singleLine:)` |
 | Loading, empty, error, not available | `WidgetMessage(text:symbol:isLoading:)` |
 | A level | `MeterRow` (name, value, bar), `MeterBar`, or `Gauge` with `RingGaugeStyle(tint:range:)` |
-| A list | `WidgetRows(data:spacing:scrolls:row:)`, with `IndexedRow` for values without an identity |
+| A list | `WidgetRows(data:spacing:scrolls:row:)`, with `IndexedRow` for values without an identity; `varies: true` for rows of different heights (sections, texts of several lines) |
+| A row of a list: name, quieter line, time or reading at the end | `WidgetRow(title:titleNote:detail:note:leading:trailing:)`; it arranges itself for narrow and short cards. `.fillsRowCard()` on the list when the widget can be one cell high |
+| How something in a list is doing | `StatusMark(tone:symbolName:)`: good, busy, info, warning, bad, off, each its own shape |
 | A button that acts on the phone (timer, counter, microphone) | `RoundControl(symbol:label:prominent:tint:size:)`, or `CapsuleControlStyle` for a short text |
 | A song's position or the volume | `Slider` with `barSlider()` |
 | History | `TrendChart(lines:showsGrid:axisLabel:)` |
-| A control as a tile: action, off, on, armed, busy, held | `ControlButton` / `ControlTile(title:detail:symbol:tint:state:isBusy:progress:)`; several in a `ControlGrid` |
+| A control as a tile: action, off, on, armed, busy, held | `ControlButton` / `ControlTile(title:detail:symbol:tint:state:isBusy:progress:)`; several in a `ControlGrid` (`minHeight:` for lower tiles) |
 | A round button that sends a command: mute, transport, a row's second action | `SymbolButton(symbol:label:tint:state:isBusy:size:)` |
 | One of a list to choose | `ChoiceRow` in `WidgetRows` |
 | Any other slider | `SliderRow` (name, value, slider, button at the end) or `ValueSlider`; it sends one value, when let go |
 | Why controls do not work, or a hint under them | `ControlNote(text:isWarning:)`; a small label in a row: `Tag(text:tint:)` |
-| The card of a widget with controls | `DeckCard` or `ServiceCard`, both `ControlCard`: header, stale and offline look, command result |
+| The card of a widget with controls | `DeckCard` or `ServiceCard`, both `ControlCard`: header, stale and offline look, command result; `ServiceCard(note:fallback:)` for a note from the value and a value before the first read |
+| A word that acts, at the end of a header (Clear) | `HeaderButton(title:symbol:action:)` |
 | A toast, banner or reminder | `FloatingBanner(symbol:tint:title:message:footnote:actions:)` with `floatingTransition(from:)` |
 | Another floating control or panel | `floatingSurface(in:interactive:)`, neighbours in a `FloatingGroup` |
 
