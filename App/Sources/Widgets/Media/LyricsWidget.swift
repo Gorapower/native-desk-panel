@@ -110,8 +110,8 @@ private struct TimedLyrics: View {
                 .padding(.vertical, small ? 24 : 60)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.15),
-                                         .init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
+            .mask(LinearGradient(stops: [.init(color: .clear, location: small ? 0.12 : 0), .init(color: .black, location: small ? 0.2 : 0.15),
+                                         .init(color: .black, location: small ? 0.8 : 0.85), .init(color: .clear, location: small ? 0.88 : 1)],
                                  startPoint: .top, endPoint: .bottom))
             .onAppear { follow(proxy, animated: false) }
             .onChange(of: lit) { _, _ in follow(proxy, animated: !look.eInk) }

@@ -30,6 +30,7 @@ struct WeatherWidget: View {
                     tall(now, condition: condition, city: place.city)
                 } else {
                     ViewThatFits(in: .vertical) {
+                        if space.size.width >= 240 { short(now, condition: condition, city: place.city, large: true) }
                         short(now, condition: condition, city: place.city)
                         line(now, condition: condition)
                     }
@@ -64,13 +65,13 @@ struct WeatherWidget: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func short(_ now: WeatherNow, condition: String, city: String) -> some View {
+    private func short(_ now: WeatherNow, condition: String, city: String, large: Bool = false) -> some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(city).font(.footnote.weight(.semibold)).lineLimit(1)
                 HStack(spacing: 6) {
-                    temperature(now, .title)
-                    WeatherSymbol(name: now.symbol).font(.title3)
+                    temperature(now, large ? .largeTitle : .title)
+                    WeatherSymbol(name: now.symbol).font(large ? .title : .title3)
                 }
                 if space.size.width < 240 { Text(condition).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }

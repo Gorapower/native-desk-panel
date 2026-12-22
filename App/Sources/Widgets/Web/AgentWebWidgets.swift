@@ -265,7 +265,7 @@ struct GubaWidget: View {
         let short = space.size.height < 130
         VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
             WidgetHeader(title: options.code.map { L("Stock forum · \($0)") } ?? L("Stock forum"), symbol: "text.bubble.fill", tint: look.accentColor,
-                         note: space.size.width < 170 ? "" : [updatedText(feed?.value?.updated), isStale ? L("Offline") : nil]
+                         note: space.size.width < 230 ? "" : [updatedText(feed?.value?.updated), isStale ? L("Offline") : nil]
                              .compactMap { $0 }.joined(separator: " · ")) {
                 StaleMark(isStale: isStale)
             }
