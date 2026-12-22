@@ -21,6 +21,10 @@ struct HostOverviewCard: View {
     private var runner: TargetedActionRunner { connection.actions }
     /// The favorite waiting for the user's confirmation, with the computer it was tapped for.
     @State private var confirming: Pending?
+    /// Two metrics side by side on an iPhone, one under the other at the largest text sizes; favorites the same.
+    @ScaledMetric(relativeTo: .title3) private var metricWidth: CGFloat = 112
+    @ScaledMetric(relativeTo: .subheadline) private var favoriteWidth: CGFloat = 130
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openWindow) private var openWindow
     @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
 
@@ -44,30 +48,26 @@ struct HostOverviewCard: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let overview = connection.overview(at: context.date)
             let settings = connection.localStore.overviewSettings
-            VStack(alignment: .leading, spacing: 14) {
-                header(overview)
-                freshness(overview, now: context.date)
+            VStack(alignment: .leading, spacing: 0) {
+                header(overview, now: context.date)
+                    .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 6))
                 metrics(overview, settings: settings)
-                    .opacity(overview.isStale ? 0.5 : 1)
+                    .opacity(overview.isStale ? 0.75 : 1)
+                    .saturation(overview.isStale ? 0.2 : 1)
+                    .padding([.horizontal, .bottom], 16)
+                separator
                 attention(overview)
-                Divider()
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                separator
                 actions(overview, settings: settings, now: context.date)
-                Button {
-                    open(connection.id)
-                } label: {
-                    Label(L("Open \(overview.name)"), systemImage: "rectangle.grid.2x2")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("overview-open-\(overview.name)")
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 4)
+                Spacer(minLength: 0)
+                separator
+                openRow(overview)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(overview.isStale ? overview.phase.color.opacity(0.7) : .clear, lineWidth: 2)
-            }
+            .widgetCard()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("overview-card-\(overview.name)")
         }
@@ -85,31 +85,60 @@ struct HostOverviewCard: View {
         }
     }
 
+    /// Between two parts of the card, as between two rows of a list.
+    private var separator: some View { Divider().padding(.leading, 16) }
+
+    /// The way to this computer's pages: the card's last row.
+    private func openRow(_ overview: HostOverview) -> some View {
+        Button {
+            open(connection.id)
+        } label: {
+            HStack {
+                Label(L("Open \(overview.name)"), systemImage: "rectangle.grid.2x2").foregroundStyle(.tint)
+                Spacer(minLength: 8)
+                disclosure
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("overview-open-\(overview.name)")
+    }
+
+    private var disclosure: some View {
+        Image(systemName: "chevron.forward")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+    }
+
     // MARK: Header
 
-    private func header(_ overview: HostOverview) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: overview.os == "macos" ? "desktopcomputer" : "pc")
-                .font(.title2)
-                .foregroundStyle(.secondary)
-                .frame(width: 30)
-            VStack(alignment: .leading, spacing: 3) {
+    private func header(_ overview: HostOverview, now: Date) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            // The name needs the room at accessibility text sizes.
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: overview.os == "macos" ? "desktopcomputer" : "pc")
+                    .font(.title)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.tint)
+                    .frame(minWidth: 40)
+                    .padding(.top, 4)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: overview.name)
-                    .font(.title3.bold())
-                    .lineLimit(1)
-                HStack(spacing: 6) {
-                    StatusDot(phase: overview.phase)
-                    Text(overview.phase.title)
-                    if let route = OverviewText.route(overview.route) {
-                        Text(verbatim: "·")
-                        Text(route).lineLimit(1)
-                    }
-                    if let os = Format.osName(overview.os) {
-                        Text(verbatim: "· \(os)")
-                    }
+                    .font(.title3.weight(.semibold))
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                freshness(overview, now: now)
+                let facts = [OverviewText.route(overview.route), Format.osName(overview.os)].compactMap { $0 }
+                if !facts.isEmpty {
+                    Text(verbatim: facts.joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             Menu {
@@ -153,8 +182,10 @@ struct HostOverviewCard: View {
                     Label("Hide from All Computers", systemImage: "eye.slash")
                 }
             } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.title3)
+                Image(systemName: "ellipsis.circle.fill")
+                    .font(.title2)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.tint)
                     .frame(minWidth: 44, minHeight: 44)
                     .accessibilityLabel(L("More for \(overview.name)"))
             }
@@ -164,14 +195,18 @@ struct HostOverviewCard: View {
 
     /// Live, or since when the numbers below have not changed.
     private func freshness(_ overview: HostOverview, now: Date) -> some View {
-        let text = OverviewText.freshness(overview, now: now)
-        return Label {
-            Text(text)
-        } icon: {
-            Image(systemName: overview.isStale ? "exclamationmark.triangle.fill" : "dot.radiowaves.left.and.right")
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if overview.isStale {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(overview.phase.color).accessibilityHidden(true)
+            } else {
+                StatusDot(phase: overview.phase)
+            }
+            Text(OverviewText.freshness(overview, now: now))
+                .fontWeight(overview.isStale ? .medium : .regular)
+                .foregroundStyle(overview.isStale ? .primary : .secondary)
         }
-        .font(.caption.weight(overview.isStale ? .semibold : .regular))
-        .foregroundStyle(overview.isStale ? overview.phase.color : .secondary)
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("overview-freshness-\(overview.name)")
     }
 
@@ -185,8 +220,7 @@ struct HostOverviewCard: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10, alignment: .top),
-                                    GridItem(.flexible(), spacing: 10, alignment: .top)], spacing: 10) {
+                EvenGrid(minimum: metricWidth, spacing: 16, fillsLastRow: true) {
                     ForEach(shown) { metric in
                         OverviewMetricTile(metric: metric, metrics: overview.metrics, history: connection.history)
                     }
@@ -197,59 +231,61 @@ struct HostOverviewCard: View {
 
     // MARK: Attention
 
-    @ViewBuilder
     private func attention(_ overview: HostOverview) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
             if overview.promptsWaiting > 0 {
                 Button {
                     open(connection.id)
                 } label: {
-                    Label(L("Permission prompts waiting: \(overview.promptsWaiting)"), systemImage: "hand.raised.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
-                        .background(Color.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    HStack {
+                        attentionLabel(L("Permission prompts waiting: \(overview.promptsWaiting)"), symbol: "hand.raised.fill", tint: .orange)
+                            .fontWeight(.semibold)
+                        Spacer(minLength: 8)
+                        disclosure
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("overview-prompts-\(overview.name)")
             }
             ForEach(overview.sessions.waiting.prefix(3)) { session in
-                Label {
-                    Text(L("\(session.summaryName.isEmpty ? session.agent.name : session.summaryName) · \(session.agent.name) is waiting for input"))
-                        .lineLimit(1)
-                } icon: {
-                    Image(systemName: "bubble.left.and.exclamationmark.bubble.right")
-                }
-                .font(.footnote)
-                .foregroundStyle(.orange)
+                attentionLabel(L("\(session.summaryName.isEmpty ? session.agent.name : session.summaryName) · \(session.agent.name) is waiting for input"),
+                               symbol: "bubble.left.and.exclamationmark.bubble.right.fill", tint: .orange)
+                    .frame(minHeight: 32)
             }
             if overview.sessions.waiting.count > 3 {
                 Text(L("and \(overview.sessions.waiting.count - 3) more"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if overview.attentionCount == 0 {
-                Label("Nothing waiting for you", systemImage: "checkmark.circle")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .padding(.vertical, 4)
             }
-            if overview.sessions.running > 0 || overview.sessions.failed > 0 {
-                HStack(spacing: 12) {
-                    if overview.sessions.running > 0 {
-                        Label(L("Sessions running: \(overview.sessions.running)"), systemImage: "bolt.horizontal")
-                    }
-                    if overview.sessions.failed > 0 {
-                        Label(L("Failed: \(overview.sessions.failed)"), systemImage: "xmark.octagon")
-                            .foregroundStyle(.red)
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if overview.attentionCount == 0 {
+                attentionLabel(L("Nothing waiting for you"), symbol: "checkmark.circle", tint: .secondary)
+                    .foregroundStyle(.secondary)
+                    .frame(minHeight: 32)
+            }
+            if overview.sessions.running > 0 {
+                attentionLabel(L("Sessions running: \(overview.sessions.running)"), symbol: "bolt.horizontal", tint: .secondary)
+                    .foregroundStyle(.secondary)
+                    .frame(minHeight: 32)
+            }
+            if overview.sessions.failed > 0 {
+                attentionLabel(L("Failed: \(overview.sessions.failed)"), symbol: "xmark.octagon.fill", tint: .red)
+                    .frame(minHeight: 32)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("overview-attention-\(overview.name)")
+    }
+
+    private func attentionLabel(_ text: String, symbol: String, tint: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(tint).frame(minWidth: 24).accessibilityHidden(true)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Actions
@@ -258,53 +294,58 @@ struct HostOverviewCard: View {
     private func actions(_ overview: HostOverview, settings: OverviewHostSettings, now: Date) -> some View {
         let all = ShortcutKeys.all(in: connection.session.config?.config)
         let favorites = settings.favoriteKeys(in: all)
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(L("Actions on \(overview.name)"))
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-                if !favorites.isEmpty {
-                    Button("Edit") { customize(connection.id) }
-                        .font(.caption)
+        VStack(alignment: .leading, spacing: 4) {
+            if !favorites.isEmpty {
+                HStack {
+                    Text(L("Actions on \(overview.name)"))
+                        .fontWeight(.semibold)
+                    Spacer()
+                    Button { customize(connection.id) } label: {
+                        Text("Edit")
+                            .foregroundStyle(.tint)
+                            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                            .contentShape(Rectangle())
+                    }
                 }
+                .font(.subheadline)
             }
             if favorites.isEmpty {
                 Button {
                     customize(connection.id)
                 } label: {
                     Label("Choose Favorite Actions", systemImage: "star")
+                        .foregroundStyle(all.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .font(.footnote)
+                .font(.subheadline)
                 .disabled(all.isEmpty)
                 .accessibilityIdentifier("overview-choose-favorites-\(overview.name)")
                 if all.isEmpty {
                     Text(connection.session.config == nil ? L("Its shortcuts appear once it has answered.")
                                                           : L("This computer has no shortcuts."))
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
+                EvenGrid(minimum: favoriteWidth, spacing: 8) {
                     ForEach(favorites) { key in
                         favoriteButton(key, overview: overview, now: now)
                     }
                 }
+                .padding(.bottom, 10)
                 if let latest = latestFeedback(favorites, now: now) {
-                    Label {
-                        Text(latest.message)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } icon: {
-                        Image(systemName: latest.isError ? "exclamationmark.octagon.fill"
-                              : latest.state == .sending ? "paperplane" : "checkmark.circle.fill")
-                    }
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(latest.isError ? Color.red : latest.state == .sending ? Color.secondary : Color.green)
+                    attentionLabel(latest.message, symbol: latest.isError ? "exclamationmark.octagon.fill"
+                                       : latest.state == .sending ? "paperplane" : "checkmark.circle.fill",
+                                   tint: latest.isError ? .red : latest.state == .sending ? .secondary : .green)
+                    .padding(.top, 6)
                     .accessibilityIdentifier("overview-action-result-\(overview.name)")
                 }
                 if !overview.acceptsActions, latestFeedback(favorites, now: now)?.isError != true {
                     Text(L("\(overview.name) is not answering: actions are not sent until it is back."))
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .padding(.top, 6)
                 }
             }
         }
@@ -317,22 +358,27 @@ struct HostOverviewCard: View {
             confirming = Pending(action: TargetedAction(hostID: connection.id, shortcutID: key.id),
                                  label: key.spokenName, computer: overview.name)
         } label: {
-            VStack(spacing: 4) {
-                if sending {
-                    ProgressView().frame(height: 24)
-                } else {
-                    Text(verbatim: key.icon.isEmpty ? "▶︎" : key.icon)
-                        .font(.title3)
-                        .frame(height: 24)
+            HStack(spacing: 10) {
+                Group {
+                    if sending {
+                        ProgressView()
+                    } else {
+                        Text(verbatim: key.icon.isEmpty ? "▶︎" : key.icon)
+                    }
                 }
+                .frame(width: 34, height: 34)
+                .background(keyColor(key).opacity(0.25), in: Circle())
                 Text(verbatim: key.spokenName)
-                    .font(.caption.weight(.medium))
+                    .font(.subheadline.weight(.medium))
                     .lineLimit(2)
-                    .multilineTextAlignment(.center)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 58)
-            .padding(.horizontal, 4)
-            .background(keyColor(key).opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(sending)
@@ -352,42 +398,39 @@ struct HostOverviewCard: View {
 
 // MARK: - Metric tile
 
+/// One metric of the card: name, value and what it did lately. Every tile has the same three lines, so the ones
+/// beside each other line up.
 struct OverviewMetricTile: View {
     let metric: OverviewMetric
     let metrics: HostOverview.Metrics
     let history: MetricsHistory
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(metric.title, systemImage: metric.systemImage)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Text(verbatim: value)
-                .font(.title3.monospacedDigit().weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            if let detail {
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        VStack(alignment: .leading, spacing: 2) {
+            WidgetHeader(title: metric.title, symbol: metric.systemImage, tint: metric.tint)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    WidgetValue(value: value, style: .title3)
+                    if let detail { note(detail) }
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    WidgetValue(value: value, style: .title3)
+                    if let detail { note(detail) }
+                }
             }
-            if let fraction {
-                ProgressView(value: fraction)
-                    .tint(fraction > 0.9 ? .red : fraction > 0.75 ? .orange : .accentColor)
-            }
-            if metric == .cpu {
-                PercentSparkline(values: history.points.suffix(60).compactMap(\.cpu), maximum: 100)
-                    .stroke(Color.accentColor, lineWidth: 1.5)
-                    .frame(height: 22)
-                    .accessibilityHidden(true)
+            Spacer(minLength: 0)
+            if let lines {
+                TrendChart(lines: lines, showsGrid: false).frame(height: 26)
+            } else if let fraction = metric == .disk ? metrics.diskFraction : nil {
+                MeterBar(fraction: fraction, tint: fraction > 0.9 ? .red : metric.tint).frame(height: 26)
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(verbatim: text).font(.footnote).monospacedDigit().foregroundStyle(.secondary).lineLimit(2)
     }
 
     private var value: String {
@@ -413,31 +456,36 @@ struct OverviewMetricTile: View {
         }
     }
 
-    private var fraction: Double? {
+    /// The last minute, for the metrics this phone keeps a history of.
+    private var lines: [TrendLine]? {
         switch metric {
-        case .cpu: return metrics.cpu.map { min(max($0 / 100, 0), 1) }
-        case .memory: return metrics.memoryFraction
-        case .gpu: return metrics.gpu.map { min(max($0 / 100, 0), 1) }
-        case .disk: return metrics.diskFraction
+        case .cpu: return [.percent(\.cpu, in: recent, tint: metric.tint)]
+        case .memory: return [.percent(\.memory, in: recent, tint: metric.tint)]
+        case .gpu: return [.percent(\.gpu, in: recent, tint: metric.tint)]
+        case .network: return TrendLine.network(recent)
         default: return nil
         }
     }
+
+    private var recent: [MetricPoint] { Array(history.points.suffix(60)) }
 }
 
-/// A small line of recent values, scaled to `maximum`.
-struct PercentSparkline: Shape {
-    let values: [Double]
-    let maximum: Double
+extension TrendLine {
+    /// A 0–100 % series of the metrics history.
+    static func percent(_ value: KeyPath<MetricPoint, Double?>, in points: [MetricPoint], tint: Color) -> TrendLine {
+        series("percent", value, in: points, maximum: 100, tint: tint)
+    }
 
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard values.count > 1, maximum > 0 else { return path }
-        let step = rect.width / CGFloat(values.count - 1)
-        for (index, value) in values.enumerated() {
-            let y = rect.maxY - CGFloat(min(max(value / maximum, 0), 1)) * rect.height
-            let point = CGPoint(x: rect.minX + CGFloat(index) * step, y: y)
-            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        return path
+    /// Download and upload on one scale, whose top is the busiest moment shown.
+    static func network(_ points: [MetricPoint]) -> [TrendLine] {
+        let top = max(points.flatMap { [$0.netDownBps, $0.netUpBps] }.compactMap { $0 }.max() ?? 0, 1)
+        return [series("down", \.netDownBps, in: points, maximum: top, tint: .green),
+                series("up", \.netUpBps, in: points, maximum: top, tint: .orange)]
+    }
+
+    private static func series(_ id: String, _ value: KeyPath<MetricPoint, Double?>, in points: [MetricPoint],
+                               maximum: Double, tint: Color) -> TrendLine {
+        TrendLine(id: id, points: points.compactMap { p in p[keyPath: value].map { Point(date: p.date, value: $0) } },
+                  maximum: maximum, tint: tint)
     }
 }

@@ -1,14 +1,14 @@
-import Charts
 import DeskPanelKit
 import SwiftUI
 
-/// CPU, GPU, memory, disks and network as native cards. One column on iPhone, two or three on iPad.
+/// CPU, GPU, memory, network and disks as cards, built from the widget parts. One column on iPhone, two or three on
+/// iPad; cards beside each other are equally tall.
 struct MetricsGrid: View {
     let pc: PCSnapshot
     let history: MetricsHistory
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16, alignment: .top)], spacing: 16) {
+        EvenGrid(minimum: 290, fillsLastRow: true) {
             CPUCard(pc: pc, points: history.points)
             ForEach(Array(pc.allGPUs.enumerated()), id: \.offset) { index, gpu in
                 GPUCard(gpu: gpu, points: index == 0 ? history.points : [])
@@ -23,89 +23,50 @@ struct MetricsGrid: View {
 }
 
 struct MetricCard<Content: View>: View {
-    let title: String
-    let systemImage: String
-    let tint: Color
+    let metric: OverviewMetric
+    var title: String?
+    /// What the numbers belong to: the processor or graphics card.
+    var note: String?
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label(title, systemImage: systemImage)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
+        VStack(alignment: .leading, spacing: 8) {
+            WidgetHeader(title: title ?? metric.title, symbol: metric.systemImage, tint: metric.tint, note: note ?? "")
             content
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .widgetInsets()
+        .widgetCard()
+        .accessibilityElement(children: .combine)
     }
 }
 
-struct BigValue: View {
+/// The main number with what belongs to it beside it, or under it where the line is too short.
+private struct Reading: View {
     let value: String
-    let detail: String?
+    var detail: String?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(value)
-                .font(.system(size: 40, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-            if let detail {
-                Text(detail)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) { parts }
+            VStack(alignment: .leading, spacing: 0) { parts }
+        }
+    }
+
+    @ViewBuilder private var parts: some View {
+        WidgetValue(value: value, style: .title)
+        if let detail {
+            Text(verbatim: detail).font(.subheadline).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
         }
     }
 }
 
-/// A 0–100 % line over the recent history.
-struct PercentChart: View {
-    let points: [MetricPoint]
-    let value: KeyPath<MetricPoint, Double?>
-    let tint: Color
+/// The recent history with its scale; takes the height the cards beside this one need.
+private struct HistoryChart: View {
+    let lines: [TrendLine]
+    let label: (Double) -> String
 
     var body: some View {
-        Chart {
-            ForEach(points) { point in
-                if let v = point[keyPath: value] {
-                    AreaMark(x: .value("Time", point.date), y: .value("Percent", min(max(v, 0), 100)))
-                        .foregroundStyle(tint.opacity(0.18))
-                        .interpolationMethod(.monotone)
-                    LineMark(x: .value("Time", point.date), y: .value("Percent", min(max(v, 0), 100)))
-                        .foregroundStyle(tint)
-                        .interpolationMethod(.monotone)
-                }
-            }
-        }
-        .chartYScale(domain: 0...100)
-        .chartYAxis {
-            AxisMarks(values: [0, 50, 100]) { value in
-                AxisGridLine()
-                AxisValueLabel { if let v = value.as(Int.self) { Text(verbatim: "\(v)%") } }
-            }
-        }
-        .chartXAxis(.hidden)
-        .frame(height: 90)
-        .accessibilityHidden(true)
-    }
-}
-
-struct UsageBar: View {
-    let fraction: Double
-    let tint: Color
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color(.tertiarySystemFill))
-                Capsule().fill(tint.gradient)
-                    .frame(width: max(geo.size.width * fraction, fraction > 0 ? 6 : 0))
-            }
-        }
-        .frame(height: 10)
-        .animation(.easeInOut(duration: 0.4), value: fraction)
+        TrendChart(lines: lines, axisLabel: label).frame(minHeight: 88, idealHeight: 88, maxHeight: .infinity)
     }
 }
 
@@ -114,17 +75,11 @@ struct CPUCard: View {
     let points: [MetricPoint]
 
     var body: some View {
-        MetricCard(title: L("CPU"), systemImage: "cpu", tint: .blue) {
-            BigValue(value: pc.cpu.map(Format.percent) ?? "–", detail: detail)
-            PercentChart(points: points, value: \.cpu, tint: .blue)
+        MetricCard(metric: .cpu, note: pc.cpuName) {
+            Reading(value: pc.cpu.map(Format.percent) ?? "–", detail: Format.facts(temperature: pc.cpuTemp, power: pc.cpuPower))
+            HistoryChart(lines: [.percent(\.cpu, in: points, tint: OverviewMetric.cpu.tint)], label: Format.percent)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("card-cpu")
-    }
-
-    private var detail: String? {
-        let parts = [pc.cpuTemp.map(Format.temperature), pc.cpuPower.map { "\(Int($0.rounded())) W" }].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
@@ -133,31 +88,18 @@ struct GPUCard: View {
     let points: [MetricPoint]
 
     var body: some View {
-        MetricCard(title: L("GPU"), systemImage: "rectangle.3.group", tint: .purple) {
-            Text(gpu.name ?? L("Graphics"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            BigValue(value: gpu.util.map(Format.percent) ?? "–", detail: detail)
-            if let fraction = gpu.vramFraction, let used = gpu.vramUsed, let total = gpu.vramTotal {
-                VStack(alignment: .leading, spacing: 4) {
-                    UsageBar(fraction: fraction, tint: .purple)
-                    Text(L("VRAM \(Format.gigabytes(used)) of \(Format.gigabytes(total))"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+        MetricCard(metric: .gpu, note: gpu.name) {
+            Reading(value: gpu.util.map(Format.percent) ?? "–", detail: Format.facts(temperature: gpu.temp, power: gpu.power))
             if !points.isEmpty {
-                PercentChart(points: points, value: \.gpu, tint: .purple)
+                HistoryChart(lines: [.percent(\.gpu, in: points, tint: OverviewMetric.gpu.tint)], label: Format.percent)
+            }
+            if let fraction = gpu.vramFraction, let used = gpu.vramUsed, let total = gpu.vramTotal {
+                MeterRow(title: "VRAM", value: L("\(Format.gigabytes(used)) of \(Format.gigabytes(total))"),
+                         fraction: fraction, tint: OverviewMetric.gpu.tint, oneLine: false)
+                    .padding(.top, 4)
             }
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("card-gpu")
-    }
-
-    private var detail: String? {
-        let parts = [gpu.temp.map(Format.temperature), gpu.power.map { "\(Int($0.rounded())) W" }].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
@@ -166,19 +108,14 @@ struct MemoryCard: View {
     let points: [MetricPoint]
 
     var body: some View {
-        MetricCard(title: L("Memory"), systemImage: "memorychip", tint: .teal) {
-            BigValue(value: pc.memoryFraction.map { Format.percent($0 * 100) } ?? "–", detail: usage)
-            if let fraction = pc.memoryFraction {
-                UsageBar(fraction: fraction, tint: .teal)
-            }
+        MetricCard(metric: .memory) {
+            Reading(value: pc.memoryFraction.map { Format.percent($0 * 100) } ?? "–", detail: usage)
+            HistoryChart(lines: [.percent(\.memory, in: points, tint: OverviewMetric.memory.tint)], label: Format.percent)
             if let used = pc.swapUsedGb, let total = pc.swapTotalGb, total > 0 {
-                Text(L("Swap \(Format.gigabytes(used)) of \(Format.gigabytes(total))"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                MeterRow(title: L("Swap"), value: L("\(Format.gigabytes(used)) of \(Format.gigabytes(total))"),
+                         fraction: used / total, tint: .mint, oneLine: false)
             }
-            PercentChart(points: points, value: \.memory, tint: .teal)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("card-memory")
     }
 
@@ -193,56 +130,32 @@ struct NetworkCard: View {
     let points: [MetricPoint]
 
     var body: some View {
-        MetricCard(title: L("Network"), systemImage: "arrow.up.arrow.down", tint: .orange) {
-            HStack(spacing: 24) {
-                rate(L("Down"), pc.netDownBps, systemImage: "arrow.down", tint: .orange)
-                rate(L("Up"), pc.netUpBps, systemImage: "arrow.up", tint: .pink)
+        let lines = TrendLine.network(points)
+        MetricCard(metric: .network) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 24) { rates }
+                VStack(alignment: .leading, spacing: 8) { rates }
             }
-            NetworkChart(points: points)
+            // Both lines share one scale, so its top belongs to either.
+            HistoryChart(lines: lines) { Format.rate($0 * (lines.first?.maximum ?? 0)) }
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("card-network")
     }
 
-    private func rate(_ title: String, _ value: Double?, systemImage: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label(title, systemImage: systemImage)
-                .font(.caption)
-                .foregroundStyle(tint)
-            Text(value.map(Format.rate) ?? "–")
-                .font(.title2.weight(.semibold))
-                .monospacedDigit()
-        }
+    @ViewBuilder private var rates: some View {
+        rate(L("Down"), pc.netDownBps, symbol: "arrow.down", tint: .green)
+        rate(L("Up"), pc.netUpBps, symbol: "arrow.up", tint: .orange)
     }
-}
 
-struct NetworkChart: View {
-    let points: [MetricPoint]
-
-    var body: some View {
-        Chart {
-            ForEach(points) { point in
-                if let down = point.netDownBps {
-                    LineMark(x: .value("Time", point.date), y: .value("Rate", down), series: .value("Direction", "Down"))
-                        .foregroundStyle(.orange)
-                        .interpolationMethod(.monotone)
-                }
-                if let up = point.netUpBps {
-                    LineMark(x: .value("Time", point.date), y: .value("Rate", up), series: .value("Direction", "Up"))
-                        .foregroundStyle(.pink)
-                        .interpolationMethod(.monotone)
-                }
+    private func rate(_ title: String, _ value: Double?, symbol: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            WidgetValue(value: value.map(Format.rate) ?? "–", style: .title3)
+            HStack(spacing: 4) {
+                Image(systemName: symbol).foregroundStyle(tint)
+                Text(title).foregroundStyle(.secondary)
             }
+            .font(.footnote)
         }
-        .chartYAxis {
-            AxisMarks(values: .automatic(desiredCount: 3)) { value in
-                AxisGridLine()
-                AxisValueLabel { if let v = value.as(Double.self) { Text(Format.rate(v)) } }
-            }
-        }
-        .chartXAxis(.hidden)
-        .frame(height: 90)
-        .accessibilityHidden(true)
     }
 }
 
@@ -250,22 +163,15 @@ struct DisksCard: View {
     let disks: [DiskInfo]
 
     var body: some View {
-        MetricCard(title: L("Disks"), systemImage: "internaldrive", tint: .indigo) {
-            ForEach(disks) { disk in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(disk.name).font(.subheadline.weight(.medium))
-                        Spacer()
-                        Text(L("\(Format.gigabytes(disk.usedGb)) of \(Format.gigabytes(disk.totalGb))"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
-                    UsageBar(fraction: disk.fraction, tint: disk.fraction > 0.9 ? .red : .indigo)
+        MetricCard(metric: .disk, title: L("Disks")) {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(disks) { disk in
+                    MeterRow(title: disk.name, value: L("\(Format.gigabytes(disk.usedGb)) of \(Format.gigabytes(disk.totalGb))"),
+                             fraction: disk.fraction, tint: disk.fraction > 0.9 ? .red : OverviewMetric.disk.tint, oneLine: false)
                 }
             }
+            .padding(.top, 4)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("card-disks")
     }
 }

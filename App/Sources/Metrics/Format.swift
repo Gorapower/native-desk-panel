@@ -13,6 +13,12 @@ enum Format {
         "\(Int(celsius.rounded()))°C"
     }
 
+    /// "61°C · 45 W": what a processor reports beside its load; nil when it reports neither.
+    static func facts(temperature: Double?, power: Double?) -> String? {
+        let parts = [temperature.map(Self.temperature), power.map { "\(Int($0.rounded())) W" }].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     /// Bytes per second as a network rate: "1.2 MB/s".
     static func rate(_ bytesPerSecond: Double) -> String {
         let formatter = ByteCountFormatter()

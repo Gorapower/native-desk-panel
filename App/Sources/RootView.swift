@@ -19,6 +19,7 @@ struct RootView: View {
     @State private var restored = false
     @State private var pairing: PairingRequest?
     @State private var settingsFor: HostID?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
 
     /// Whether the detail shows All Computers: chosen, or nothing picked while two or more computers are paired.
@@ -76,12 +77,14 @@ struct RootView: View {
             HostListView(
                 registry: registry,
                 picker: picker,
+                fillsWindow: horizontalSizeClass == .compact,
                 selection: sidebarSelection,
                 pair: { pairing = PairingRequest(link: nil) },
                 settings: { settingsFor = $0 },
                 forget: forget
             )
-            .navigationTitle("Computers")
+            // `L`: a title set with a key stays in the old language when it changes under it.
+            .navigationTitle(L("Computers"))
             // with no computer open, the list says which computers are asking (S8); one open shows it above its pages
             .safeAreaInset(edge: .top, spacing: 0) {
                 if picker.shown == nil { OtherHostPromptsBanner(registry: registry, picker: picker) }
@@ -208,12 +211,16 @@ struct WelcomeView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("No Computers Paired", systemImage: "desktopcomputer.and.arrow.down")
+            Label { Text("No Computers Paired") } icon: {
+                Image(systemName: "desktopcomputer.and.arrow.down").foregroundStyle(.tint)
+            }
         } description: {
             Text("Native Desk Panel shows live status from computers running the PhoneBox desktop agent. Pair one over Wi-Fi to begin.")
         } actions: {
             Button("Pair a Computer", action: pair)
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
+                .controlSize(.large)
+                .buttonBorderShape(.capsule)
         }
     }
 }

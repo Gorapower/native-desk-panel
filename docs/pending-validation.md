@@ -36,6 +36,7 @@ fake or stock agent: [AGENTS.md › Proof](../AGENTS.md#proof). What has been ve
 | [FU-4](#fu-4-timing-sensitive-tests) | Two timing-sensitive tests failed once under load | agent |
 | [FU-5](#fu-5-album-art-tint-on-the-panel-background) | Album-art tint of the panel background | agent (S) |
 | [FU-6](#fu-6-clock-weather-read-under-the-night-screen) | Clock weather read paused under the night screen, not observed | agent (XS) |
+| [FU-7](#fu-7-forgetting-the-shown-computer-can-end-the-app) | Forgetting the computer on screen ends the app | agent (S) |
 | [INV-8](#inv-8-accessory-notifications) | Accessory Notifications as a route for phone notifications | agent (reading), owner (decision) |
 
 ## Validation on real platforms
@@ -276,6 +277,15 @@ The clock's weather line stops its read under the night screen through the same 
 but that request was not observed on its own (the camera's polling was: 0 requests in 10 s under the night screen, on
 the iPhone only). Check: the fake agent's night rule (`rule/on?id=bedtime`) with a clock on the page and a proxy or log
 of the phone's Open-Meteo requests.
+
+### FU-7 Forgetting the shown computer can end the app
+
+Forgetting the computer whose panel is on screen (Connection › Options › Forget, or the iPad sidebar's menu) ended the
+app on the iPhone and iPad Simulators (iOS 27.3), before and after the restyle of the app's screens:
+`NSGenericException: Task created in a session that has been invalidated`, from `PinnedSession.send`. A read of a widget
+still on screen starts after `HostRegistry` invalidated the connection's sessions. The computer is forgotten correctly;
+the app opens without it. Fix: let `PinnedSession` refuse a request with an error once `invalidate()` was called, with a
+unit test.
 
 ### INV-8 Accessory Notifications
 

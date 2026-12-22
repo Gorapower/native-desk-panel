@@ -35,10 +35,10 @@ struct AllComputersView: View {
                         Text("Every paired computer is hidden from All Computers.")
                     } actions: {
                         Button("Show All") { showAll() }
-                            .buttonStyle(.borderedProminent)
+                            .prominentButton()
                     }
                 } else if horizontalSizeClass == .regular && verticalSizeClass == .regular {
-                    sideBySide(shown, order: order, width: proxy.size.width)
+                    sideBySide(shown, order: order)
                 } else {
                     compact(shown, order: order, landscape: proxy.size.width > proxy.size.height)
                 }
@@ -72,12 +72,10 @@ struct AllComputersView: View {
         }
     }
 
-    /// iPad: cards side by side, as many columns as fit (at most one per computer).
-    private func sideBySide(_ shown: [HostConnection], order: [HostID], width: CGFloat) -> some View {
-        let fit = max(1, Int((width - 32) / 340))
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .top), count: min(shown.count, fit))
-        return ScrollView {
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+    /// iPad: cards side by side, as many columns as fit (at most one per computer), those in a row equally tall.
+    private func sideBySide(_ shown: [HostConnection], order: [HostID]) -> some View {
+        ScrollView {
+            EvenGrid(minimum: 340) {
                 ForEach(shown) { connection in
                     HostOverviewCard(connection: connection, registry: registry, place: place(connection.id, in: order),
                                      open: open, customize: customize)
@@ -93,31 +91,33 @@ struct AllComputersView: View {
     @ViewBuilder
     private func compact(_ shown: [HostConnection], order: [HostID], landscape: Bool) -> some View {
         let focused = shown.first { $0.id.rawValue == focusRaw } ?? shown[0]
-        let rows = VStack(spacing: 8) {
+        let rows = VStack(spacing: 0) {
             ForEach(shown) { connection in
                 HostOverviewRow(connection: connection, selected: connection.id == focused.id) {
                     focusRaw = connection.id.rawValue
                 }
             }
         }
+        .padding(6)
+        .widgetCard()
         let card = HostOverviewCard(connection: focused, registry: registry, place: place(focused.id, in: order),
                                     open: open, customize: customize)
             .id(ObjectIdentifier(focused))
         if landscape {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 16) {
                 ScrollView { rows.padding(.vertical, 12) }
                     .frame(width: 320)
                 ScrollView { card.padding(.vertical, 12) }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 16)
             .accessibilityIdentifier("overview-compact")
         } else {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 16) {
                     rows
                     card
                 }
-                .padding(12)
+                .padding(16)
             }
             .accessibilityIdentifier("overview-compact")
         }
@@ -147,54 +147,46 @@ struct AllComputersView: View {
 
 // MARK: - Compact row (iPhone)
 
-/// One computer in a line: status, CPU and memory, what waits for the user, and how old the data is.
+/// One computer in a line: status, what waits for the user, how old the data is, CPU and memory. The numbers keep
+/// their columns from row to row, and move under the name at accessibility text sizes.
 struct HostOverviewRow: View {
     let connection: HostConnection
     let selected: Bool
     let select: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let overview = connection.overview(at: context.date)
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 12))
             Button(action: select) {
-                HStack(spacing: 10) {
-                    StatusDot(phase: overview.phase)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: overview.name)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Text(OverviewText.freshness(overview, now: context.date, short: true))
-                            .font(.caption2)
-                            .foregroundStyle(overview.isStale ? overview.phase.color : .secondary)
-                            .lineLimit(1)
+                layout {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        StatusDot(phase: overview.phase)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text(verbatim: overview.name).fontWeight(.semibold).lineLimit(1)
+                                if overview.attentionCount > 0 { AttentionCount(count: overview.attentionCount) }
+                            }
+                            Text(OverviewText.freshness(overview, now: context.date, short: true))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                        }
                     }
-                    .layoutPriority(1)
-                    Spacer(minLength: 6)
-                    if let cpu = overview.metrics.cpu {
-                        OverviewMiniValue(title: L("CPU"), value: Format.percent(cpu))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 12) {
+                        OverviewMiniValue(title: L("CPU"), value: overview.metrics.cpu.map(Format.percent))
+                        OverviewMiniValue(title: L("RAM"), value: overview.metrics.memoryFraction.map { Format.percent($0 * 100) })
                     }
-                    if let memory = overview.metrics.memoryFraction {
-                        OverviewMiniValue(title: L("RAM"), value: Format.percent(memory * 100))
-                    }
-                    if overview.attentionCount > 0 {
-                        Text(verbatim: "\(overview.attentionCount)")
-                            .font(.caption.bold().monospacedDigit())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(Color.orange, in: Capsule())
-                            .accessibilityLabel(L("\(overview.attentionCount) waiting for you"))
-                    }
+                    .foregroundStyle(overview.isStale ? .secondary : .primary)
                 }
-                .opacity(overview.isStale ? 0.75 : 1)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2)
-                }
+                .frame(minHeight: 52)
+                .background(selected ? Color(.tertiarySystemFill) : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("overview-row-\(overview.name)")
@@ -203,16 +195,32 @@ struct HostOverviewRow: View {
     }
 }
 
+/// How many things wait for the user on a computer.
+struct AttentionCount: View {
+    let count: Int
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        Image(systemName: count <= 50 ? "\(count).circle.fill" : "ellipsis.circle.fill")
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(prominence == .increased ? AnyShapeStyle(Color("AccentColor")) : AnyShapeStyle(.white),
+                             prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.orange))
+            .accessibilityLabel(L("\(count) waiting for you"))
+    }
+}
+
 private struct OverviewMiniValue: View {
     let title: String
-    let value: String
+    let value: String?
+    @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 44
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            Text(verbatim: value).font(.subheadline.monospacedDigit().weight(.medium))
-            Text(verbatim: title).font(.caption2).foregroundStyle(.secondary)
+            Text(verbatim: value ?? "–").font(.subheadline.monospacedDigit().weight(.semibold))
+            Text(verbatim: title).font(.caption).foregroundStyle(.secondary)
         }
-        .frame(minWidth: 40, alignment: .trailing)
+        .lineLimit(1)
+        .frame(minWidth: width, alignment: .trailing)
     }
 }
 
@@ -261,6 +269,19 @@ extension OverviewMetric {
         case .network: return L("Network")
         case .disk: return L("Disk")
         case .uptime: return L("Uptime")
+        }
+    }
+
+    /// The color of its symbol and chart, as on the pages' system widgets.
+    var tint: Color {
+        switch self {
+        case .cpu: return .blue
+        case .memory: return .teal
+        case .gpu: return .purple
+        case .temperature: return .red
+        case .network: return .green
+        case .disk: return .indigo
+        case .uptime: return .gray
         }
     }
 

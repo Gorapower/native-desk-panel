@@ -7,34 +7,29 @@ struct DisplayStatusCard: View {
     let display: PanelDisplayController
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Display").font(.headline)
+        Section {
             row(L("Screen"), value: keepAwakeText, symbol: display.keepsAwake ? "sun.max" : "moon.zzz")
                 .accessibilityIdentifier("display-keep-awake")
             row(L("Night screen"), value: nightText, symbol: "moon.stars")
                 .accessibilityIdentifier("display-night")
             row(L("Theme"), value: themeText, symbol: "paintpalette")
             if display.settings.pin {
-                VStack(alignment: .leading, spacing: 4) {
-                    row(L("Pinning"), value: display.guidedAccessOn ? L("Guided Access is on") : L("Guided Access is off"),
-                        symbol: display.guidedAccessOn ? "lock" : "lock.open")
-                    if !display.guidedAccessOn {
-                        Text("This computer asks to keep the panel pinned. iOS lets only a supervised device pin an app by itself; start Guided Access with a triple-click of the side or Home button (Settings › Accessibility › Guided Access).")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityIdentifier("display-pinning")
+                row(L("Pinning"), value: display.guidedAccessOn ? L("Guided Access is on") : L("Guided Access is off"),
+                    symbol: display.guidedAccessOn ? "lock" : "lock.open")
+                    .accessibilityIdentifier("display-pinning")
             }
-            if display.settings.volumeKeys {
-                Text("Page turns with the volume buttons are not available on iPhone and iPad; swipe instead.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+        } header: {
+            Text("Display")
+        } footer: {
+            VStack(alignment: .leading, spacing: 8) {
+                if display.settings.pin, !display.guidedAccessOn {
+                    Text("This computer asks to keep the panel pinned. iOS lets only a supervised device pin an app by itself; start Guided Access with a triple-click of the side or Home button (Settings › Accessibility › Guided Access).")
+                }
+                if display.settings.volumeKeys {
+                    Text("Page turns with the volume buttons are not available on iPhone and iPad; swipe instead.")
+                }
             }
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var keepAwakeText: String {
@@ -65,12 +60,11 @@ struct DisplayStatusCard: View {
     }
 
     private func row(_ title: String, value: String, symbol: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Label(title, systemImage: symbol)
-            Spacer()
-            Text(value).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+        LabeledContent {
+            Text(value).multilineTextAlignment(.trailing)
+        } label: {
+            Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(.secondary) }
         }
-        .font(.subheadline)
         .accessibilityElement(children: .combine)
     }
 }

@@ -6,6 +6,8 @@ import SwiftUI
 struct HostListView: View {
     let registry: HostRegistry
     let picker: HostPicker
+    /// The list is the whole window (iPhone): with no computer paired it welcomes the user itself.
+    var fillsWindow = false
     @Binding var selection: SidebarItem?
     let pair: () -> Void
     let settings: (HostID) -> Void
@@ -15,10 +17,12 @@ struct HostListView: View {
     var body: some View {
         List(selection: $selection) {
             if registry.connections.count >= 2 {
-                NavigationLink(value: SidebarItem.allComputers) {
-                    AllComputersRow(registry: registry)
+                Section {
+                    NavigationLink(value: SidebarItem.allComputers) {
+                        AllComputersRow(registry: registry)
+                    }
+                    .accessibilityIdentifier("all-computers-row")
                 }
-                .accessibilityIdentifier("all-computers-row")
             }
             ForEach(registry.connections) { connection in
                 NavigationLink(value: SidebarItem.computer(connection.id)) {
@@ -46,8 +50,11 @@ struct HostListView: View {
                 }
             }
         }
+        .followsDirection()
         .overlay {
-            if registry.connections.isEmpty {
+            if registry.connections.isEmpty, fillsWindow {
+                WelcomeView(pair: pair)
+            } else if registry.connections.isEmpty {
                 ContentUnavailableView("No Computers", systemImage: "desktopcomputer",
                                        description: Text("Tap + to pair one."))
             }
@@ -87,59 +94,83 @@ struct AllComputersRow: View {
             let overviews = registry.connections.map { $0.overview(at: context.date) }
             let online = overviews.filter { $0.phase == .online }.count
             let waiting = overviews.reduce(0) { $0 + $1.attentionCount }
-            HStack(spacing: 12) {
-                Image(systemName: "square.split.2x1")
-                    .font(.title2)
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("All Computers")
-                        .font(.headline)
-                    Text(waiting > 0 ? L("\(online) of \(overviews.count) online · \(waiting) waiting")
-                                     : L("\(online) of \(overviews.count) online"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+            SidebarRow(symbol: "square.split.2x1", title: L("All Computers"), attention: waiting) {
+                Text(waiting > 0 ? L("\(online) of \(overviews.count) online · \(waiting) waiting")
+                                 : L("\(online) of \(overviews.count) online"))
             }
-            .padding(.vertical, 4)
         }
     }
+}
+
+/// A row of the computer list: a symbol, a name and a line of status. Its colors follow the selection's fill.
+private struct SidebarRow<Status: View>: View {
+    let symbol: String
+    let title: String
+    var attention = 0
+    @ViewBuilder let status: () -> Status
+    @Environment(\.backgroundProminence) private var prominence
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .title2) private var symbolWidth: CGFloat = 34
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: symbol)
+                    .font(.title2)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                    .frame(width: symbolWidth)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                status().font(.subheadline).rowDetail()
+            }
+            if attention > 0, !typeSize.isAccessibilitySize {
+                Spacer(minLength: 4)
+                AttentionCount(count: attention).font(.title3).accessibilityHidden(true)
+            }
+        }
+        // The selection is filled with the accent, which is light in dark mode: white text does not read on it.
+        .foregroundStyle(selected && colorScheme == .dark ? Color.black : selected ? .white : .primary)
+        .padding(.vertical, 6)
+    }
+
+    private var selected: Bool { prominence == .increased }
 }
 
 struct HostRow: View {
     let connection: HostConnection
     var note: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let phase = connection.phase(at: context.date)
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(connection.credentials.name)
-                        .font(.headline)
-                        .lineLimit(1)
+            SidebarRow(symbol: icon, title: connection.credentials.name) {
+                // The load moves under the state at accessibility text sizes.
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout(spacing: 6))
+                layout {
                     HStack(spacing: 6) {
                         StatusDot(phase: phase)
                         Text(phase.title)
-                        if phase == .online || phase == .stale, let cpu = connection.state?.pc?.cpu {
-                            Text(L("· CPU \(Format.percent(cpu))"))
-                        }
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    if let note {
-                        Label(note, systemImage: "arrow.triangle.swap")
-                            .font(.caption2)
-                            .foregroundStyle(.orange)
-                            .lineLimit(2)
+                    if phase == .online || phase == .stale, let cpu = connection.state?.pc?.cpu {
+                        if !typeSize.isAccessibilitySize { Text(verbatim: "·") }
+                        Text(verbatim: "\(L("CPU")) \(Format.percent(cpu))").monospacedDigit()
                     }
                 }
+                .lineLimit(1)
+                if let note {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "arrow.triangle.swap").accessibilityHidden(true)
+                        Text(note).lineLimit(2)
+                    }
+                    .font(.footnote)
+                }
             }
-            .padding(.vertical, 4)
         }
     }
 
@@ -154,11 +185,14 @@ struct HostRow: View {
 
 struct StatusDot: View {
     let phase: HostPhase
+    /// On a selected row's fill a ring keeps the color apart from it.
+    @Environment(\.backgroundProminence) private var prominence
 
     var body: some View {
         Circle()
             .fill(phase.color)
             .frame(width: 8, height: 8)
+            .overlay { if prominence == .increased { Circle().inset(by: -1.5).stroke(.primary, lineWidth: 1.5) } }
             .accessibilityHidden(true)
     }
 }

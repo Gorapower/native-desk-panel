@@ -22,13 +22,12 @@ struct ComputerPickerMenu: View {
         }
         Section("Computers") {
             ForEach(choices) { choice in
-                Button {
-                    picker.select(choice.id)
-                } label: {
+                // The system draws the checkmark of the one shown.
+                Toggle(isOn: Binding(get: { choice.isShown }, set: { _ in picker.select(choice.id) })) {
                     // A menu item shows the first text as its title, the second as its subtitle.
                     Text(choice.name)
                     Text(subtitle(choice))
-                    Image(systemName: choice.isShown ? "checkmark" : "desktopcomputer")
+                    Image(systemName: "desktopcomputer")
                 }
                 .accessibilityIdentifier("picker-\(choice.name)")
             }

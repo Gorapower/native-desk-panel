@@ -13,26 +13,41 @@ struct HostDetailView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let phase = connection.phase(at: context.date)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HostHeader(connection: connection, phase: phase, now: context.date)
+            List {
+                Section {
+                    HostStatusRow(connection: connection, phase: phase)
                     StatusBanner(connection: connection, phase: phase, now: context.date)
-                    AgentUpdateNoticeView(notice: connection.state?.readings.update)
-                    BridgeCard(connection: connection)
-                    if let display { DisplayStatusCard(display: display) }
-                    if let pc = connection.state?.pc {
-                        MetricsGrid(pc: pc, history: connection.history)
-                            .opacity(phase == .online ? 1 : 0.55)
-                            .saturation(phase == .online ? 1 : 0.2)
-                            .animation(.easeInOut(duration: 0.3), value: phase)
-                    } else if phase == .connecting || phase == .online || phase == .stale {
-                        ProgressView(phase == .connecting ? L("Connecting…") : L("Waiting for the first sample…"))
-                            .frame(maxWidth: .infinity, minHeight: 200)
+                    if connection.state?.pc == nil, phase == .connecting || phase == .online || phase == .stale {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text(phase == .connecting ? L("Connecting…") : L("Waiting for the first sample…")).foregroundStyle(.secondary)
+                        }
                     }
                 }
-                .padding()
+                if let update = connection.state?.readings.update {
+                    AgentUpdateNoticeView(notice: update).modifier(CardRow())
+                }
+                if let pc = connection.state?.pc {
+                    MetricsGrid(pc: pc, history: connection.history)
+                        .opacity(phase == .online ? 1 : 0.75)
+                        .saturation(phase == .online ? 1 : 0.2)
+                        .animation(.easeInOut(duration: 0.3), value: phase)
+                        .modifier(CardRow())
+                }
+                Section("Connection") {
+                    TransportStatus(connection: connection, phase: phase)
+                    LinkStatus(connection: connection, phase: phase, now: context.date)
+                    if let address = connection.activeAddress ?? connection.credentials.hosts.first {
+                        LabeledContent("Address", value: "\(address):\(connection.credentials.port)")
+                    }
+                }
+                BridgeCard(connection: connection)
+                if let display { DisplayStatusCard(display: display) }
             }
-            .background(Color(.systemGroupedBackground))
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(.compact)
+            .contentMargins(.top, 12, for: .scrollContent)
+            .followsDirection()
         }
         .navigationTitle(connection.credentials.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -63,41 +78,40 @@ struct HostDetailView: View {
     }
 }
 
-struct HostHeader: View {
+/// Cards of their own in a list: no row behind them.
+private struct CardRow: ViewModifier {
+    func body(content: Content) -> some View {
+        Section { content.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden) }
+    }
+}
+
+/// How this computer is doing, in one row. Its name is the screen's title.
+struct HostStatusRow: View {
     let connection: HostConnection
     let phase: HostPhase
-    let now: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(connection.credentials.name)
-                    .font(.largeTitle.bold())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Spacer()
-                PhaseBadge(phase: phase)
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    StatusDot(phase: phase)
+                    Text(phase.title).font(.headline)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("phase-badge")
+                if !facts.isEmpty { Text(verbatim: facts).font(.subheadline).foregroundStyle(.secondary) }
             }
-            Text(subtitle)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-            TransportStatus(connection: connection, phase: phase)
-            LinkStatus(connection: connection, phase: phase, now: now)
+        } icon: {
+            Image(systemName: connection.state?.os == "windows" || connection.state?.os == "linux" ? "pc" : "desktopcomputer")
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.tint)
         }
+        .padding(.vertical, 4)
     }
 
-    private var subtitle: String {
-        var parts: [String] = []
-        if let os = Format.osName(connection.state?.os) { parts.append(os) }
-        if let cpu = connection.state?.pc?.cpuName, !cpu.isEmpty { parts.append(cpu) }
-        if let uptime = connection.state?.pc?.uptimeSec { parts.append(L("up \(Format.uptime(uptime))")) }
-        if connection.activeRoute == .cable {
-            parts.append(L("USB cable"))
-        } else if let address = connection.activeAddress ?? connection.credentials.hosts.first {
-            parts.append("\(address):\(connection.credentials.port)")
-        }
-        return parts.joined(separator: " · ")
+    private var facts: String {
+        [Format.osName(connection.state?.os), connection.state?.pc?.uptimeSec.map { L("up \(Format.uptime($0))") }]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 }
 
@@ -107,13 +121,7 @@ struct TransportStatus: View {
     let phase: HostPhase
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .foregroundStyle(tint)
-            Text(text)
-        }
-        .font(.footnote.weight(.medium))
-        .foregroundStyle(.secondary)
+        Label { Text(text) } icon: { Image(systemName: icon).foregroundStyle(tint) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("transport-status")
     }
@@ -156,17 +164,19 @@ struct LinkStatus: View {
     let now: Date
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-            Text(text)
-            if let event = connection.session.recentEvents.last {
-                Text(L("· Last event: \(EventSummary.text(event))"))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(text)
+                if let event = connection.session.recentEvents.last {
+                    Text(L("Last event: \(EventSummary.text(event))"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
             }
+        } icon: {
+            Image(systemName: icon).foregroundStyle(streaming ? .green : .secondary)
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("link-status")
     }
@@ -199,23 +209,7 @@ enum EventSummary {
     }
 }
 
-struct PhaseBadge: View {
-    let phase: HostPhase
-
-    var body: some View {
-        HStack(spacing: 6) {
-            StatusDot(phase: phase)
-            Text(phase.title)
-                .font(.subheadline.weight(.semibold))
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(phase.color.opacity(0.15), in: Capsule())
-        .accessibilityIdentifier("phase-badge")
-    }
-}
-
-/// Explains stale and offline data and when the next attempt happens.
+/// Explains stale and offline data and when the next attempt happens, as rows of the status section.
 struct StatusBanner: View {
     let connection: HostConnection
     let phase: HostPhase
@@ -223,25 +217,19 @@ struct StatusBanner: View {
 
     var body: some View {
         if let content {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: content.icon)
-                    .font(.title3)
-                    .foregroundStyle(phase.color)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(content.title).font(.headline)
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(content.title)
                     Text(content.message).font(.subheadline).foregroundStyle(.secondary)
-                    if phase != .unauthorized {
-                        Button("Retry Now") { connection.refreshNow() }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .padding(.top, 4)
-                    }
                 }
-                Spacer(minLength: 0)
+            } icon: {
+                Image(systemName: content.icon).foregroundStyle(phase.color)
             }
-            .padding()
-            .background(phase.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("status-banner")
+            if phase != .unauthorized {
+                Button("Retry Now") { connection.refreshNow() }
+            }
         }
     }
 
