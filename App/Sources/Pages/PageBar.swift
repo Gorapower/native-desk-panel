@@ -32,9 +32,9 @@ struct PageBar: View {
                         .font(.footnote.weight(.semibold))
                         .frame(width: Self.height, height: Self.height)
                         .floatingSurface(in: Circle(), interactive: true)
-                        .padding((Self.hitSize - Self.height) / 2)
+                        .padding(hitInsets(1))
                         .contentShape(Rectangle())
-                        .padding(-(Self.hitSize - Self.height) / 2)
+                        .padding(hitInsets(-1))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Overview")
@@ -60,7 +60,7 @@ struct PageBar: View {
             .frame(width: vertical ? Self.verticalTabWidth : nil, height: vertical ? nil : Self.hitSize)
             .clipShape(barShape)
             .floatingSurface(in: barShape)
-            .padding(.vertical, -barShape.overhang)
+            .padding(.bottom, -barShape.overhang)
         } else {
             ViewThatFits(in: vertical ? .vertical : .horizontal) {
                 stack(spacing: 0) { ForEach(pages.indices, id: \.self) { dot($0) } }
@@ -72,8 +72,15 @@ struct PageBar: View {
         }
     }
 
-    /// Along the bottom the tabs are touchable above and below the bar that is drawn, which keeps to its reserved room.
-    private var barShape: TabBarShape { TabBarShape(overhang: vertical ? 0 : (Self.hitSize - Self.height) / 2) }
+    /// How far a round control's touch target reaches past it, times `sign`; along the bottom, toward the screen's edge.
+    private func hitInsets(_ sign: CGFloat) -> EdgeInsets {
+        let side = sign * (Self.hitSize - Self.height) / 2
+        return EdgeInsets(top: vertical ? side : 0, leading: side, bottom: vertical ? side : side * 2, trailing: side)
+    }
+
+    /// Along the bottom the tabs are touchable below the bar that is drawn, toward the screen's edge: the cards may
+    /// begin right above it.
+    private var barShape: TabBarShape { TabBarShape(overhang: vertical ? 0 : Self.hitSize - Self.height) }
 
     @ViewBuilder
     private func stack<Content: View>(spacing: CGFloat, @ViewBuilder _ content: () -> Content) -> some View {
@@ -152,7 +159,8 @@ struct PageBar: View {
             .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             .background(selected ? AnyShapeStyle(.primary.opacity(0.1)) : AnyShapeStyle(.clear),
                         in: RoundedRectangle(cornerRadius: vertical ? 19 : 13, style: .continuous))
-            .frame(minHeight: Self.hitSize)
+            .frame(minHeight: vertical ? Self.hitSize : Self.height)
+            .padding(.bottom, barShape.overhang)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -167,13 +175,14 @@ struct PageBar: View {
     }
 }
 
-/// The page bar's outline, drawn `overhang` inside the top and bottom of the touchable area.
+/// The page bar's outline: the touchable area without the `overhang` at its bottom.
 private struct TabBarShape: InsettableShape {
     let overhang: CGFloat
     var inset: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
-        let bar = rect.insetBy(dx: inset, dy: overhang + inset)
+        let bar = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: max(0, rect.height - overhang))
+            .insetBy(dx: inset, dy: inset)
         return RoundedRectangle(cornerRadius: min(22, bar.height / 2, bar.width / 2), style: .continuous).path(in: bar)
     }
 

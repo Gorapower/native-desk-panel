@@ -231,7 +231,7 @@ struct HostPanelView: View {
                             if options.pageBar == .auto && expanded { openBar() }
                         })
                 .padding(edge == .bottom ? .bottom : (edge == .left ? .leading : .trailing), 2)
-                .padding(.vertical, edge == .bottom ? 0 : 8)
+                .padding(edge == .bottom ? .horizontal : .vertical, 8)
             }
         }
         .overlay(alignment: .top) {

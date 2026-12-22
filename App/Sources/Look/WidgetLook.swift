@@ -217,8 +217,9 @@ struct MeterRow: View {
     private var name: some View {
         HStack(spacing: 5) {
             if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).accessibilityHidden(true) }
-            // A row that is only a fact (no value, no bar) is supporting text.
-            Text(title).lineLimit(1).foregroundStyle(value.isEmpty && fraction == nil ? .secondary : .primary)
+            // A row that is only a fact (no value, no bar) is supporting text and may wrap.
+            let isFact = value.isEmpty && fraction == nil
+            Text(title).lineLimit(isFact ? nil : 1).foregroundStyle(isFact ? .secondary : .primary)
         }
     }
 
@@ -274,7 +275,7 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
             // More rows than fit: those shown share the height, so the last one ends at the card's inset.
             let gap = fit > 1 && data.count > fit ? (geo.size.height - CGFloat(fit) * rowHeight) / CGFloat(fit - 1) : spacing
             let whole = rowHeight <= geo.size.height
-            if scrolls, data.count > fit || !whole {
+            if scrolls {
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: gap) { rows(data[...]) }
                         .scrollTargetLayout()
@@ -282,7 +283,8 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
                 }
                 .scrollTargetBehavior(RowAligned(isEnabled: whole))
                 .scrollIndicatorsFlash(onAppear: true)
-                .frame(height: rowHeight > 0 && whole ? CGFloat(fit) * (rowHeight + gap) - gap : nil)
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: rowHeight > 0 && data.count > fit && whole ? CGFloat(fit) * (rowHeight + gap) - gap : nil)
                 .padding(.trailing, -Self.gutter)
             } else {
                 VStack(alignment: .leading, spacing: gap) { rows(data.prefix(fit)) }
