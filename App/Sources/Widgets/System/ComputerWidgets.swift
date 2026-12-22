@@ -9,6 +9,7 @@ struct AppsWidget: View {
     @State private var list: AppCatalogList?
     @State private var failed = false
     @State private var query = ""
+    @FocusState private var searching: Bool
     @State private var armed: String?
     @State private var armGeneration = 0
     @State private var busy: String?
@@ -17,9 +18,14 @@ struct AppsWidget: View {
 
     var body: some View {
         let options = AppsOptions(context.options)
-        VStack(alignment: .leading, spacing: 10) {
-            WidgetHeader(title: options.title, symbol: "square.grid.3x3.fill", tint: .indigo, note: count(options))
-            if options.search, list?.supported == true { search }
+        let searches = options.search && list?.supported == true
+        // A short card keeps its height for the apps: the search field takes the place of the count.
+        let inline = searches && space.size.height < 150 && space.size.width >= 220
+        VStack(alignment: .leading, spacing: space.isCompact ? 4 : 10) {
+            WidgetHeader(title: options.title, symbol: "square.grid.3x3.fill", tint: .indigo, note: inline ? "" : count(options)) {
+                if inline { search.frame(maxWidth: space.size.width / 2) }
+            }
+            if searches, !inline { search }
             content(options)
         }
         .widgetInsets()
@@ -45,12 +51,16 @@ struct AppsWidget: View {
             TextField("Search apps", text: $query)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
+                .focused($searching)
                 .accessibilityIdentifier("apps-search")
         }
-        .font(.subheadline)
+        .font(space.isCompact ? .footnote : .subheadline)
         .padding(.horizontal, 10)
-        .frame(minHeight: 36)
+        .frame(minHeight: space.isCompact ? 24 : 36)
         .background(Color(.tertiarySystemFill), in: Capsule())
+        // A tap anywhere on the field, or just above or below the short one, starts typing.
+        .contentShape(Rectangle().inset(by: space.isCompact ? -10 : -4))
+        .onTapGesture { searching = true }
     }
 
     private func count(_ options: AppsOptions) -> String {
@@ -90,15 +100,15 @@ struct AppsWidget: View {
         return Button {
             tap(app, options: options, canOpen: canOpen)
         } label: {
-            VStack(spacing: 5) {
-                AppIcon(connection: context.connection, app: app)
+            VStack(spacing: space.isCompact ? 2 : 5) {
+                AppIcon(connection: context.connection, app: app, size: space.isCompact ? 32 : 44)
                 Text(isArmed ? L("Tap again to open") : app.name)
                     .font(.caption)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(space.isCompact ? 1 : 2, reservesSpace: true)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(isArmed ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             }
-            .padding(4)
+            .padding(space.isCompact ? 0 : 4)
             .frame(maxWidth: .infinity)
             .background(isArmed ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear),
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -150,6 +160,7 @@ private struct AppRow: Identifiable {
 struct AppIcon: View {
     let connection: HostConnection
     let app: CatalogApp
+    var size: CGFloat = 44
     @State private var image: UIImage?
 
     var body: some View {
@@ -163,7 +174,7 @@ struct AppIcon: View {
                     .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
         }
-        .frame(width: 44, height: 44)
+        .frame(width: size, height: size)
         .task(id: app.id) {
             // The first conversion of an icon can outlast the request on a busy computer: try once more later.
             for attempt in 0..<2 where image == nil {

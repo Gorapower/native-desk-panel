@@ -50,10 +50,12 @@ extension PanelLook {
     /// stands in for it: the same teal, adapted to light, dark and increased contrast.
     var accentColor: Color { usesAppAccent ? Color("AccentColor") : Color(accent) }
 
-    /// Text and symbols on the accent.
+    /// Text and symbols on the accent: white while it keeps a contrast of 3:1, as on the system's own colors, else black.
     var onAccent: Color {
         if usesAppAccent { return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .white }) }
-        return 0.299 * accent.red + 0.587 * accent.green + 0.114 * accent.blue > 0.6 ? .black : .white
+        let linear = [accent.red, accent.green, accent.blue].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        let luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        return luminance > 0.3 ? .black : .white
     }
 
     private var usesAppAccent: Bool {

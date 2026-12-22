@@ -99,7 +99,7 @@ private struct SwitchCountdownCard: View {
             Gauge(value: total > 0 ? min(left / total, 1) : 0) { EmptyView() } currentValueLabel: {
                 Text(verbatim: "\(max(1, Int(left.rounded(.up))))").font(.headline.monospacedDigit())
             }
-            .gaugeStyle(RingGaugeStyle(tint: look.accentColor))
+            .gaugeStyle(RingGaugeStyle(tint: look.accentColor, animates: false))
             .frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 2) {
                 Text(request.title).font(.footnote).foregroundStyle(.secondary).lineLimit(1)

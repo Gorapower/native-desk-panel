@@ -13,16 +13,34 @@ struct StatWidget: View {
         let state = context.session.state
         let text = metric.text(in: state)
         VStack(alignment: .leading, spacing: 4) {
-            WidgetHeader(title: metric.title, symbol: metric.symbol, tint: metric.tint, note: share(state))
-            if space.isCompact {
+            WidgetHeader(title: metric.title, symbol: metric.symbol, tint: metric.tint,
+                         note: space.size.width < 130 ? "" : share(state))
+            if space.isCompact, space.isWide {
                 HStack(alignment: .bottom, spacing: 10) {
                     reading(state, text: text).layoutPriority(1)
-                    if space.isWide { chart(state).padding(.top, 4) }
+                    chart(state).padding(.top, 4)
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
             } else {
-                reading(state, text: text)
-                chart(state).padding(.top, 6)
+                ViewThatFits(in: .vertical) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        reading(state, text: text)
+                        chart(state).frame(minHeight: 16, idealHeight: 16)
+                    }
+                    // The smallest tile: the detail moves beside the value, or goes where it does not fit.
+                    VStack(alignment: .leading, spacing: 4) {
+                        let value = WidgetValue(value: text.value, unit: text.unit, style: .title3)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                value
+                                Text(metric.detail(in: state)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            value
+                        }
+                        chart(state).frame(minHeight: 16, idealHeight: 16)
+                    }
+                    reading(state, text: text).frame(maxHeight: .infinity, alignment: .bottom)
+                }
             }
         }
         .widgetInsets()

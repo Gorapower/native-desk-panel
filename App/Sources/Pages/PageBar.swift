@@ -51,11 +51,13 @@ struct PageBar: View {
     @ViewBuilder
     private var pageControl: some View {
         if expanded {
-            ScrollView(vertical ? .vertical : .horizontal, showsIndicators: false) {
-                stack(spacing: 2) { ForEach(pages.indices, id: \.self) { barButton($0) } }
+            let tabs = stack(spacing: 2) { ForEach(pages.indices, id: \.self) { barButton($0) } }
+                .padding(vertical ? .vertical : .horizontal, 3)
+            ViewThatFits(in: vertical ? .vertical : .horizontal) {
+                tabs
+                ScrollView(vertical ? .vertical : .horizontal, showsIndicators: false) { tabs }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .padding(3)
+            .frame(width: vertical ? Self.verticalTabWidth : nil, height: vertical ? nil : Self.hitSize)
             .clipShape(barShape)
             .floatingSurface(in: barShape)
         } else {
@@ -69,7 +71,7 @@ struct PageBar: View {
         }
     }
 
-    private var barShape: RoundedRectangle { RoundedRectangle(cornerRadius: 20, style: .continuous) }
+    private var barShape: RoundedRectangle { RoundedRectangle(cornerRadius: 22, style: .continuous) }
 
     @ViewBuilder
     private func stack<Content: View>(spacing: CGFloat, @ViewBuilder _ content: () -> Content) -> some View {
@@ -141,13 +143,14 @@ struct PageBar: View {
                         title
                     }
                     .padding(.horizontal, 12)
-                    .frame(minHeight: Self.height - 6)
+                    .frame(minHeight: Self.hitSize - 6)
                 }
             }
             .font(.footnote.weight(selected ? .semibold : .regular))
             .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             .background(selected ? AnyShapeStyle(.primary.opacity(0.1)) : AnyShapeStyle(.clear),
-                        in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .frame(minHeight: Self.hitSize)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

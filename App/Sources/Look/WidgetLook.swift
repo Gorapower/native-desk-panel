@@ -54,17 +54,15 @@ struct PageTypeSize: ViewModifier {
     }
 }
 
-/// A widget's content inside its card: the standard insets, or the computer's own `padding` when that is larger
-/// (the card has applied it already).
+/// A widget's content inside its card: the standard insets, or 10 points inside the computer's own `padding`, which
+/// the card has applied already (a `padding` of 0 still keeps text clear of the corners).
 private struct WidgetInsets: ViewModifier {
     @Environment(\.widgetSpace) private var space
     @Environment(\.widgetAppearance) private var appearance
 
     func body(content: Content) -> some View {
-        let own = CGFloat(appearance.padding ?? 0), i = space.insets
         content
-            .padding(EdgeInsets(top: max(0, i.top - own), leading: max(0, i.leading - own),
-                                bottom: max(0, i.bottom - own), trailing: max(0, i.trailing - own)))
+            .padding(appearance.padding == nil ? space.insets : EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
@@ -218,7 +216,8 @@ struct MeterRow: View {
     private var name: some View {
         HStack(spacing: 5) {
             if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).accessibilityHidden(true) }
-            Text(title).lineLimit(1)
+            // A row that is only a fact (no value, no bar) is supporting text.
+            Text(title).lineLimit(1).foregroundStyle(value.isEmpty && fraction == nil ? .secondary : .primary)
         }
     }
 
@@ -230,6 +229,9 @@ struct MeterRow: View {
 /// A `Gauge` drawn as a ring that fills the space it gets, with the current value in the middle.
 struct RingGaugeStyle: GaugeStyle {
     let tint: Color
+    /// Off for a value that already changes continuously (a countdown).
+    var animates = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         GeometryReader { geo in
@@ -241,7 +243,7 @@ struct RingGaugeStyle: GaugeStyle {
                     .trim(from: 0, to: configuration.value)
                     .stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(.easeInOut(duration: 0.4), value: configuration.value)
+                    .animation(animates && !reduceMotion ? .easeInOut(duration: 0.4) : nil, value: configuration.value)
                 configuration.currentValueLabel
                     .padding(line * 1.4)
             }
@@ -254,7 +256,8 @@ struct RingGaugeStyle: GaugeStyle {
 
 // MARK: - Rows
 
-/// Rows of one height that always end on a whole row: as many as fit, and the others by scrolling when `scrolls`.
+/// Rows of one height that always end on a whole row: as many as fit, and the others by scrolling when `scrolls`. A
+/// card too short for one row scrolls freely, so all of it can be reached.
 struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Element: Identifiable {
     let data: Data
     var spacing: CGFloat = 8
@@ -269,15 +272,16 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
             let fit = rowHeight > 0 ? max(1, Int((geo.size.height + spacing + 0.5) / (rowHeight + spacing))) : 1
             // More rows than fit: those shown share the height, so the last one ends at the card's inset.
             let gap = fit > 1 && data.count > fit ? (geo.size.height - CGFloat(fit) * rowHeight) / CGFloat(fit - 1) : spacing
-            if scrolls, data.count > fit {
+            let whole = rowHeight <= geo.size.height
+            if scrolls, data.count > fit || !whole {
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: gap) { rows(data[...]) }
                         .scrollTargetLayout()
                         .padding(.trailing, Self.gutter)
                 }
-                .scrollTargetBehavior(.viewAligned)
+                .scrollTargetBehavior(RowAligned(isEnabled: whole))
                 .scrollIndicatorsFlash(onAppear: true)
-                .frame(height: rowHeight > 0 ? CGFloat(fit) * (rowHeight + gap) - gap : nil)
+                .frame(height: rowHeight > 0 && whole ? CGFloat(fit) * (rowHeight + gap) - gap : nil)
                 .padding(.trailing, -Self.gutter)
             } else {
                 VStack(alignment: .leading, spacing: gap) { rows(data.prefix(fit)) }
@@ -294,6 +298,15 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
                     if element.id == data.first?.id { rowHeight = height }
                 }
         }
+    }
+}
+
+/// Stops scrolling at the top of a row.
+private struct RowAligned: ScrollTargetBehavior {
+    let isEnabled: Bool
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        if isEnabled { ViewAlignedScrollTargetBehavior().updateTarget(&target, context: context) }
     }
 }
 

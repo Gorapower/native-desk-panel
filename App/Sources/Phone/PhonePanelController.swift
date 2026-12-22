@@ -74,7 +74,7 @@ struct BatteryReminderCard: View {
     var body: some View {
         if let card = controller.reminder.card {
             FloatingBanner(symbol: card.kind == .unplug ? "powerplug" : "battery.25percent",
-                           tint: card.kind == .unplug ? .orange : .red, title: card.message) {
+                           tint: card.kind == .unplug ? .orange : .red, title: card.message, titleID: "battery-reminder-text") {
                 Button("Snooze") { controller.snooze() }
                 Button("Mute") { controller.mute() }
             }

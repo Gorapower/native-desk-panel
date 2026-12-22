@@ -144,30 +144,16 @@ struct GPUDetailsWidget: View {
                 WidgetValue(value: g.util.map { SystemFormat.whole($0) } ?? SystemFormat.missing, unit: L("% load"),
                             style: space.isCompact ? .title3 : .title)
                 Spacer(minLength: 0)
-                temperatures(g).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if let t = g.temp { Text(verbatim: "\(SystemFormat.whole(t))°C").font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
-            // Room for the clocks and the fan under the levels, else they follow in the list.
+            // Room for the other sensors, the clocks and the fan under the levels, else they follow in the list.
             let showsFacts = space.size.height > 220
             SystemMeterList(meters: meters(g) + (showsFacts ? [] : facts(g).map { SystemMeter(id: $0, title: $0) }))
             if showsFacts {
-                Text(facts(g).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(facts(g).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(3)
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    /// Every temperature where they fit, else the main one; the list has the others (`facts`).
-    private func temperatures(_ g: GPUInfo) -> some View {
-        let main = g.temp.map { "\(SystemFormat.whole($0))°C" }
-        return ViewThatFits(in: .horizontal) {
-            Text(([main].compactMap { $0 } + sensors(g)).joined(separator: " · "))
-            Text(main ?? "")
-        }
-    }
-
-    private func sensors(_ g: GPUInfo) -> [String] {
-        [g.hotSpot.map { L("hot spot \(SystemFormat.whole($0))°") },
-         g.memTemp.map { L("memory \(SystemFormat.whole($0))°") }].compactMap { $0 }
     }
 
     private func meters(_ g: GPUInfo) -> [SystemMeter] {
@@ -204,8 +190,8 @@ struct GPUDetailsWidget: View {
             if let f = g.fan { return L("Fan \(SystemFormat.whole(f))%") + (g.fanRpm.map { " · \(SystemFormat.whole($0)) rpm" } ?? "") }
             return g.fanRpm.map { L("Fan \(SystemFormat.whole($0)) rpm") }
         }()
-        return (space.isCompact ? sensors(g) : [])
-            + [g.clock.map { L("Core \(SystemFormat.whole($0)) MHz") }, g.memClock.map { L("Memory \(SystemFormat.whole($0)) MHz") },
+        return [g.hotSpot.map { L("hot spot \(SystemFormat.whole($0))°") }, g.memTemp.map { L("memory \(SystemFormat.whole($0))°") }]
+            .compactMap { $0 } + [g.clock.map { L("Core \(SystemFormat.whole($0)) MHz") }, g.memClock.map { L("Memory \(SystemFormat.whole($0)) MHz") },
                fan, g.driver.map { L("Driver \($0)") }, SystemFormat.gpuSource(g.source)].compactMap { $0 }
     }
 }

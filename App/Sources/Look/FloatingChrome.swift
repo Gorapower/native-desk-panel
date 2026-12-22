@@ -96,6 +96,8 @@ struct FloatingBanner<Actions: View>: View {
     let title: String
     var message: String = ""
     var footnote: String = ""
+    /// The title's accessibility identifier, when something looks for it.
+    var titleID: String = ""
     @ViewBuilder var actions: () -> Actions
 
     static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 24, style: .continuous) }
@@ -136,7 +138,9 @@ struct FloatingBanner<Actions: View>: View {
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                if !title.isEmpty { Text(title).font(.subheadline.weight(.semibold)).lineLimit(2) }
+                if !title.isEmpty {
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(2).accessibilityIdentifier(titleID)
+                }
                 if !message.isEmpty { Text(message).font(.subheadline).foregroundStyle(.secondary).lineLimit(3) }
                 if !footnote.isEmpty { Text(footnote).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
             }
