@@ -273,6 +273,7 @@ struct GubaWidget: View {
                          note: space.size.width < 170 ? "" : narrow ? updated ?? "" : status, shrinks: true) {
                 StaleMark(isStale: isStale)
             }
+            .dynamicTypeSize(...(narrow ? DynamicTypeSize.large : .accessibility5))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(status.isEmpty ? name : "\(name), \(status)")
             if let feed {

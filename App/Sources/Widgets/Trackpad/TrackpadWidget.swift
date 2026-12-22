@@ -11,6 +11,7 @@ struct TrackpadWidget: View {
     let context: WidgetContext
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.widgetSpace) private var space
     @Environment(\.panelLook) private var look
     @Environment(\.widgetAppearance) private var appearance
     /// The night screen covers the panel: a page under it still counts as on screen, so the line closes here.
@@ -30,6 +31,7 @@ struct TrackpadWidget: View {
             WidgetHeader(title: options.title ?? L("Trackpad"), symbol: "rectangle.and.hand.point.up.left.fill", tint: look.accentColor) {
                 if options.control { TrackpadStatusChip(status: link?.status ?? .idle) }
             }
+            .dynamicTypeSize(...(space.size.width < 230 ? DynamicTypeSize.large : .accessibility5)) // the state stays readable
             .padding(.horizontal, 4)
             pad(options)
         }

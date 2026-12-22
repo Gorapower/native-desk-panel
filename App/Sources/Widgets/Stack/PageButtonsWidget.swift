@@ -19,11 +19,12 @@ struct PageButtonsWidget: View {
                 let columns = PageButtons.columns(count: indices.count, width: proxy.size.width, height: proxy.size.height)
                 let rows = max(1, (indices.count + columns - 1) / columns)
                 let spacing: CGFloat = 6
+                let width = (proxy.size.width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
                 let height = max(0, (proxy.size.height - spacing * CGFloat(rows - 1)) / CGFloat(rows))
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columns), spacing: spacing) {
                     ForEach(indices, id: \.self) { index in
                         if let page = layout?.pages[index] {
-                            button(page, index: index, numberOnly: proxy.size.width / CGFloat(columns) < 40).frame(height: height)
+                            button(page, index: index, numberOnly: width < 40).frame(height: height)
                         }
                     }
                 }

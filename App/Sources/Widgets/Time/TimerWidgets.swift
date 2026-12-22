@@ -140,7 +140,7 @@ struct PomodoroWidget: View {
                     ViewThatFits(in: .horizontal) {
                         WidgetHeader(title: L("Invalid sequence"), symbol: "exclamationmark.triangle.fill", tint: .orange)
                         Text(L("Invalid sequence")).font(.footnote.weight(.semibold)).foregroundStyle(.orange)
-                            .lineLimit(1).minimumScaleFactor(0.85)
+                            .lineLimit(1).minimumScaleFactor(0.85).dynamicTypeSize(...DynamicTypeSize.large)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(subtitle(plan: plan, state: state))
