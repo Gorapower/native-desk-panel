@@ -120,7 +120,7 @@ struct WidgetValue: View {
         ViewThatFits(in: .horizontal) {
             line(value + sign, word: word, style: style)
             line(value + sign, word: word, style: smaller)
-            line(value + sign, word: "", style: smaller).minimumScaleFactor(0.6)
+            line(value + sign, word: "", style: smaller)
         }
     }
 
@@ -135,6 +135,8 @@ struct WidgetValue: View {
             }
         }
         .lineLimit(1)
+        // Large text in a short card.
+        .minimumScaleFactor(0.6)
     }
 }
 
