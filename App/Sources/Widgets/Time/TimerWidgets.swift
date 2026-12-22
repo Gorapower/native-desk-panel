@@ -53,7 +53,7 @@ struct QuickTimerWidget: View {
         let state = context.localValue(QuickTimer.self, storeKey) ?? QuickTimer()
         let color = context.optionColor("color", default: "#38bdf8")
         VStack(alignment: .leading, spacing: space.isCompact ? 4 : 12) {
-            WidgetHeader(title: context.optionText("label") ?? L("Timer"), symbol: "timer", tint: color)
+            WidgetHeader(title: context.optionText("label") ?? L("Timer"), symbol: "timer", tint: color, shrinks: true)
             if state.isSet {
                 TimelineView(.periodic(from: .now, by: look.refreshInterval)) { timeline in
                     let left = state.remaining(at: timeline.date)
@@ -135,8 +135,13 @@ struct PomodoroWidget: View {
             let color: Color = step.kind == .focus ? .red : step.kind == .long ? .blue : .green
             let left = state.remaining(at: timeline.date)
             VStack(alignment: .leading, spacing: space.isCompact ? 4 : 12) {
-                WidgetHeader(title: state.label(plan: plan), symbol: step.kind == .focus ? "brain.head.profile" : "cup.and.saucer.fill", tint: color,
-                             note: showsSubtitle || space.size.width < 220 ? "" : subtitle(plan: plan, state: state))
+                if plan.bad != nil, !showsSubtitle {
+                    // No line of its own for it: the warning takes the title's place.
+                    WidgetHeader(title: subtitle(plan: plan, state: state), symbol: "exclamationmark.triangle.fill", tint: .orange, shrinks: true)
+                } else {
+                    WidgetHeader(title: state.label(plan: plan), symbol: step.kind == .focus ? "brain.head.profile" : "cup.and.saucer.fill", tint: color,
+                                 note: showsSubtitle || space.size.width < 220 ? "" : subtitle(plan: plan, state: state), shrinks: true)
+                }
                 TimerLayout {
                     TimerFace(progress: 1 - left / step.length, tint: color, label: formatTimer(left))
                 } controls: {
@@ -200,7 +205,7 @@ struct FocusHistoryWidget: View {
             let days = FocusHistory.week(endingOn: timeline.date)
             VStack(alignment: .leading, spacing: space.isCompact ? 4 : 8) {
                 // A small card has the number at the end of its first line.
-                WidgetHeader(title: L("Focus history"), symbol: "chart.bar.fill", tint: look.accentColor) {
+                WidgetHeader(title: L("Focus history"), symbol: "chart.bar.fill", tint: look.accentColor, shrinks: true) {
                     if space.isCompact {
                         Text(verbatim: "\(shown(values, days).day) \(shown(values, days).minutes) min".trimmingCharacters(in: .whitespaces))
                             .font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
@@ -227,10 +232,11 @@ struct FocusHistoryWidget: View {
 
     private func bars(_ values: [Int], _ days: [Date]) -> some View {
         let top = Double(max(values.max() ?? 0, 1))
+        let mark = min(0.07, 4 / max(40, space.size.height - 90)) // about 4 pt
         return VStack(spacing: 4) {
             Chart(0..<7, id: \.self) { i in
                 // A day without focus keeps a low mark, so an empty week still reads as a chart.
-                BarMark(x: .value("Day", String(i)), y: .value("Minutes", max(Double(values[i]), top * 0.07)), width: .ratio(0.62))
+                BarMark(x: .value("Day", String(i)), y: .value("Minutes", max(Double(values[i]), top * mark)), width: .ratio(0.62))
                     .foregroundStyle(values[i] == 0 ? Color(.systemFill) : look.accentColor.opacity(i == (selected ?? 6) ? 1 : 0.35))
                     .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             }
@@ -282,7 +288,7 @@ struct StopwatchWidget: View {
             let lap = listsLaps ? nil : state.laps.last.map { "#\(state.laps.count)  " + Stopwatch.format($0, tenths: look.eInk) }
             let narrow = space.size.width < 230
             WidgetHeader(title: narrow ? lap ?? L("Stopwatch") : L("Stopwatch"), symbol: "stopwatch.fill", tint: look.accentColor,
-                         note: narrow ? "" : lap ?? "")
+                         note: narrow ? "" : lap ?? "", shrinks: true)
             if listsLaps, space.isWide {
                 HStack(spacing: 20) {
                     VStack(spacing: 12) {
@@ -357,7 +363,7 @@ struct WaterIntakeWidget: View {
         TimelineView(.everyMinute) { timeline in
             let state = WaterIntake.fresh(context.localValue(WaterIntake.self, storeKey), settings: settings, now: timeline.date)
             VStack(alignment: .leading, spacing: 6) {
-                WidgetHeader(title: L("Water intake"), symbol: "drop.fill", tint: .cyan)
+                WidgetHeader(title: L("Water intake"), symbol: "drop.fill", tint: .cyan, shrinks: true)
                 Spacer(minLength: 0)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     WidgetValue(value: state.total.formatted(), unit: "/ " + ml(settings.goal))

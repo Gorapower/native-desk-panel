@@ -549,7 +549,7 @@ struct PrayerTimesWidget: View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             VStack(alignment: .leading, spacing: space.isCompact ? 4 : 8) {
                 WidgetHeader(title: L("Prayer times"), symbol: "moon.stars.fill", tint: .indigo,
-                             note: space.size.width >= 220 ? location.label : "")
+                             note: space.size.width >= 220 ? location.label : "", shrinks: true)
                 if let lat = location.latitude, let lon = location.longitude,
                    let next = PrayerTimes.next(after: timeline.date, latitude: lat, longitude: lon, options: options) {
                     let layout = space.isWide && space.size.width >= 230 ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))

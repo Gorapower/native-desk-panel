@@ -38,7 +38,8 @@ struct RulesWidget: View {
                 }
                 if let failure {
                     Text(failure).font(.caption).foregroundStyle(.red).lineLimit(2)
-                } else if let pausedUntil {
+                }
+                if let pausedUntil {
                     Text(L("Paused until \(pausedUntil.formatted(date: .omitted, time: .shortened))"))
                         .font(.caption).foregroundStyle(.orange).lineLimit(1)
                 }

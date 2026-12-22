@@ -82,6 +82,8 @@ struct WidgetHeader<Accessory: View>: View {
     let symbol: String
     var tint: Color = .secondary
     var note: String = ""
+    /// A narrow card may show the title a little smaller rather than cut it.
+    var shrinks = false
     @ViewBuilder var accessory: () -> Accessory
 
     var body: some View {
@@ -90,8 +92,8 @@ struct WidgetHeader<Accessory: View>: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
-            Text(title).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.85).layoutPriority(1)
-            Spacer(minLength: 0)
+            Text(title).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(shrinks ? 0.85 : 1).layoutPriority(1)
+            Spacer(minLength: shrinks ? 0 : 4)
             if !note.isEmpty {
                 Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
@@ -102,8 +104,8 @@ struct WidgetHeader<Accessory: View>: View {
 }
 
 extension WidgetHeader where Accessory == EmptyView {
-    init(title: String, symbol: String, tint: Color = .secondary, note: String = "") {
-        self.init(title: title, symbol: symbol, tint: tint, note: note) { EmptyView() }
+    init(title: String, symbol: String, tint: Color = .secondary, note: String = "", shrinks: Bool = false) {
+        self.init(title: title, symbol: symbol, tint: tint, note: note, shrinks: shrinks) { EmptyView() }
     }
 }
 

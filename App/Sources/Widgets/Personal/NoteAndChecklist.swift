@@ -179,7 +179,7 @@ struct ChecklistWidget: View {
                 let complete = count == items.count && count > 0
                 WidgetHeader(title: context.optionText("title") ?? L("Today"),
                              symbol: complete ? "checkmark.circle.fill" : "checklist", tint: complete ? .green : look.accentColor,
-                             note: space.size.width < (typeSize > .xLarge ? 230 : 150) ? "" : "\(count) / \(items.count)") {
+                             note: space.size.width < (typeSize > .xLarge ? 230 : 150) ? "" : "\(count) / \(items.count)", shrinks: true) {
                     if WidgetEdits.canEdit(widgetID: context.widget.id) {
                         Button {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()

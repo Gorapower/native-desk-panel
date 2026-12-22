@@ -28,9 +28,15 @@ struct WeatherWidget: View {
                 let condition = WeatherCondition.of(current.code).text
                 if space.size.height >= 150 {
                     tall(now, condition: condition, city: place.city)
+                } else if space.size.width < 240 {
+                    ViewThatFits(in: .vertical) {
+                        narrow(now, condition: condition, city: place.city)
+                        narrow(now, condition: condition, city: nil)
+                        line(now, condition: condition)
+                    }
                 } else {
                     ViewThatFits(in: .vertical) {
-                        if space.size.width >= 240 { short(now, condition: condition, city: place.city, large: true) }
+                        short(now, condition: condition, city: place.city, large: true)
                         short(now, condition: condition, city: place.city)
                         line(now, condition: condition)
                     }
@@ -73,18 +79,30 @@ struct WeatherWidget: View {
                     temperature(now, large ? .largeTitle : .title)
                     WeatherSymbol(name: now.symbol).font(large ? .title : .title3)
                 }
-                if space.size.width < 240 { Text(condition).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
             .layoutPriority(1)
-            if space.size.width >= 240 {
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(condition).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(now.range).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-                }
-                .multilineTextAlignment(.trailing)
-                .minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(condition).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(now.range).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
             }
+            .multilineTextAlignment(.trailing)
+            .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    /// A short card with no room beside the temperature: the day's range under it.
+    private func narrow(_ now: WeatherNow, condition: String, city: String?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let city { Text(city).font(.footnote.weight(.semibold)).lineLimit(1) }
+            HStack(spacing: 6) {
+                let named = space.size.width >= 165
+                temperature(now, .title2).accessibilityLabel(Text(verbatim: named ? now.temperature : "\(now.temperature), \(condition)"))
+                WeatherSymbol(name: now.symbol).font(.title3)
+                if named { Text(condition).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7) }
+            }
+            Text(now.range).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
@@ -389,37 +407,39 @@ struct AirQualityWidget: View {
         let place = context.weatherPlace
         let feed = AirQuality.feed(host: context.connection.id, place: place)
         Group {
-            if let air = feed.value, let band = air.band, let index = air.index {
-                let color = RGBColor(hex: band.color).map(Color.init) ?? .secondary
+            if let air = feed.value, air.index != nil || !air.chips.isEmpty {
+                // The pollutants may come without the index.
+                let color = air.band.flatMap { RGBColor(hex: $0.color) }.map(Color.init) ?? .secondary
                 let header = WidgetHeader(title: L("Air quality"), symbol: "aqi.medium", tint: color,
-                                          note: space.size.width >= 220 ? place.city : "")
-                let value = WidgetValue(value: "\(index)", unit: band.name)
-                let meter = MeterBar(fraction: Double(index) / 100, tint: color)
+                                          note: space.size.width >= 220 ? place.city : "", shrinks: true)
+                let index = air.index.map(String.init) ?? "—"
+                let name = air.band?.name ?? L("Unavailable")
+                let meter = MeterBar(fraction: Double(air.index ?? 0) / 100, tint: color)
                 ViewThatFits(in: .vertical) {
                     VStack(alignment: .leading, spacing: 8) {
                         header
                         Spacer(minLength: 0)
-                        value
+                        WidgetValue(value: index)
                         meter
-                        Text(L("\(band.name) · European AQI")).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                        Text(air.band.map { L("\($0.name) · European AQI") } ?? name).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                         pollutants(air)
                     }
                     VStack(alignment: .leading, spacing: 5) {
                         header
                         Spacer(minLength: 0)
-                        value
+                        WidgetValue(value: index, unit: name)
                         meter
                         pollutants(air)
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         header
                         Spacer(minLength: 0)
-                        value
-                        meter
+                        WidgetValue(value: index, unit: name)
+                        if air.chips.isEmpty { meter } else { pollutants(air) }
                     }
                     HStack(spacing: 8) {
                         Image(systemName: "aqi.medium").foregroundStyle(color).accessibilityHidden(true)
-                        WidgetValue(value: "\(index)", unit: band.name, style: .title3)
+                        WidgetValue(value: index, unit: name, style: .title3)
                         Spacer(minLength: 0)
                     }
                     .frame(maxHeight: .infinity)

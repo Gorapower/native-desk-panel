@@ -23,7 +23,7 @@ struct CounterWidget: View {
                 add(step, daily: daily)
             }
             VStack(spacing: space.isCompact ? 4 : 12) {
-                WidgetHeader(title: context.optionText("label") ?? L("Counter"), symbol: "number", tint: color) {
+                WidgetHeader(title: context.optionText("label") ?? L("Counter"), symbol: "number", tint: color, shrinks: true) {
                     Button { change(to: 0, today: today, daily: daily) } label: {
                         ViewThatFits(in: .horizontal) {
                             Text("Reset")
@@ -93,14 +93,15 @@ struct BreatheWidget: View {
                     .animation(.easeInOut(duration: position?.seconds ?? 1), value: position?.index)
                     .animation(.easeInOut(duration: 0.6), value: start == nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                VStack(spacing: 0) {
+                let words = space.isCompact ? AnyLayout(HStackLayout(spacing: 5)) : AnyLayout(VStackLayout(spacing: 0))
+                words {
                     Text(position.map { phaseName($0.phase) } ?? L("Tap to start"))
                         .font(space.isCompact ? .footnote.weight(.semibold) : .headline)
                         .multilineTextAlignment(.center)
                         .lineLimit(space.isWide ? 2 : 1)
                         .minimumScaleFactor(0.7)
-                    if let position, !space.isCompact {
-                        Text(verbatim: "\(position.left)").font(.title2).monospacedDigit().foregroundStyle(.secondary)
+                    if let position {
+                        Text(verbatim: "\(position.left)").font(space.isCompact ? .footnote : .title2).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: space.isWide ? .infinity : nil)

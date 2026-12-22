@@ -48,7 +48,7 @@ private struct BatteryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: space.isCompact ? 4 : 10) {
-            WidgetHeader(title: title, symbol: symbol, tint: .green)
+            WidgetHeader(title: title, symbol: symbol, tint: .green, shrinks: true)
             if space.isWide {
                 HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -66,8 +66,8 @@ private struct BatteryCard: View {
                         if !space.isCompact { bolt.font(.footnote).dynamicTypeSize(...DynamicTypeSize.xxLarge) }
                     }
                 }
-                .frame(maxWidth: .infinity)
-                if space.size.height >= 130 { detailText.lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                detailText.lineLimit(space.size.height < 130 ? 1 : 2).multilineTextAlignment(.center).frame(maxWidth: .infinity)
             }
         }
         .widgetInsets()
@@ -79,7 +79,7 @@ private struct BatteryCard: View {
     private var level: String { reading.map { "\($0.level)%" } ?? "—" }
 
     private var detailText: some View {
-        Text(detail).font(.caption).foregroundStyle(.secondary).minimumScaleFactor(0.8)
+        Text(detail).font(.caption).foregroundStyle(.secondary).minimumScaleFactor(0.7)
     }
 
     @ViewBuilder

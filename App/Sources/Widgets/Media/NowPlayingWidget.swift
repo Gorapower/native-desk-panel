@@ -114,12 +114,12 @@ struct NowPlayingWidget: View {
                 Spacer(minLength: 2)
                 sharedRow(media)
             }
+            // The least a card shows: the song, its position and the controls.
             VStack(spacing: 0) {
                 titleLine(media)
-                Spacer(minLength: 2)
+                position(media, times: .none, height: 18)
                 sharedRow(media)
             }
-            sharedRow(media)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -187,11 +187,8 @@ struct NowPlayingWidget: View {
     /// The song on one line, in a card with no room for more.
     private func titleLine(_ media: MediaSnapshot?) -> some View {
         HStack(spacing: 6) {
-            if feed.status != nil {
-                MediaStatusLine(feed: feed).lineLimit(1)
-            } else {
-                title(media).font(.subheadline.weight(.semibold)).lineLimit(1).accessibilityIdentifier("media-title")
-            }
+            title(media).font(.subheadline.weight(.semibold)).lineLimit(1).accessibilityIdentifier("media-title")
+            MediaStatusLine(feed: feed).lineLimit(1).layoutPriority(1)
             if !options.centered { Spacer(minLength: 0) }
             playerCounter(media).font(.caption.weight(.semibold))
         }
@@ -241,7 +238,7 @@ struct NowPlayingWidget: View {
         HStack(spacing: 6) {
             HStack(spacing: 0) { transportButtons(media, small: true) }
                 .environment(\.layoutDirection, .leftToRight)
-                .frame(maxWidth: 130)
+                .frame(maxWidth: 132)
             volumeRow(showsValue: false)
         }
     }
@@ -262,7 +259,10 @@ struct NowPlayingWidget: View {
             Image(systemName: symbol)
                 .font(small ? (prominent ? .title3 : .footnote) : prominent ? .title : .title3)
                 .frame(maxWidth: .infinity, minHeight: small ? 28 : 44)
-                .contentShape(Rectangle().inset(by: small ? -4 : 0))
+                // A small button still takes a 44 pt touch: into the card's inset below and the gap above.
+                .padding(.init(top: small ? 6 : 0, leading: 0, bottom: small ? 10 : 0, trailing: 0))
+                .contentShape(Rectangle())
+                .padding(.init(top: small ? -6 : 0, leading: 0, bottom: small ? -10 : 0, trailing: 0))
         }
         .buttonStyle(.plain)
         .disabled(!enabled || feed.isBusy(key))
@@ -276,7 +276,7 @@ struct NowPlayingWidget: View {
 
     // driven by `clock` rather than a TimelineView: a TimelineView rebuilds the slider on every tick, which ends a
     // drag before it can seek
-    private func position(_ media: MediaSnapshot?, times: Times) -> some View {
+    private func position(_ media: MediaSnapshot?, times: Times, height: CGFloat = 24) -> some View {
         let pos = feed.playhead?.positionMs(at: clock) ?? 0
         let duration = Double(media?.durMs ?? 0)
         let shown = scrub ?? pos
@@ -288,7 +288,7 @@ struct NowPlayingWidget: View {
         return VStack(spacing: 0) {
             HStack(spacing: 8) {
                 if times == .beside { elapsed.accessibilityIdentifier("media-elapsed") }
-                bar(media, shown: shown, position: pos, duration: duration).frame(height: 24)
+                bar(media, shown: shown, position: pos, duration: duration).frame(height: height)
                 if times == .beside { length }
             }
             if times == .below {

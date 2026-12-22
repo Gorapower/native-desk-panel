@@ -89,16 +89,31 @@ struct PriceRow: View {
     var body: some View {
         Group {
             if space.size.width < 230 {
-                // The price in the color of its change, with an arrow for it where that fits or color is not enough.
-                HStack(spacing: 4) {
-                    Text(name).fontWeight(.semibold)
-                    Spacer(minLength: 0)
-                    if space.size.width >= 165 || withoutColor {
-                        Image(systemName: (percent ?? 0) == 0 ? "minus" : percent! > 0 ? "arrow.up" : "arrow.down").imageScale(.small).foregroundStyle(trend.tint)
+                // As much as the width holds; in the narrowest card the price has the color of its change.
+                ViewThatFits(in: .horizontal) {
+                    if series.count > 1 {
+                        HStack(spacing: 6) {
+                            shortName
+                            TrendChart(lines: [Self.line(series, seriesTrend.tint)], showsGrid: false).frame(width: 26, height: 14)
+                            Text(price).layoutPriority(1)
+                            Text(percent == nil ? "—" : change).fontWeight(.medium).foregroundStyle(trend.tint).layoutPriority(1)
+                        }
                     }
-                    Text(price).fontWeight(.medium).foregroundStyle(trend.tint).layoutPriority(1)
+                    HStack(spacing: 6) {
+                        shortName
+                        Text(price).layoutPriority(1)
+                        Text(percent == nil ? "—" : change).fontWeight(.medium).foregroundStyle(trend.tint).layoutPriority(1)
+                    }
+                    HStack(spacing: 4) {
+                        Text(name).fontWeight(.semibold)
+                        Spacer(minLength: 0)
+                        if withoutColor {
+                            Image(systemName: (percent ?? 0) == 0 ? "minus" : percent! > 0 ? "arrow.up" : "arrow.down").imageScale(.small).foregroundStyle(trend.tint)
+                        }
+                        Text(price).fontWeight(.medium).foregroundStyle(trend.tint).layoutPriority(1)
+                    }
                 }
-                .font(space.size.width < 165 ? .caption : .footnote)
+                .font(.caption)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: [name, price, percent == nil ? "" : change].joined(separator: ", ")))
             } else {
@@ -125,6 +140,11 @@ struct PriceRow: View {
         .monospacedDigit()
         .lineLimit(1)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The name in a narrow row: cut when it is long, so the numbers stay whole.
+    private var shortName: some View {
+        Text(name).fontWeight(.semibold).frame(minWidth: 28, idealWidth: 28, maxWidth: .infinity, alignment: .leading)
     }
 
     /// The series over its own lowest value, so a small move is still visible.
