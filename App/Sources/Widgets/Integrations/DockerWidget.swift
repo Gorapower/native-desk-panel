@@ -30,7 +30,7 @@ struct DockerWidget: View {
                 case .loading:
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 case let .message(text):
-                    DeckMessage(text: text, symbol: "shippingbox")
+                    WidgetMessage(text: text, symbol: "shippingbox")
                 case let .rows(rows):
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 4) {

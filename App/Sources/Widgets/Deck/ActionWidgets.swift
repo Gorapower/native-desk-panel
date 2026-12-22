@@ -20,41 +20,85 @@ struct ActionGroupDeckWidget: View {
     private var type: String { context.widget.type }
 
     var body: some View {
-        DeckCard(context: context, model: model, symbol: Self.symbol(type)) { snapshot in
+        DeckCard(context: context, model: model, symbol: Self.symbol(type), tint: Self.tint(type), namesItself: true) { snapshot in
             let items = DeckRules.actionItems(type: type, kinds: kinds, snapshot: snapshot, options: DeckOptions(context.options))
             if items.isEmpty {
-                DeckMessage(text: L("Assign controls in the computer's Control Deck settings."), symbol: Self.symbol(type))
+                WidgetMessage(text: L("Assign controls in the computer's Control Deck settings."), symbol: Self.symbol(type))
             } else {
-                DeckButtonGrid(items: items, minWidth: 104, height: 56) { item in
-                    HStack(spacing: 4) {
-                        Button {
+                let canStop = DeckRules.stopCommand(type: type, item: items[0]) != nil
+                ControlGrid(items: items, minWidth: canStop ? 132 : 100) { item in
+                    HStack(spacing: 6) {
+                        let isOn = ["Running", "Playing", "Active"].contains(item.state ?? "")
+                        ControlButton(title: item.name, detail: Self.stateText(item), symbol: isOn ? Self.onSymbol(type) : Self.itemSymbol(type),
+                                      tint: isOn ? nil : Self.tint(type), state: isOn ? .on : .action, isBusy: model.isBusy(item.id)) {
                             Task {
                                 await model.perform(DeckRules.actionCommand(type: type, item: item), key: item.id,
                                                     done: item.kind == "workflow" ? L("\(item.name): accepted by GitHub") : nil)
                             }
-                        } label: {
-                            VStack(spacing: 2) {
-                                Text(item.name).font(.callout.weight(.medium)).lineLimit(2)
-                                Text(item.state ?? L("Ready")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                            }
                         }
-                        .buttonStyle(DeckButtonStyle(selected: ["Running", "Playing", "Active"].contains(item.state ?? "")))
-                        .disabled(!item.available || model.isBusy(item.id))
+                        .disabled(!item.available)
                         .accessibilityIdentifier("deck-action-\(item.id)")
                         if let stop = DeckRules.stopCommand(type: type, item: item) {
-                            Button {
+                            SymbolButton(symbol: "stop.fill", label: L("Stop \(item.name)"), isBusy: model.isBusy(item.id + "/stop"),
+                                         size: .small) {
                                 Task { await model.perform(stop, key: item.id + "/stop") }
-                            } label: {
-                                Image(systemName: "stop.fill")
                             }
-                            .buttonStyle(DeckButtonStyle(tint: .red))
-                            .frame(width: 40)
-                            .disabled(model.isBusy(item.id + "/stop"))
-                            .accessibilityLabel(L("Stop \(item.name)"))
                         }
                     }
                 }
             }
+        }
+    }
+
+    /// The state in words; "Ready" is what every key is until it is used, so it is left out.
+    static func stateText(_ item: DeckItem) -> String {
+        switch item.state {
+        case nil, "", "Ready": return item.available ? "" : L("Unavailable")
+        case "Running": return L("Running")
+        case "Playing": return L("Playing")
+        case "Stopped": return L("Stopped")
+        case let state?: return state
+        }
+    }
+
+    /// What a key of this group does.
+    static func itemSymbol(_ type: String) -> String {
+        switch type {
+        case "app-dock": return "arrow.up.forward.app.fill"
+        case "project-launcher": return "folder.fill"
+        case "hotkeys": return "command"
+        case "macro-pad", "task-runner", "workflow-runner", "script-pad": return "play.fill"
+        case "window-layouts": return "rectangle.split.2x1.fill"
+        case "display-profiles": return "display.2"
+        case "snippets": return "text.insert"
+        case "presentation": return "rectangle.on.rectangle.angled.fill"
+        case "focus-profile": return "moon.fill"
+        case "meeting-controls", "meeting-profile": return "video.fill"
+        case "discord-controls": return "headphones"
+        case "services": return "gearshape.2.fill"
+        case "soundboard": return "speaker.wave.2.fill"
+        case "audio-routing": return "hifispeaker.fill"
+        case "midi-pad", "osc-pad": return "music.note"
+        default: return symbol(type)
+        }
+    }
+
+    static func onSymbol(_ type: String) -> String {
+        switch type {
+        case "soundboard": return "waveform"
+        case "dev-servers", "services": return "bolt.fill"
+        default: return "checkmark.circle.fill"
+        }
+    }
+
+    static func tint(_ type: String) -> Color {
+        switch type {
+        case "focus-profile", "discord-controls": return .indigo
+        case "meeting-controls", "meeting-profile", "dev-servers", "services": return .green
+        case "soundboard", "midi-pad", "osc-pad": return .pink
+        case "presentation", "snippets": return .orange
+        case "macro-pad", "script-pad", "task-runner", "workflow-runner": return .purple
+        default: return .blue
         }
     }
 
@@ -68,7 +112,7 @@ struct ActionGroupDeckWidget: View {
         case "presentation": return "play.rectangle"
         case "focus-profile": return "moon.circle"
         case "meeting-controls", "meeting-profile": return "video"
-        case "discord-controls": return "bubble.left.and.bubble.right"
+        case "discord-controls": return "headphones"
         case "task-runner": return "hammer"
         case "dev-servers", "services": return "server.rack"
         case "workflow-runner": return "arrow.triangle.branch"
@@ -86,6 +130,9 @@ struct RadioDeckWidget: View {
     let context: WidgetContext
     @State private var model: DeckWidgetModel
     @State private var logos: [String: UIImage] = [:]
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
+    @Environment(\.widgetSpace) private var space
+    @Environment(\.panelLook) private var look
 
     init(context: WidgetContext) {
         self.context = context
@@ -93,58 +140,81 @@ struct RadioDeckWidget: View {
     }
 
     var body: some View {
-        DeckCard(context: context, model: model, symbol: "radio") { snapshot in
+        DeckCard(context: context, model: model, symbol: "radio", tint: .pink) { snapshot in
             let items = DeckRules.actionItems(type: "radio", kinds: ["radio"], snapshot: snapshot, options: DeckOptions(context.options))
             if items.isEmpty {
-                DeckMessage(text: L("Assign radio streams in the computer's Control Deck settings."), symbol: "radio")
-            } else {
-                if context.options["view"]?.stringValue == "carousel" {
+                WidgetMessage(text: L("Assign radio streams in the computer's Control Deck settings."), symbol: "radio")
+            } else if context.options["view"]?.stringValue == "carousel" {
+                GeometryReader { geo in
                     ScrollView(.horizontal) {
-                        LazyHStack(spacing: 8) {
-                            ForEach(items) { item in card(item).frame(width: 84) }
+                        LazyHStack(alignment: .top, spacing: 10) {
+                            ForEach(items) { card($0).frame(width: min(110 * unit, max(36, geo.size.height - 24 * unit))) }
+                        }
+                        .scrollTargetLayout()
+                    }
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+            } else {
+                GeometryReader { geo in
+                    let columns = max(1, Int((geo.size.width + 10) / (72 * unit + 10)))
+                    // A station is a square logo over one line of text; a low card shows one whole row.
+                    let side = min((geo.size.width - 10 * CGFloat(columns - 1)) / CGFloat(columns), max(36, geo.size.height - 24 * unit))
+                    let rows = stride(from: 0, to: items.count, by: columns).map { first in
+                        StationRow(id: first, items: Array(items[first..<min(first + columns, items.count)]))
+                    }
+                    WidgetRows(data: rows, spacing: 10, scrolls: true) { row in
+                        HStack(spacing: 10) {
+                            ForEach(row.items) { card($0).frame(width: side).frame(maxWidth: .infinity) }
+                            ForEach(row.items.count..<columns, id: \.self) { _ in Color.clear.frame(height: 1) }
                         }
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                } else {
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 8)], spacing: 8) {
-                            ForEach(items) { item in card(item) }
-                        }
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
                 }
             }
         }
     }
 
+    private struct StationRow: Identifiable {
+        let id: Int
+        let items: [DeckItem]
+    }
+
     private func card(_ item: DeckItem) -> some View {
         let playing = item.state == "Playing"
         let key = "\(item.id)#\(item.rev ?? item.name)"
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return Button {
             Task { await model.perform(.action(id: item.id, op: "toggle"), key: item.id) }
         } label: {
             VStack(spacing: 4) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(.tertiarySystemFill))
-                    if let logo = logos[key] {
+                    Color(.tertiarySystemFill)
+                    if playing, space.isCompact {
+                        Image(systemName: "waveform").font(.body.weight(.semibold)).foregroundStyle(look.accentColor)
+                    } else if let logo = logos[key] {
                         Image(uiImage: logo).resizable().scaledToFit().padding(6)
                     } else {
-                        Text(DeckRules.radioInitials(item.name)).font(.title3.bold()).foregroundStyle(.secondary)
-                    }
-                    if playing {
-                        Image(systemName: "waveform").font(.caption.bold()).foregroundStyle(.white)
-                            .padding(4).background(Color.accentColor, in: Circle())
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(4)
+                        Text(DeckRules.radioInitials(item.name)).font(.title3.weight(.semibold)).foregroundStyle(.secondary)
                     }
                 }
                 .aspectRatio(1, contentMode: .fit)
-                .overlay {
-                    if playing { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.accentColor, lineWidth: 2) }
+                .clipShape(shape)
+                .overlay(alignment: .bottomTrailing) {
+                    if model.isBusy(item.id) {
+                        ProgressView().controlSize(.small).padding(5)
+                    } else if playing, !space.isCompact {
+                        Image(systemName: "waveform").font(.caption.weight(.bold)).foregroundStyle(look.onAccent)
+                            .padding(5).background(look.accentColor, in: Circle()).padding(4)
+                    }
                 }
-                Text(item.name).font(.caption).lineLimit(1)
+                .overlay {
+                    if playing { shape.strokeBorder(look.accentColor, lineWidth: 2) }
+                }
+                Text(item.name).font(.caption.weight(playing ? .semibold : .regular)).lineLimit(1)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressedStyle())
         .disabled(model.isBusy(item.id))
         .accessibilityLabel(item.name)
         .accessibilityValue(playing ? L("Playing") : L("Stopped"))
@@ -160,40 +230,45 @@ struct RadioDeckWidget: View {
 /// Meeting timer: a stopwatch kept on the phone (per host), over time after `options.minutes`.
 struct MeetingTimerDeckWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
 
     private var storageKey: String { MeetingTimerState.storageKey(widget: context.key, options: context.options) }
 
     var body: some View {
         let state = context.localStore.value(MeetingTimerState.self, for: storageKey) ?? MeetingTimerState()
         let limit = MeetingTimerState.limit(options: context.options)
-        VStack(alignment: .leading, spacing: 6) {
-            DeckTitle(title: DeckOptions(context.options).title ?? L("Meeting timer"), symbol: "timer")
-            TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                let elapsed = state.elapsed(at: timeline.date)
-                Text(MeetingTimerState.format(elapsed))
-                    .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(elapsed >= limit ? Color.red : Color.primary)
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityIdentifier("deck-meeting-timer")
-            }
-            HStack(spacing: 6) {
-                Button(state.isRunning ? L("Pause") : L("Start")) {
-                    DeckHaptics.tap()
-                    let current = context.localStore.value(MeetingTimerState.self, for: storageKey) ?? MeetingTimerState()
-                    context.localStore.set(current.toggled(at: Date()), for: storageKey)
+        ControlCard(title: DeckOptions(context.options).title ?? L("Meeting timer"), symbol: "timer", tint: .orange) {
+            VStack(alignment: .leading, spacing: space.isCompact ? 4 : 8) {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    let elapsed = state.elapsed(at: timeline.date)
+                    let isOver = elapsed >= limit
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(MeetingTimerState.format(elapsed))
+                            .font(.system(space.isCompact ? .title3 : .largeTitle, weight: .semibold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .accessibilityIdentifier("deck-meeting-timer")
+                        // Over time shows by the symbol as well as by the color.
+                        if isOver { Image(systemName: "exclamationmark.circle.fill").font(.headline).accessibilityLabel("Time is up") }
+                    }
+                    .foregroundStyle(isOver ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 }
-                .buttonStyle(DeckButtonStyle(prominent: !state.isRunning))
-                Button("Reset") {
-                    DeckHaptics.tap()
-                    context.localStore.set(MeetingTimerState(), for: storageKey)
+                HStack(spacing: 8) {
+                    ControlButton(title: state.isRunning ? L("Pause") : L("Start"), symbol: state.isRunning ? "pause.fill" : "play.fill",
+                                  tint: .orange) {
+                        DeckHaptics.tap()
+                        let current = context.localStore.value(MeetingTimerState.self, for: storageKey) ?? MeetingTimerState()
+                        context.localStore.set(current.toggled(at: Date()), for: storageKey)
+                    }
+                    ControlButton(title: L("Reset"), symbol: "arrow.counterclockwise") {
+                        DeckHaptics.tap()
+                        context.localStore.set(MeetingTimerState(), for: storageKey)
+                    }
                 }
-                .buttonStyle(DeckButtonStyle())
+                .frame(height: space.isCompact ? 34 : 44)
             }
-            .frame(maxHeight: 44)
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

@@ -71,7 +71,7 @@ struct IntegrationHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            if !title.isEmpty { DeckTitle(title: title, symbol: symbol) }
+            if !title.isEmpty { WidgetHeader(title: title, symbol: symbol) }
             Spacer(minLength: 4)
             trailing()
         }
@@ -168,7 +168,7 @@ struct IntegrationCard<Value: Decodable & Sendable, Trailing: View, Content: Vie
                 if let shown {
                     content(shown)
                 } else if let error = feed.lastError {
-                    DeckMessage(text: error.message, symbol: error == .notAllowed ? "lock" : "wifi.exclamationmark")
+                    WidgetMessage(text: error.message, symbol: error == .notAllowed ? "lock" : "wifi.exclamationmark")
                 } else {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -239,4 +239,41 @@ struct IntegrationFlow: Layout {
         if !row.items.isEmpty { rows.append(row) }
         return rows
     }
+}
+
+/// The button look of the container and MQTT controls.
+struct ServiceButtonStyle: ButtonStyle {
+    var tint: Color = .accentColor
+    var selected = false
+    var prominent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.medium))
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(prominent || selected ? Color.white : Color.primary)
+            .background(background(configuration.isPressed), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                if selected && !prominent {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(tint, lineWidth: 2)
+                }
+            }
+            .modifier(DimsWhenDisabled())
+    }
+
+    private func background(_ pressed: Bool) -> Color {
+        if prominent || selected { return tint.opacity(pressed ? 0.75 : 1) }
+        return Color(.tertiarySystemFill).opacity(pressed ? 1 : 0.7)
+    }
+}
+
+private struct DimsWhenDisabled: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View { content.opacity(isEnabled ? 1 : 0.45) }
 }

@@ -32,6 +32,8 @@ final class ServiceWidgetModel {
 
     func isBusy(_ key: String) -> Bool { busy.contains(key) }
 
+    var controlStatus: ControlStatus? { status.map { ControlStatus(text: $0, isError: statusIsError, id: "service-status") } }
+
     /// Runs one command. `describe` turns a refusal into the sentence shown (Discord's share and sound codes).
     func perform(_ key: String, done: String? = nil, describe: ((ServiceError) -> String)? = nil,
                  _ operation: @escaping (ServiceClient) async throws -> Void) async {
@@ -112,50 +114,71 @@ extension View {
     func watching(_ feeds: [ServiceWatchable]) -> some View { modifier(ServiceWatch(feeds: feeds)) }
 }
 
-/// The frame of an integration widget: title, the feed's value (or why there is none), and the status line.
-struct ServiceCard<Value: Decodable & Sendable, Content: View>: View {
+/// The frame of an integration widget: its title, the feed's value (or why there is none), and the answer to the last
+/// command.
+struct ServiceCard<Value: Decodable & Sendable, Accessory: View, Content: View>: View {
     let title: String
     let symbol: String
+    var tint: Color = .secondary
+    /// See `ControlCard.namesItself`.
+    var namesItself = false
     let feed: ServiceFeed<Value>
     var model: ServiceWidgetModel?
     var also: [ServiceWatchable] = []
-    var padding: CGFloat = 10
+    @ViewBuilder var accessory: (Value) -> Accessory
     @ViewBuilder let content: (Value) -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if !title.isEmpty { DeckTitle(title: title, symbol: symbol) }
-            Group {
-                if let value = feed.value, feed.lastError != .notAllowed {
-                    content(value)
-                } else if let error = feed.lastError {
-                    DeckMessage(text: error.message, symbol: error == .notAllowed ? "lock" : "wifi.exclamationmark")
-                } else {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .opacity(feed.lastError != nil && feed.value != nil ? 0.55 : 1)
-            ServiceStatusLine(model: model)
+        let value = feed.lastError == .notAllowed ? nil : feed.value
+        ControlCard(title: title, symbol: symbol, tint: tint, namesItself: namesItself,
+                    staleReason: value == nil ? nil : feed.lastError?.message, status: model?.controlStatus) {
+            if let value { accessory(value) }
+        } content: {
+            FeedContent(feed: feed, content: content)
         }
-        .padding(padding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .watching([feed] + also)
     }
 }
 
+extension ServiceCard where Accessory == EmptyView {
+    init(title: String, symbol: String, tint: Color = .secondary, namesItself: Bool = false, feed: ServiceFeed<Value>,
+         model: ServiceWidgetModel? = nil, also: [ServiceWatchable] = [], @ViewBuilder content: @escaping (Value) -> Content) {
+        self.init(title: title, symbol: symbol, tint: tint, namesItself: namesItself, feed: feed, model: model, also: also,
+                  accessory: { _ in EmptyView() }, content: content)
+    }
+}
+
+/// What a feed has: its value, why there is none, or that it is still loading. Does not watch the feed.
+struct FeedContent<Value: Decodable & Sendable, Content: View>: View {
+    let feed: ServiceFeed<Value>
+    @ViewBuilder let content: (Value) -> Content
+
+    var body: some View {
+        if let value = feed.value, feed.lastError != .notAllowed {
+            content(value)
+        } else if let error = feed.lastError {
+            WidgetMessage(text: error.message, symbol: error == .notAllowed ? "lock.fill" : "wifi.exclamationmark")
+        } else {
+            WidgetMessage(text: L("Loading…"), isLoading: true)
+        }
+    }
+}
+
+/// The answer to the last command as a line, where no card floats it (a sheet).
 struct ServiceStatusLine: View {
     let model: ServiceWidgetModel?
 
     var body: some View {
         if let model, let status = model.status {
-            Text(status)
-                .font(.caption2)
-                .foregroundStyle(model.statusIsError ? Color.red : Color.secondary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .accessibilityIdentifier("service-status")
-                .transition(.opacity)
+            Label {
+                Text(status).foregroundStyle(.secondary).lineLimit(2).minimumScaleFactor(0.8)
+            } icon: {
+                Image(systemName: model.statusIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(model.statusIsError ? .red : .green)
+            }
+            .font(.caption)
+            .accessibilityIdentifier("service-status")
+            .transition(.opacity)
         }
     }
 }
@@ -272,43 +295,24 @@ struct TrackRow: View {
     var showCover = false
     var current = false
     var trailing: String?
+    @Environment(\.panelLook) private var look
+    @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = 38
 
     var body: some View {
-        HStack(spacing: 8) {
-            if showCover { CoverImage(url: cover, size: 36) }
+        HStack(spacing: 10) {
+            if showCover { CoverImage(url: cover, size: 38) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(name.isEmpty ? L("Untitled") : name)
-                    .font(.callout.weight(current ? .semibold : .regular))
-                    .foregroundStyle(current ? Color.accentColor : Color.primary)
-                    .lineLimit(1)
-                if !detail.isEmpty {
-                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
+                    .font(.subheadline.weight(current ? .semibold : .regular))
+                    .foregroundStyle(current ? AnyShapeStyle(look.accentColor) : AnyShapeStyle(.primary))
+                if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary) }
             }
+            .lineLimit(1)
             Spacer(minLength: 0)
-            if let trailing { Image(systemName: trailing).foregroundStyle(.secondary).font(.caption) }
+            if let trailing { Image(systemName: trailing).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
         }
+        .frame(minHeight: height)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// The deck's button look, dimmed while the agent does not allow the control (or a command is on its way).
-struct ServiceButtonStyle: ButtonStyle {
-    var tint: Color = .accentColor
-    var selected = false
-    var prominent = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        Dimmed(content: DeckButtonStyle(tint: tint, selected: selected, prominent: prominent).makeBody(configuration: configuration))
-    }
-
-    private struct Dimmed<Content: View>: View {
-        let content: Content
-        @Environment(\.isEnabled) private var isEnabled
-
-        var body: some View {
-            content.opacity(isEnabled ? 1 : 0.45)
-        }
     }
 }

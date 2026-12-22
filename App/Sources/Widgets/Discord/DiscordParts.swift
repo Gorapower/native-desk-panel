@@ -30,38 +30,35 @@ enum DiscordFeeds {
 struct DiscordVoiceButtons: View {
     let status: DiscordStatus
     let model: ServiceWidgetModel
-    var compact = false
+    var showsInputMode = true
+    var showsDeafen = true
+    var size: SymbolButton.Size = .regular
 
     var body: some View {
         let s = status.snapshot
-        HStack(spacing: 6) {
-            voiceButton(.mute, symbol: s.muted ? "mic.slash.fill" : "mic.fill", label: s.muted ? L("Unmute") : L("Mute"),
-                        selected: s.muted, enabled: status.control, id: "discord-mute")
+        voiceButton(.mute, symbol: s.muted ? "mic.slash.fill" : "mic.fill", label: s.muted ? L("Unmute") : L("Mute"),
+                    selected: s.muted, enabled: status.control, id: "discord-mute")
+        if showsDeafen {
             voiceButton(.deafen, symbol: s.deafened ? "speaker.slash.fill" : "headphones", label: s.deafened ? L("Undeafen") : L("Deafen"),
                         selected: s.deafened, enabled: status.control, id: "discord-deafen")
-            if !compact, s.inputMode != nil {
-                voiceButton(.inputMode, symbol: s.pushToTalk ? "hand.tap.fill" : "waveform",
-                            label: s.pushToTalk ? L("Push to talk") : L("Voice activity"), selected: s.pushToTalk,
-                            enabled: status.joinControl, id: "discord-inputmode", tint: .indigo)
-            }
-            if s.inCall {
-                voiceButton(.leave, symbol: "phone.down.fill", label: L("Leave"), selected: true, enabled: status.control,
-                            id: "discord-leave", tint: .red)
-            }
+        }
+        if showsInputMode, s.inputMode != nil {
+            voiceButton(.inputMode, symbol: s.pushToTalk ? "hand.tap.fill" : "waveform",
+                        label: s.pushToTalk ? L("Push to talk") : L("Voice activity"), selected: s.pushToTalk,
+                        enabled: status.joinControl, id: "discord-inputmode", tint: nil)
+        }
+        if s.inCall {
+            voiceButton(.leave, symbol: "phone.down.fill", label: L("Leave"), selected: true, enabled: status.control,
+                        id: "discord-leave")
         }
     }
 
     private func voiceButton(_ command: DiscordCommand, symbol: String, label: String, selected: Bool, enabled: Bool,
-                             id: String, tint: Color = .red) -> some View {
-        Button {
+                             id: String, tint: Color? = .red) -> some View {
+        SymbolButton(symbol: symbol, label: label, tint: tint, state: selected ? .on : .off, isBusy: model.isBusy(id), size: size) {
             Task { await model.action(command.path, key: id) }
-        } label: {
-            if compact { Image(systemName: symbol) } else { Label(label, systemImage: symbol).labelStyle(.iconOnly) }
         }
-        .buttonStyle(ServiceButtonStyle(tint: tint, selected: selected))
-        .frame(minWidth: 30, maxWidth: compact ? 44 : 56, minHeight: 34, maxHeight: 44)
-        .disabled(!enabled || model.isBusy(id))
-        .accessibilityLabel(label)
+        .disabled(!enabled)
         .accessibilityValue(selected ? L("On") : L("Off"))
         .accessibilityIdentifier(id)
     }
@@ -72,23 +69,26 @@ struct DiscordMembers: View {
     let members: [DiscordMember]
     let images: AgentImageCache
     var limit: Int?
+    var showsNames = true
 
     var body: some View {
         let shown = limit.map { Array(members.prefix($0)) } ?? members
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: showsNames ? 6 : 4) {
                 ForEach(shown) { member in
-                    VStack(spacing: 2) {
-                        ZStack(alignment: .bottomTrailing) {
-                            InitialsAvatar(name: member.name, image: DiscordFeeds.avatar(member).flatMap(images.image), size: 32,
-                                           ring: member.speaking ? .green : nil)
-                            if member.deafened || member.muted {
-                                Image(systemName: member.deafened ? "speaker.slash.fill" : "mic.slash.fill")
-                                    .font(.system(size: 9)).padding(2).background(.red, in: Circle()).foregroundStyle(.white)
+                    VStack(spacing: 3) {
+                        InitialsAvatar(name: member.name, image: DiscordFeeds.avatar(member).flatMap(images.image), size: showsNames ? 36 : 28,
+                                       ring: member.speaking ? .green : nil)
+                            .overlay(alignment: .bottomTrailing) {
+                                if member.deafened || member.muted {
+                                    Image(systemName: member.deafened ? "speaker.slash.fill" : "mic.slash.fill")
+                                        .font(.caption).imageScale(.small).foregroundStyle(.white)
+                                        .padding(2).background(.red, in: Circle()).offset(x: 4, y: 3)
+                                }
                             }
-                        }
-                        Text(member.name).font(.caption2).lineLimit(1).frame(maxWidth: 56)
+                        if showsNames { Text(member.name).font(.caption).lineLimit(1) }
                     }
+                    .frame(width: showsNames ? 56 : nil)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(member.name + (member.speaking ? L(", speaking") : "") + (member.deafened ? L(", deafened") : member.muted ? L(", muted") : ""))
                 }
@@ -96,12 +96,17 @@ struct DiscordMembers: View {
                     Text(verbatim: "+\(members.count - limit)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
             }
+            .padding(.trailing, 4)
+            .padding(.bottom, 3)
         }
+        .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
     }
 }
 
-/// Voice channels grouped by server, with favourites (starred on the phone, saved on the computer).
+/// Voice channels grouped by server, with favourites (starred on the phone, saved on the computer), then the last
+/// notifications: under the channels where all of it fits, else as a second list, chosen in the header. Rows that scroll
+/// have one height, so that none is cut.
 struct DiscordChannelList: View {
     let context: WidgetContext
     let status: DiscordStatus
@@ -109,8 +114,14 @@ struct DiscordChannelList: View {
     @Binding var open: Set<String>
     @Binding var override: DiscordFavoritesOverride?
     var columns = 1
+    var notifications: [DiscordNotification] = []
 
+    @Environment(\.panelLook) private var look
+    @ScaledMetric(relativeTo: .subheadline) private var plainRow: CGFloat = 36
+    @ScaledMetric(relativeTo: .subheadline) private var textRow: CGFloat = 50
+    @ScaledMetric(relativeTo: .footnote) private var header: CGFloat = 18
     @State private var editing = false
+    @State private var showsNotifications = false
     @State private var saving = false
 
     private var configVersion: String? { context.session.config?.version }
@@ -123,61 +134,143 @@ struct DiscordChannelList: View {
 
     private var canEdit: Bool { DiscordFavorites.canEdit(widgetID: context.widget.id) && configVersion != nil }
 
+    private enum RowKind {
+        case server(DiscordRules.ServerGroup)
+        case channels([DiscordChannel])
+        case empty, notificationsTitle
+        case notification(DiscordNotification)
+    }
+
+    private struct Row: Identifiable {
+        let id: String
+        let kind: RowKind
+    }
+
+    private func rows(_ groups: [DiscordRules.ServerGroup]) -> [Row] {
+        var rows: [Row] = groups.isEmpty ? [Row(id: "empty", kind: .empty)] : []
+        for group in groups {
+            rows.append(Row(id: "server/" + group.id, kind: .server(group)))
+            guard open.contains(group.id) || group.current || editing else { continue }
+            for start in stride(from: 0, to: group.channels.count, by: max(1, columns)) {
+                let line = Array(group.channels[start..<min(start + max(1, columns), group.channels.count)])
+                rows.append(Row(id: "channels/\(group.id)/\(start)", kind: .channels(line)))
+            }
+        }
+        return rows
+    }
+
+    private var notificationRows: [Row] {
+        editing ? [] : notifications.enumerated().map { Row(id: "notification/\($0.offset)", kind: .notification($0.element)) }
+    }
+
+    private func height(_ row: Row) -> CGFloat {
+        if case .notification = row.kind { return textRow }
+        return plainRow
+    }
+
     var body: some View {
         let s = status.snapshot
         let favs = favourites
-        let groups = DiscordRules.servers(s, favourites: favs.set, all: editing)
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(editing ? L("Star servers and channels") : L("Voice channels"))
-                    .font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-                Spacer()
-                if canEdit {
-                    Button(editing ? L("Done") : L("Favourites")) { editing.toggle() }
-                        .font(.caption)
-                        .accessibilityIdentifier("discord-edit-favourites")
-                }
-            }
-            if groups.isEmpty {
-                Text("No voice channels.").font(.caption).foregroundStyle(.secondary)
-            }
-            ForEach(groups) { group in
-                VStack(alignment: .leading, spacing: 3) {
-                    serverHeader(group, favs: favs)
-                    if open.contains(group.id) || group.current || editing {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: max(1, columns)), spacing: 4) {
-                            ForEach(group.channels) { channel in
-                                channelRow(channel, current: channel.id == s.channelId, favs: favs)
-                            }
-                        }
-                    }
-                }
-            }
+        let channels = rows(DiscordRules.servers(s, favourites: favs.set, all: editing))
+        let notes = notificationRows
+        let all = notes.isEmpty ? channels : channels + [Row(id: "notifications", kind: .notificationsTitle)] + notes
+        GeometryReader { geo in
+            let fits = all.reduce(header) { $0 + height($1) + 2 } <= geo.size.height
+            let second = !fits && !notes.isEmpty && showsNotifications
+            list(fits ? all : second ? notes : channels, current: s.channelId, favs: favs, tabs: !fits && !notes.isEmpty, second: second)
         }
     }
 
-    private func serverHeader(_ group: DiscordRules.ServerGroup, favs: (set: DiscordFavoriteSet, version: String?)) -> some View {
-        HStack(spacing: 6) {
+    private func list(_ rows: [Row], current: String?, favs: (set: DiscordFavoriteSet, version: String?), tabs: Bool, second: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 14) {
+                if tabs {
+                    tab(L("Voice channels"), second: false)
+                    tab(L("Notifications"), second: true)
+                } else {
+                    sectionTitle(editing ? L("Star servers and channels") : L("Voice channels"))
+                }
+                Spacer(minLength: 0)
+                if canEdit, !second {
+                    Button(editing ? L("Done") : L("Favourites")) { editing.toggle() }
+                        .font(.footnote)
+                        .foregroundStyle(look.accentColor)
+                        .contentShape(Rectangle().inset(by: -12))
+                        .buttonStyle(PressedStyle())
+                        .accessibilityIdentifier("discord-edit-favourites")
+                }
+            }
+            WidgetRows(data: rows, spacing: 2, scrolls: true) { row in
+                Group {
+                    switch row.kind {
+                    case let .server(group): serverRow(group, favs: favs)
+                    case let .channels(line):
+                        HStack(spacing: 12) {
+                            ForEach(line) { channelRow($0, current: $0.id == current, favs: favs) }
+                            ForEach(line.count..<max(1, columns, line.count), id: \.self) { _ in Color.clear }
+                        }
+                    case .empty: Text("No voice channels.").font(.footnote).foregroundStyle(.secondary)
+                    case .notificationsTitle: sectionTitle(L("Notifications")).frame(maxHeight: .infinity, alignment: .bottomLeading)
+                    case let .notification(n):
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(n.title).font(.footnote.weight(.semibold)).lineLimit(1)
+                            if !n.body.isEmpty { Text(n.body).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: height(row))
+            }
+            .id(second)
+        }
+    }
+
+    private func tab(_ title: String, second: Bool) -> some View {
+        Button { showsNotifications = second } label: {
+            Text(title).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundStyle(showsNotifications == second ? .primary : .secondary)
+                .contentShape(Rectangle().inset(by: -12))
+        }
+        .buttonStyle(PressedStyle())
+        .accessibilityAddTraits(showsNotifications == second ? .isSelected : [])
+    }
+
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+    }
+
+    private func serverRow(_ group: DiscordRules.ServerGroup, favs: (set: DiscordFavoriteSet, version: String?)) -> some View {
+        HStack(spacing: 8) {
             Button {
                 if open.contains(group.id) { open.remove(group.id) } else { open.insert(group.id) }
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     InitialsAvatar(name: group.name, image: group.icon.flatMap { DiscordRules.imagePath(kind: "guild", id: group.id, hash: $0) }
-                        .flatMap(AgentImageCache.of(context.connection).image), size: 20)
-                    Text(group.name).font(.caption.weight(.semibold)).lineLimit(1)
-                    Text(verbatim: "\(group.channels.count)").font(.caption2).foregroundStyle(.secondary)
-                    if group.inVoice > 0 {
-                        Label { Text(verbatim: "\(group.inVoice)") } icon: { Image(systemName: "person.fill") }.font(.caption2).foregroundStyle(.green)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: open.contains(group.id) || group.current ? "chevron.down" : "chevron.right")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .flatMap(AgentImageCache.of(context.connection).image), size: 24)
+                    Text(group.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if group.inVoice > 0 { occupancy(group.inVoice) }
+                    Text(verbatim: "\(group.channels.count)").font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                    Image(systemName: open.contains(group.id) || group.current ? "chevron.down" : "chevron.forward")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).frame(width: 14)
                 }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressedStyle())
             .accessibilityLabel(group.inVoice > 0 ? L("\(group.name), \(group.channels.count) channels, \(group.inVoice) in voice") : L("\(group.name), \(group.channels.count) channels"))
             if editing { star(.guild, group.id, on: favs.set.contains(.guild, group.id), version: favs.version) }
         }
+    }
+
+    private func occupancy(_ count: Int) -> some View {
+        HStack(spacing: 2) {
+            Image(systemName: "person.fill").imageScale(.small)
+            Text(verbatim: "\(count)").monospacedDigit()
+        }
+        .font(.footnote)
+        .foregroundStyle(.green)
     }
 
     private func channelRow(_ channel: DiscordChannel, current: Bool, favs: (set: DiscordFavoriteSet, version: String?)) -> some View {
@@ -186,17 +279,18 @@ struct DiscordChannelList: View {
                 guard !current else { return }
                 Task { await model.action(DiscordCommand.join(channel: channel.id).path, key: "join", done: L("Joining \(channel.name)…")) }
             } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "speaker.wave.2").font(.caption2)
-                    Text(channel.name).font(.caption).lineLimit(1)
+                HStack(spacing: 8) {
+                    Image(systemName: current ? "speaker.wave.2.fill" : "speaker.fill")
+                        .font(.footnote).foregroundStyle(current ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary)).frame(width: 24)
+                    Text(channel.name).font(.subheadline.weight(current ? .semibold : .regular)).lineLimit(1)
                     Spacer(minLength: 0)
-                    if let n = channel.occupancy { Text(verbatim: "\(n)").font(.caption2.weight(.semibold)).foregroundStyle(.green) }
+                    if let n = channel.occupancy, n > 0 { occupancy(n) }
+                    if current { Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(look.accentColor) }
                 }
-                .padding(.horizontal, 6).padding(.vertical, 5)
-                .background(current ? Color.accentColor.opacity(0.25) : Color(.tertiarySystemFill).opacity(0.6),
-                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressedStyle())
             .disabled(!status.joinControl || model.isBusy("join") || editing)
             .accessibilityLabel(current ? L("\(channel.name), you are here") : L("Join \(channel.name)"))
             .accessibilityIdentifier("discord-channel-\(channel.id)")
@@ -210,9 +304,10 @@ struct DiscordChannelList: View {
             Task { await save(kind, id, on: !on, version: version, base: configVersion) }
         } label: {
             Image(systemName: on ? "star.fill" : "star").foregroundStyle(on ? Color.yellow : Color.secondary)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle().inset(by: -8))
         }
-        .buttonStyle(.plain)
-        .frame(width: 28, height: 28)
+        .buttonStyle(PressedStyle())
         .disabled(saving || version == nil)
         .accessibilityLabel(on ? L("Remove from favourites") : L("Add to favourites"))
         .accessibilityIdentifier("discord-star-\(id)")
@@ -251,27 +346,6 @@ struct DiscordChannelList: View {
     }
 }
 
-/// The last Discord notifications.
-struct DiscordNotificationList: View {
-    let notifications: [DiscordNotification]
-    var limit = 6
-
-    var body: some View {
-        if !notifications.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Notifications").font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-                ForEach(Array(notifications.prefix(limit).enumerated()), id: \.offset) { _, n in
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(n.title).font(.caption.weight(.semibold)).lineLimit(1)
-                        if !n.body.isEmpty { Text(n.body).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
-    }
-}
-
 /// The soundboard: sounds you can play while in a voice channel.
 struct DiscordSoundboard: View {
     let connection: HostConnection
@@ -287,33 +361,29 @@ struct DiscordSoundboard: View {
     }
 
     var body: some View {
-        ServiceCard(title: "", symbol: "", feed: feed, padding: 0) { sounds in
+        FeedContent(feed: feed) { sounds in
             if let message = DiscordRules.soundsMessage(sounds) {
-                DeckMessage(text: message, symbol: "speaker.wave.3")
+                WidgetMessage(text: message, symbol: "speaker.wave.3")
             } else {
                 let ordered = DiscordRules.orderedSounds(sounds.sounds, currentGuild: DiscordRules.currentGuild(snapshot))
-                VStack(alignment: .leading, spacing: 4) {
-                    if !sounds.control {
-                        Text("Turn on Control for the Discord widget on the computer to play sounds.")
-                            .font(.caption2).foregroundStyle(.secondary)
-                    }
-                    DeckButtonGrid(items: ordered, minWidth: 92, height: 44) { sound in
-                        Button {
+                VStack(alignment: .leading, spacing: 8) {
+                    if !sounds.control { ControlNote(text: L("Turn on Control for the Discord widget on the computer to play sounds."), isWarning: true) }
+                    ControlGrid(items: ordered, minWidth: 92, maxHeight: 56) { sound in
+                        ControlButton(title: [sound.emoji, sound.name].compactMap { $0 }.joined(separator: " "),
+                                      symbol: sound.emoji == nil ? "speaker.wave.2.fill" : nil, tint: .indigo) {
                             Task {
                                 await model.action(DiscordCommand.playSound(id: sound.id, guild: sound.guildId).path, key: "sound") { error in
                                     if case let .coded(code, text) = error { return DiscordRules.soundRefusal(code: code, error: text) }
                                     return error.message
                                 }
                             }
-                        } label: {
-                            Text([sound.emoji, sound.name].compactMap { $0 }.joined(separator: " "))
                         }
-                        .buttonStyle(ServiceButtonStyle())
-                        .disabled(!sounds.control || model.isBusy("sound"))
+                        .disabled(!sounds.control)
                     }
                 }
             }
         }
+        .watching([feed])
         .onChange(of: snapshot.channelId) { _, _ in feed.refresh(after: 0) }
     }
 }
@@ -333,6 +403,8 @@ struct DiscordChatView: View {
     @State private var pickerChannels: [DiscordTextChannel]?
     @State private var pickerError: String?
     @State private var pickerRequest = 0
+    @Environment(\.panelLook) private var look
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 40
 
     init(connection: HostConnection, model: ServiceWidgetModel, status: DiscordStatus) {
         self.connection = connection
@@ -348,63 +420,63 @@ struct DiscordChatView: View {
             VStack(alignment: .leading, spacing: 6) {
                 // the header stays while the list loads or fails, so Done always leaves the picker
                 HStack {
-                    Label("Choose a channel", systemImage: "number").font(.caption.weight(.semibold))
+                    Text("Choose a channel").font(.subheadline.weight(.semibold)).lineLimit(1)
                     Spacer()
-                    channelButton
+                    Button("Done") { setPicking(false) }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(look.accentColor)
+                        .contentShape(Rectangle().inset(by: -12))
+                        .buttonStyle(PressedStyle())
+                        .accessibilityIdentifier("discord-chat-channel")
                 }
-                ServiceCard(title: "", symbol: "", feed: pickerFeed, padding: 0) { chat in
-                    if !chat.enabled {
-                        DeckMessage(text: L("The Discord chat is off in the computer's settings."), symbol: "bubble.left.and.bubble.right")
-                    } else if !chat.ready {
-                        DeckMessage(text: chat.error ?? L("The chat is not ready."), symbol: "bubble.left.and.bubble.right")
-                    } else {
-                        picker(chat)
-                    }
-                }
+                .frame(minHeight: 30)
+                chatFeed(pickerFeed) { picker($0) }
             }
         } else {
-            ServiceCard(title: "", symbol: "", feed: feed, padding: 0) { chat in
-                if !chat.enabled {
-                    DeckMessage(text: L("The Discord chat is off in the computer's settings."), symbol: "bubble.left.and.bubble.right")
-                } else if !chat.ready {
-                    DeckMessage(text: chat.error ?? L("The chat is not ready."), symbol: "bubble.left.and.bubble.right")
-                } else {
-                    messages(chat)
-                }
-            }
+            chatFeed(feed) { messages($0) }
         }
     }
 
-    private var channelButton: some View {
-        Button(picking ? L("Done") : L("Channel")) {
-            picking.toggle()
-            pickerServer = nil
-            pickerChannels = nil
-            pickerRequest += 1
+    private func chatFeed(_ feed: ServiceFeed<DiscordChat>, @ViewBuilder ready: @escaping (DiscordChat) -> some View) -> some View {
+        FeedContent(feed: feed) { chat in
+            if !chat.enabled {
+                WidgetMessage(text: L("The Discord chat is off in the computer's settings."), symbol: "bubble.left.and.bubble.right")
+            } else if !chat.ready {
+                WidgetMessage(text: chat.error ?? L("The chat is not ready."), symbol: "bubble.left.and.bubble.right")
+            } else {
+                ready(chat)
+            }
         }
-        .font(.caption)
-        .accessibilityIdentifier("discord-chat-channel")
+        .watching([feed])
+    }
+
+    private func setPicking(_ on: Bool) {
+        picking = on
+        pickerServer = nil
+        pickerChannels = nil
+        pickerRequest += 1
     }
 
     private func messages(_ chat: DiscordChat) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label(chat.channel.map { "#\($0.name)" } ?? chat.callName ?? L("No channel"), systemImage: "number")
-                    .font(.caption.weight(.semibold)).lineLimit(1)
-                if let guild = chat.channel?.guild { Text(guild).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
-                Spacer()
-                channelButton
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(chat.channel.map { "#\($0.name)" } ?? chat.callName ?? L("No channel")).font(.subheadline.weight(.semibold))
+                    if let guild = chat.channel?.guild { Text(guild).font(.caption).foregroundStyle(.secondary) }
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                SymbolButton(symbol: "list.bullet", label: L("Choose a channel"), size: .small) { setPicking(true) }
+                    .accessibilityIdentifier("discord-chat-channel")
                 if status.chatControl {
-                    Button("Open in Discord") {
+                    SymbolButton(symbol: "arrow.up.forward.app", label: L("Open in Discord"), isBusy: model.isBusy("open"), size: .small) {
                         Task { await model.action(DiscordCommand.chatOpen.path, key: "open") }
                     }
-                    .font(.caption)
-                    .disabled(model.isBusy("open"))
                 }
             }
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 6) {
+                    LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(chat.messages) { message in
                             DiscordMessageRow(message: message, mention: DiscordRules.mentions(message, user: status.snapshot.user),
                                               images: AgentImageCache.of(connection))
@@ -412,54 +484,67 @@ struct DiscordChatView: View {
                         }
                     }
                 }
+                .scrollBounceBehavior(.basedOnSize)
                 .onAppear { proxy.scrollTo(chat.messages.last?.id, anchor: .bottom) }
                 .onChange(of: chat.messages.last?.id) { _, id in proxy.scrollTo(id, anchor: .bottom) }
             }
         }
     }
 
+    private struct PickerRow: Identifiable {
+        let id: String
+        let title: String
+        var unread = false
+        var opens = false
+        let action: () -> Void
+    }
+
     /// Servers, then that server's text channels (`?picker=true&guild=`); a choice is sent once with
     /// `POST /api/discord/chat/choose`.
     @ViewBuilder private func picker(_ chat: DiscordChat) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 4) {
-                if let server = pickerServer {
-                    Button { pickerServer = nil; pickerChannels = nil; pickerRequest += 1 } label: {
-                        Label(server.name, systemImage: "chevron.left").font(.caption.weight(.semibold))
-                    }
-                    if let channels = pickerChannels {
-                        if channels.isEmpty { Text("No text channels.").font(.caption).foregroundStyle(.secondary) }
-                        ForEach(channels) { channel in
-                            pickerRow("#" + channel.name, unread: channel.unread) { choose(channel.id) }
-                        }
-                    } else if let pickerError {
-                        Text(pickerError).font(.caption).foregroundStyle(.red)
-                    } else {
-                        ProgressView()
-                    }
-                } else {
-                    // the agent accepts `voice` in or out of a call: the chat then follows the next voice channel
-                    pickerRow(L("Follow the voice channel"), unread: false) { choose("voice") }
-                    ForEach(chat.servers) { server in
-                        pickerRow(server.name, unread: server.unread) { open(server) }
-                    }
-                }
+        if let server = pickerServer {
+            Button { pickerServer = nil; pickerChannels = nil; pickerRequest += 1 } label: {
+                Label(server.name, systemImage: "chevron.backward").font(.subheadline.weight(.semibold)).lineLimit(1)
+                    .contentShape(Rectangle().inset(by: -10))
             }
+            .buttonStyle(PressedStyle())
+            if let channels = pickerChannels {
+                if channels.isEmpty {
+                    WidgetMessage(text: L("No text channels."), symbol: "number")
+                } else {
+                    pickerRows(channels.map { channel in
+                        PickerRow(id: channel.id, title: "#" + channel.name, unread: channel.unread) { choose(channel.id) }
+                    })
+                }
+            } else if let pickerError {
+                WidgetMessage(text: pickerError, symbol: "exclamationmark.triangle")
+            } else {
+                WidgetMessage(text: L("Loading…"), isLoading: true)
+            }
+        } else {
+            // the agent accepts `voice` in or out of a call: the chat then follows the next voice channel
+            pickerRows([PickerRow(id: "voice", title: L("Follow the voice channel")) { choose("voice") }]
+                + chat.servers.map { server in
+                    PickerRow(id: "server/" + server.id, title: server.name, unread: server.unread, opens: true) { open(server) }
+                })
         }
     }
 
-    private func pickerRow(_ title: String, unread: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title).font(.callout).lineLimit(1)
-                if unread { Circle().fill(Color.accentColor).frame(width: 6, height: 6) }
-                Spacer()
+    private func pickerRows(_ rows: [PickerRow]) -> some View {
+        WidgetRows(data: rows, spacing: 0, scrolls: true) { row in
+            Button(action: row.action) {
+                HStack(spacing: 8) {
+                    Text(row.title).font(.subheadline.weight(row.unread ? .semibold : .regular)).lineLimit(1)
+                    if row.unread { Circle().fill(look.accentColor).frame(width: 7, height: 7).accessibilityHidden(true) }
+                    Spacer()
+                    if row.opens { Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
+                }
+                .frame(minHeight: rowHeight)
+                .contentShape(Rectangle())
             }
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
+            .buttonStyle(PressedStyle())
+            .disabled(model.isBusy("choose"))
         }
-        .buttonStyle(.plain)
-        .disabled(model.isBusy("choose"))
     }
 
     private func open(_ server: DiscordServer) {
@@ -483,10 +568,7 @@ struct DiscordChatView: View {
     private func choose(_ channel: String) {
         Task {
             await model.action(DiscordCommand.chatChoose(channel: channel).path, key: "choose")
-            picking = false
-            pickerServer = nil
-            pickerChannels = nil
-            pickerRequest += 1
+            setPicking(false)
             feed.refresh(after: 0)
         }
     }
@@ -496,31 +578,34 @@ struct DiscordMessageRow: View {
     let message: DiscordMessage
     let mention: Bool
     let images: AgentImageCache
+    var maxLines = 6
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
+        HStack(alignment: .top, spacing: 8) {
             InitialsAvatar(name: message.author,
                            image: message.avatar.flatMap { hash in message.authorId.flatMap { DiscordRules.imagePath(kind: "user", id: $0, hash: hash) } }
                                .flatMap(images.image),
-                           size: 24)
+                           size: 28)
             VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
-                    Text(message.author).font(.caption.weight(.semibold)).foregroundStyle(Self.color(message.color))
-                    if message.bot { Text("BOT").font(.system(size: 8, weight: .bold)).padding(.horizontal, 3).background(.indigo, in: Capsule()).foregroundStyle(.white) }
+                HStack(spacing: 5) {
+                    Text(message.author).font(.footnote.weight(.semibold)).foregroundStyle(Self.color(message.color)).lineLimit(1)
+                    if message.bot { Tag(text: L("Bot"), tint: .indigo) }
                     if message.ts > 0 {
-                        Text(Date(timeIntervalSince1970: TimeInterval(message.ts) / 1000), style: .time).font(.caption2).foregroundStyle(.secondary)
+                        Text(Date(timeIntervalSince1970: TimeInterval(message.ts) / 1000), style: .time).font(.caption).foregroundStyle(.secondary)
+                            .lineLimit(1).layoutPriority(1)
                     }
                 }
-                if !message.text.isEmpty { Text(message.text).font(.caption).lineLimit(6) }
+                if !message.text.isEmpty { Text(message.text).font(.footnote).lineLimit(maxLines) }
                 if message.attachments > 0 {
                     Label(message.attachments == 1 ? L("1 attachment") : L("\(message.attachments) attachments"), systemImage: "paperclip")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                if let embed = message.embed { Text(embed).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
+                if let embed = message.embed { Text(embed).font(.caption).foregroundStyle(.secondary).lineLimit(min(2, maxLines)) }
             }
+            Spacer(minLength: 0)
         }
-        .padding(4)
-        .background(mention ? Color.yellow.opacity(0.18) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+        .padding(mention ? 6 : 0)
+        .background(mention ? Color.yellow.opacity(0.18) : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -551,52 +636,44 @@ struct DiscordShareView: View {
     }
 
     var body: some View {
-        ServiceCard(title: "", symbol: "", feed: feed, padding: 0) { share in
+        FeedContent(feed: feed) { share in
             if !share.enabled {
-                DeckMessage(text: L("Screen share is off in the computer's Discord settings."), symbol: "rectangle.on.rectangle.slash")
+                WidgetMessage(text: L("Screen share is off in the computer's Discord settings."), symbol: "rectangle.on.rectangle.slash")
             } else if !share.ready {
-                DeckMessage(text: share.error ?? (share.refused ? L("Discord did not allow screen share.") : L("Waiting for Discord…")),
-                            symbol: "rectangle.on.rectangle.slash")
+                WidgetMessage(text: share.error ?? (share.refused ? L("Discord did not allow screen share.") : L("Waiting for Discord…")),
+                              symbol: "rectangle.on.rectangle.slash")
             } else if !share.inCall {
-                DeckMessage(text: L("Join a voice channel to share your screen."), symbol: "rectangle.on.rectangle")
+                WidgetMessage(text: L("Join a voice channel to share your screen."), symbol: "rectangle.on.rectangle")
             } else {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     if share.active == true {
-                        HStack {
-                            Label(share.name.map { L("Sharing \($0)") } ?? L("Sharing"), systemImage: "dot.radiowaves.left.and.right")
-                                .font(.callout.weight(.semibold)).foregroundStyle(.red)
-                            Spacer()
-                            Button("Stop") { Task { await model.action(DiscordCommand.shareStop.path, key: "share", describe: describe) } }
-                                .buttonStyle(ServiceButtonStyle(tint: .red, prominent: true))
-                                .frame(width: 80, height: 34)
-                                .disabled(model.isBusy("share"))
+                        ControlButton(title: share.name.map { L("Sharing \($0)") } ?? L("Sharing"), detail: L("Stop"), symbol: "stop.fill", tint: .red,
+                                      state: .on, isBusy: model.isBusy("share")) {
+                            Task { await model.action(DiscordCommand.shareStop.path, key: "share", describe: describe) }
                         }
+                        .frame(height: 48)
                     }
-                    Button {
+                    ControlButton(title: L("Choose on the computer"), symbol: "macwindow", tint: .indigo) {
                         Task { await model.action(DiscordCommand.sharePick.path, key: "share", describe: describe) }
-                    } label: {
-                        Label("Choose on the computer", systemImage: "macwindow")
                     }
-                    .buttonStyle(ServiceButtonStyle())
-                    .frame(height: 40)
+                    .frame(height: 48)
                     .disabled(!canStart || model.isBusy("share"))
                     if !canStart {
-                        Text("Turn on Control for the Discord widget on the computer to start a share.")
-                            .font(.caption2).foregroundStyle(.secondary)
+                        ControlNote(text: L("Turn on Control for the Discord widget on the computer to start a share."), isWarning: true)
                     }
                     if canStart, let apps = share.apps, !apps.isEmpty {
-                        Text("Share an app").font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-                        DeckButtonGrid(items: apps, minWidth: 110, height: 40) { app in
-                            Button(app.name) {
+                        Text("Share an app").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        ControlGrid(items: apps, minWidth: 110, maxHeight: 52) { app in
+                            ControlButton(title: app.name, symbol: "app.fill", tint: .indigo) {
                                 Task { await model.action(DiscordCommand.shareApp(pid: app.pid).path, key: "share", describe: describe) }
                             }
-                            .buttonStyle(ServiceButtonStyle())
                             .disabled(model.isBusy("share"))
                         }
                     }
                 }
             }
         }
+        .watching([feed])
     }
 }
 

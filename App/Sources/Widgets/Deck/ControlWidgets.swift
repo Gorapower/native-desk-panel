@@ -40,6 +40,7 @@ struct PushToTalkDeckWidget: View {
     @State private var model: DeckWidgetModel
     @State private var ptt: PushToTalkController
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.widgetSpace) private var space
 
     init(context: WidgetContext) {
         self.context = context
@@ -49,39 +50,35 @@ struct PushToTalkDeckWidget: View {
     }
 
     var body: some View {
-        DeckCard(context: context, model: model, symbol: "mic.badge.plus") { snapshot in
+        DeckCard(context: context, model: model, symbol: "mic.fill", tint: .orange) { snapshot in
             let options = DeckOptions(context.options)
             let device = DeckRules.pushToTalkDevice(snapshot, options: options)
             let unavailable = DeckRules.pushToTalkUnavailable(snapshot, options: options, os: DeckLocal.os(context))
-            VStack(spacing: 6) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(ptt.phase == .talking ? Color.red : ptt.phase == .opening ? Color.orange : Color(.tertiarySystemFill))
-                    VStack(spacing: 4) {
-                        Image(systemName: ptt.phase == .talking ? "mic.fill" : "mic.slash")
-                            .font(.title2)
-                        Text(ptt.phase == .talking ? L("Talking") : ptt.phase == .opening ? L("Opening…") : L("Hold to talk"))
-                            .font(.callout.weight(.semibold))
+            let warning = unavailable ?? ptt.message
+            if let unavailable, space.isCompact {
+                WidgetMessage(text: unavailable, symbol: "mic.slash")
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ControlTile(title: ptt.phase == .talking ? L("Talking") : ptt.phase == .opening ? L("Opening…") : L("Hold to talk"),
+                                symbol: ptt.phase == .talking ? "mic.fill" : "mic.slash.fill", tint: ptt.phase == .talking ? .red : .orange,
+                                state: ptt.phase == .talking ? .on : ptt.phase == .opening ? .armed : .action, isBusy: ptt.phase == .opening)
+                        .disabled(unavailable != nil)
+                        .onHold(disabled: unavailable != nil || device == nil, down: {
+                            guard let device else { return }
+                            DeckHaptics.heavy()
+                            ptt.press(device: device)
+                        }, up: {
+                            ptt.release()
+                        })
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityLabel("Push to talk")
+                        .accessibilityValue(ptt.phase == .talking ? L("Microphone open") : L("Microphone closed"))
+                        .accessibilityIdentifier("deck-ptt")
+                    if warning != nil || !space.isCompact {
+                        ControlNote(text: warning ?? L("Release to restore the microphone"), isWarning: warning != nil)
                     }
-                    .foregroundStyle(ptt.phase == .idle ? Color.primary : Color.white)
                 }
-                .opacity(unavailable == nil ? 1 : 0.4)
-                .onHold(disabled: unavailable != nil || device == nil, down: {
-                    guard let device else { return }
-                    DeckHaptics.heavy()
-                    ptt.press(device: device)
-                }, up: {
-                    ptt.release()
-                })
-                .accessibilityElement(children: .ignore)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel("Push to talk")
-                .accessibilityValue(ptt.phase == .talking ? L("Microphone open") : L("Microphone closed"))
-                .accessibilityIdentifier("deck-ptt")
-                Text(unavailable ?? ptt.message ?? L("Release to restore the microphone"))
-                    .font(.caption2)
-                    .foregroundStyle(unavailable != nil || ptt.message != nil ? Color.orange : Color.secondary)
-                    .lineLimit(2)
             }
         }
         .onDisappear { ptt.release() }
@@ -98,6 +95,7 @@ struct PowerDeckWidget: View {
     /// One per action; the buttons shown follow the widget's options as they are now (a button taken away
     /// releases its hold as it leaves the screen).
     @State private var all: [PowerConfirmController]
+    @Environment(\.widgetSpace) private var space
 
     init(context: WidgetContext) {
         self.context = context
@@ -112,22 +110,37 @@ struct PowerDeckWidget: View {
     }
 
     var body: some View {
-        DeckCard(context: context, model: model, symbol: "power") { snapshot in
-            VStack(spacing: 6) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 6)], spacing: 6) {
-                    ForEach(controllers, id: \.action) { controller in
-                        PowerHoldButton(controller: controller, allowed: snapshot.allowPower)
+        let last = controllers.filter { $0.message != nil }.max { ($0.pressedAt ?? .distantPast) < ($1.pressedAt ?? .distantPast) }
+        let hint = L("Hold for 2 seconds")
+        let hasNote = space.size.height >= 130
+        DeckCard(context: context, model: model, symbol: "power", tint: .red, namesItself: true,
+                 note: hasNote || model.feed.snapshot?.allowPower != true ? "" : hint) { snapshot in
+            let locked = L("Enable power controls in the computer's settings.")
+            if !snapshot.allowPower, space.isCompact {
+                WidgetMessage(text: locked, symbol: "lock.fill").accessibilityIdentifier("deck-power-status")
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ControlGrid(items: controllers.map { PowerKey(id: $0.action, controller: $0) }, minWidth: space.isCompact ? 36 : 72) { key in
+                        PowerHoldButton(controller: key.controller, allowed: snapshot.allowPower)
+                            // Without room for the note the outcome passes over the buttons; a tap is told how to do it.
+                            .onChange(of: key.controller.message) { _, message in
+                                guard !hasNote, let message else { return }
+                                let released = message == L("Released before confirming: nothing was done.")
+                                model.show(released ? hint : message, error: !key.controller.succeeded)
+                            }
+                    }
+                    if hasNote {
+                        ControlNote(text: !snapshot.allowPower ? locked : last?.message ?? hint, isWarning: !snapshot.allowPower)
+                            .accessibilityIdentifier("deck-power-status")
                     }
                 }
-                let message = controllers.compactMap(\.message).last
-                Text(!snapshot.allowPower ? L("Enable power controls in the computer's settings.") : message ?? L("Hold for 2 seconds"))
-                    .font(.caption2)
-                    .foregroundStyle(snapshot.allowPower ? Color.secondary : Color.orange)
-                    .lineLimit(2)
-                    .accessibilityIdentifier("deck-power-status")
-                Spacer(minLength: 0)
             }
         }
+    }
+
+    private struct PowerKey: Identifiable {
+        let id: PowerAction
+        let controller: PowerConfirmController
     }
 }
 
@@ -156,7 +169,7 @@ private struct PowerHoldButton: View {
 
     private var symbol: String {
         switch controller.action {
-        case .sleep: return "moon.zzz"
+        case .sleep: return "moon.zzz.fill"
         case .restart: return "arrow.clockwise"
         case .shutdown: return "power"
         case .hibernate: return "snowflake"
@@ -165,23 +178,10 @@ private struct PowerHoldButton: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: controller.phase == .idle)) { timeline in
-            let progress = progress(at: timeline.date)
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.tertiarySystemFill))
-                GeometryReader { proxy in
-                    Rectangle().fill(Color.red.opacity(0.85))
-                        .frame(width: proxy.size.width * progress)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(spacing: 2) {
-                    Image(systemName: symbol).font(.title3)
-                    Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                }
-                .foregroundStyle(progress > 0.5 ? Color.white : Color.primary)
-            }
+            ControlTile(title: title, symbol: symbol, tint: .red, state: controller.phase == .idle ? .action : .armed,
+                        progress: progress(at: timeline.date))
         }
-        .frame(minHeight: 54)
-        .opacity(allowed ? 1 : 0.4)
+        .disabled(!allowed)
         .onHold(disabled: !allowed, down: {
             DeckHaptics.heavy()
             controller.press()
@@ -218,6 +218,7 @@ struct MuteAllDeckWidget: View {
     let context: WidgetContext
     let camera: Bool
     @State private var model: DeckWidgetModel
+    @Environment(\.widgetSpace) private var space
 
     init(context: WidgetContext, camera: Bool) {
         self.context = context
@@ -226,26 +227,22 @@ struct MuteAllDeckWidget: View {
     }
 
     var body: some View {
-        DeckCard(context: context, model: model, symbol: camera ? "video.slash" : "speaker.slash") { snapshot in
-            VStack(spacing: 6) {
-                Button {
+        DeckCard(context: context, model: model, symbol: camera ? "video.slash.fill" : "speaker.slash.fill", tint: .red, namesItself: true) { snapshot in
+            // The full names do not fit a narrow card; VoiceOver says them everywhere.
+            let short = space.size.width < 240
+            let muteName = camera ? L("Mute microphones + stop OBS camera") : L("Mute audio + microphones")
+            VStack(spacing: 8) {
+                ControlButton(title: short ? L("Mute") : muteName,
+                              symbol: camera ? "mic.slash.fill" : "speaker.slash.fill", tint: .red, isBusy: model.isBusy("mute")) {
                     Task { await mute() }
-                } label: {
-                    Label(camera ? L("Mute microphones + stop OBS camera") : L("Mute audio + microphones"),
-                          systemImage: camera ? "mic.slash.fill" : "speaker.slash.fill")
                 }
-                .buttonStyle(DeckButtonStyle(tint: .red, prominent: true))
-                .disabled(model.isBusy("mute"))
+                .accessibilityLabel(muteName)
                 .accessibilityIdentifier("deck-mute-all")
                 if snapshot.micsToUnmute > 0 {
-                    Button {
+                    ControlButton(title: short ? L("Unmute") : L("Unmute microphones"), symbol: "mic.fill", isBusy: model.isBusy("unmute")) {
                         Task { await unmute() }
-                    } label: {
-                        Label("Unmute microphones", systemImage: "mic.fill")
                     }
-                    .buttonStyle(DeckButtonStyle())
-                    .frame(maxHeight: 44)
-                    .disabled(model.isBusy("unmute"))
+                    .accessibilityLabel("Unmute microphones")
                 }
             }
         }
@@ -284,25 +281,21 @@ struct TwoButtonDeckWidget: View {
     }
 
     var body: some View {
-        DeckCard(context: context, model: model, symbol: kind == .desktops ? "rectangle.split.3x1" : "lock.display") { _ in
-            let buttons: [(String, String, DeckCommand)] = kind == .desktops
-                ? [(L("Previous desktop"), "arrow.left.square", .desktop(step: -1)), (L("Next desktop"), "arrow.right.square", .desktop(step: 1))]
-                : [(L("Lock"), "lock.fill", .lock), (L("Display off"), "display", .monitorOff)]
-            HStack(spacing: 6) {
-                ForEach(Array(buttons.enumerated()), id: \.offset) { item in
-                    let (title, symbol, command) = item.element
-                    Button {
-                        Task { await model.perform(command, key: title) }
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: symbol).font(.title3)
-                            Text(title).font(.caption)
-                        }
-                    }
-                    .buttonStyle(DeckButtonStyle())
-                    .disabled(model.isBusy(title))
-                }
-            }
+        DeckCard(context: context, model: model, symbol: kind == .desktops ? "rectangle.split.3x1.fill" : "lock.display",
+                 tint: kind == .desktops ? .indigo : .blue, namesItself: true) { _ in
+            ControlGrid(keys, maxHeight: 200)
+        }
+    }
+
+    private var keys: [ControlItem] {
+        kind == .desktops
+            ? [key(L("Previous desktop"), "chevron.left", .desktop(step: -1)), key(L("Next desktop"), "chevron.right", .desktop(step: 1))]
+            : [key(L("Lock"), "lock.fill", .lock), key(L("Display off"), "display", .monitorOff)]
+    }
+
+    private func key(_ title: String, _ symbol: String, _ command: DeckCommand) -> ControlItem {
+        ControlItem(id: title, title: title, symbol: symbol, tint: kind == .desktops ? .indigo : .blue, isBusy: model.isBusy(title)) {
+            Task { await model.perform(command, key: title) }
         }
     }
 }
@@ -318,35 +311,25 @@ struct BrightnessDeckWidget: View {
     }
 
     var body: some View {
-        DeckCard(context: context, model: model, symbol: "sun.max") { snapshot in
+        DeckCard(context: context, model: model, symbol: "sun.max.fill", tint: .yellow) { snapshot in
             let pinned = DeckOptions(context.options).device
             let monitors = snapshot.monitors.filter { pinned == nil || $0.id == pinned }
             if monitors.isEmpty {
-                DeckMessage(text: snapshot.hardwareLoading ? L("Looking for displays…") : L("No adjustable displays found."), symbol: "display")
+                WidgetMessage(text: snapshot.hardwareLoading ? L("Looking for displays…") : L("No adjustable displays found."), symbol: "display")
             } else {
-                ScrollView {
-                    VStack(spacing: 10) {
-                        ForEach(monitors) { monitor in
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(monitor.name).font(.caption.weight(.medium)).lineLimit(1)
-                                    Spacer()
-                                    Text(monitor.brightness.map { "\($0)%" } ?? L("DDC/CI unavailable"))
-                                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                                }
-                                HStack(spacing: 6) {
-                                    Image(systemName: "sun.min").font(.caption)
-                                    DeckSlider(value: Double(monitor.brightness ?? 0), range: 0...100, label: L("\(monitor.name) brightness"),
-                                               disabled: monitor.brightness == nil) { value in
-                                        await model.perform(.brightness(monitor: monitor.id, value: Int(value)))
-                                    }
-                                    Image(systemName: "sun.max").font(.caption)
-                                }
-                            }
+                WidgetRows(data: monitors, spacing: 12, scrolls: true) { monitor in
+                    SliderRow(title: monitor.name, value: monitor.brightness.map { "\($0)%" } ?? L("DDC/CI unavailable"),
+                              hasSlider: monitor.brightness != nil) {
+                        Image(systemName: "sun.min.fill").accessibilityHidden(true)
+                    } control: {
+                        ValueSlider(value: Double(monitor.brightness ?? 0), range: 0...100, label: L("\(monitor.name) brightness"),
+                                    disabled: monitor.brightness == nil) { value in
+                            await model.perform(.brightness(monitor: monitor.id, value: Int(value)))
                         }
+                    } trailing: {
+                        if monitor.brightness != nil { Image(systemName: "sun.max.fill").accessibilityHidden(true) }
                     }
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
         }
     }

@@ -26,7 +26,7 @@ struct CameraWidget: View {
                     .overlay { Image(uiImage: image).resizable().aspectRatio(contentMode: options.fill ? .fill : .fit) }
                     .clipped()
             } else if let message = answer?.message ?? (options.camera == nil ? CameraAnswer.state("pick").message : nil) {
-                DeckMessage(text: message, symbol: "video.slash")
+                WidgetMessage(text: message, symbol: "video.slash")
             } else {
                 ProgressView()
             }
@@ -118,7 +118,7 @@ struct PhotoFrameWidget: View {
                     .transition(.opacity)
                     .id(image)
             } else if let message {
-                DeckMessage(text: message, symbol: "photo.on.rectangle")
+                WidgetMessage(text: message, symbol: "photo.on.rectangle")
             } else {
                 ProgressView()
             }

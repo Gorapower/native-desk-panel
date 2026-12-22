@@ -27,7 +27,7 @@ struct SteamFriendsWidget: View {
                     case .loading:
                         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                     case let .message(text):
-                        DeckMessage(text: text, symbol: "gamecontroller")
+                        WidgetMessage(text: text, symbol: "gamecontroller")
                     case let .friends(friends):
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: 6) {
@@ -65,11 +65,11 @@ struct SteamActivityWidget: View {
             IntegrationTicking(seconds: 30) { now in
                 let s = answer.snapshot
                 if !answer.enabled {
-                    DeckMessage(text: SteamRules.turnOn, symbol: "person.2")
+                    WidgetMessage(text: SteamRules.turnOn, symbol: "person.2")
                 } else if !s.connected, s.activity.isEmpty {
-                    DeckMessage(text: s.error ?? L("Connecting…"), symbol: "person.2")
+                    WidgetMessage(text: s.error ?? L("Connecting…"), symbol: "person.2")
                 } else if s.activity.isEmpty {
-                    DeckMessage(text: L("No recent friend activity."), symbol: "person.2")
+                    WidgetMessage(text: L("No recent friend activity."), symbol: "person.2")
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 6) {
@@ -147,7 +147,7 @@ struct SteamLibraryWidget: View {
         } content: { answer in
             let tiles = options.tiles(answer, shortcuts: shortcuts)
             if let message = options.message(answer, tiles: tiles, shortcuts: shortcuts) {
-                DeckMessage(text: message, symbol: "square.grid.2x2")
+                WidgetMessage(text: message, symbol: "square.grid.2x2")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 8)], spacing: 8) {

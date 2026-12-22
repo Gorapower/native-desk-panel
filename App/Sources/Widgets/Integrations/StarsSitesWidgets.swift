@@ -24,7 +24,7 @@ struct GitHubStarsWidget: View {
         } content: { answer in
             let rows = GitHubStars.rows(options: context.options, answer: answer)
             if rows.isEmpty {
-                DeckMessage(text: GitHubStars.empty, symbol: "star")
+                WidgetMessage(text: GitHubStars.empty, symbol: "star")
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
@@ -105,9 +105,9 @@ struct WebsitesWidget: View {
                 } content: { answer in
                     let shown = options.shown(answer.sites)
                     if !answer.enabled {
-                        DeckMessage(text: L("Turn on Website status in the computer’s settings (General)."), symbol: "globe")
+                        WidgetMessage(text: L("Turn on Website status in the computer’s settings (General)."), symbol: "globe")
                     } else if shown.isEmpty {
-                        DeckMessage(text: L("No sites. Add them in the computer’s settings (General › Website status)."), symbol: "globe")
+                        WidgetMessage(text: L("No sites. Add them in the computer’s settings (General › Website status)."), symbol: "globe")
                     } else {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 6) {

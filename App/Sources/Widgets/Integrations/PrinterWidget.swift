@@ -29,7 +29,7 @@ struct PrinterWidget: View {
         } content: { answer in
             switch options.body(answer, kind: kind) {
             case let .message(text):
-                DeckMessage(text: text, symbol: "printer.dotmatrix")
+                WidgetMessage(text: text, symbol: "printer.dotmatrix")
             case let .printers(printers):
                 IntegrationTicking(seconds: 1) { now in
                     ScrollView {

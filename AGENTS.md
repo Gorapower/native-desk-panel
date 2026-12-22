@@ -166,6 +166,8 @@ reference. The computer's config wins wherever it sets a theme, accent, font, co
   not its text or its card. Red means a problem or a destructive action.
 - **Room.** Read `@Environment(\.widgetSpace)` and choose a layout for `isCompact` or `isWide`; do not shrink text to
   fit. Never cut a row or a line of text at the bottom edge: `WidgetRows` shows whole rows only.
+- **States.** Only what is on is filled; a control that just does something is gray with a tinted symbol, also when it
+  is red. On, off, armed, busy and refused also differ by symbol, word or outline, never by color alone.
 - **Touch and motion.** Every control has a 44 pt target. Animations respect Reduce Motion (`floatingTransition`).
 - **Right to left.** Playback, timer and arrow keys and a song's position keep their left-to-right order.
 - **iOS 17.** Anything newer than iOS 17 needs `#available` and a plain system fallback, inside the shared part.
@@ -180,9 +182,15 @@ reference. The computer's config wins wherever it sets a theme, accent, font, co
 | Loading, empty, error, not available | `WidgetMessage(text:symbol:isLoading:)` |
 | A level | `MeterRow` (name, value, bar), `MeterBar`, or `Gauge` with `RingGaugeStyle(tint:range:)` |
 | A list | `WidgetRows(data:spacing:scrolls:row:)`, with `IndexedRow` for values without an identity |
-| A button in a card | `RoundControl(symbol:label:prominent:tint:size:)`, or `CapsuleControlStyle` for a short text |
-| A slider in a card | `Slider` with `barSlider()` |
+| A button that acts on the phone (timer, counter, microphone) | `RoundControl(symbol:label:prominent:tint:size:)`, or `CapsuleControlStyle` for a short text |
+| A song's position or the volume | `Slider` with `barSlider()` |
 | History | `TrendChart(lines:showsGrid:axisLabel:)` |
+| A control as a tile: action, off, on, armed, busy, held | `ControlButton` / `ControlTile(title:detail:symbol:tint:state:isBusy:progress:)`; several in a `ControlGrid` |
+| A round button that sends a command: mute, transport, a row's second action | `SymbolButton(symbol:label:tint:state:isBusy:size:)` |
+| One of a list to choose | `ChoiceRow` in `WidgetRows` |
+| Any other slider | `SliderRow` (name, value, slider, button at the end) or `ValueSlider`; it sends one value, when let go |
+| Why controls do not work, or a hint under them | `ControlNote(text:isWarning:)`; a small label in a row: `Tag(text:tint:)` |
+| The card of a widget with controls | `DeckCard` or `ServiceCard`, both `ControlCard`: header, stale and offline look, command result |
 | A toast, banner or reminder | `FloatingBanner(symbol:tint:title:message:footnote:actions:)` with `floatingTransition(from:)` |
 | Another floating control or panel | `floatingSurface(in:interactive:)`, neighbours in a `FloatingGroup` |
 

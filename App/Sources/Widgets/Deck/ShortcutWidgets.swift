@@ -5,6 +5,7 @@ import UIKit
 /// Shortcut grid (`shortcuts`): the computer's shortcut keys, all or `options.ids`, in `options.columns` columns.
 struct ShortcutGridWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
     @State private var client: DeckClient
 
     init(context: WidgetContext) {
@@ -16,14 +17,14 @@ struct ShortcutGridWidget: View {
         let all = ShortcutKeys.all(in: context.session.config?.config)
         let keys = ShortcutKeys.gridKeys(options: context.options, all: all)
         if keys.isEmpty {
-            DeckMessage(text: all.isEmpty ? L("Waiting for the computer's shortcuts.") : L("The chosen shortcuts are no longer on the computer."),
-                        symbol: "square.grid.3x3")
-                .padding(8)
+            WidgetMessage(text: all.isEmpty ? L("Waiting for the computer's shortcuts.") : L("The chosen shortcuts are no longer on the computer."),
+                          symbol: "square.grid.3x3")
+                .widgetInsets()
         } else {
             let columns = ShortcutKeys.columns(options: context.options, keyCount: keys.count)
             let rows = Int((Double(keys.count) / Double(columns)).rounded(.up))
             GeometryReader { proxy in
-                let spacing: CGFloat = 6
+                let spacing: CGFloat = 8
                 let height = max(30, (proxy.size.height - spacing * CGFloat(rows - 1)) / CGFloat(rows))
                 // scrolls when the rows do not fit at their smallest height
                 ScrollView {
@@ -36,7 +37,7 @@ struct ShortcutGridWidget: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
-            .padding(8)
+            .padding(space.isCompact ? 8 : 12)
         }
     }
 }
@@ -58,7 +59,8 @@ struct BigButtonWidget: View {
                             cover: context.options["cover"]?.boolValue == true,
                             showLabel: context.options["showLabel"]?.boolValue != false, big: true)
         } else {
-            DeckMessage(text: L("Pick a shortcut for this button on the computer."), symbol: "button.programmable")
+            WidgetMessage(text: L("Pick a shortcut for this button on the computer."), symbol: "button.programmable")
+                .widgetInsets()
                 .widgetCard()
         }
     }
@@ -75,6 +77,12 @@ struct ShortcutKeyView: View {
     var showLabel = true
     var big = false
 
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetAppearance) private var appearance
+    @Environment(\.widgetSpace) private var space
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .footnote) private var unit: CGFloat = 1
     @State private var feedback: KeyFeedback = .idle
     @State private var icon: UIImage?
     @State private var iconKey = ""
@@ -86,51 +94,36 @@ struct ShortcutKeyView: View {
 
     private var isOn: Bool { ShortcutKeys.isOn(key, toggles: context.session.state?.toggles ?? [:]) }
 
-    private var tint: Color {
-        guard let rgb = face.rgb else { return Color(.systemGray) }
-        return Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+    /// The key's own color; nil leaves it a plain tile.
+    private var fill: Color? { face.rgb.map { Color(red: $0.red, green: $0.green, blue: $0.blue) } }
+
+    private var isLit: Bool { !key.toggle || isOn }
+
+    private var showsCover: Bool { cover && face.iconUpload && icon != nil }
+
+    /// Readable on the key's color: white, or black on a light one. A dark key (off) is a light tint of its color.
+    private var labelStyle: AnyShapeStyle {
+        if showsCover { return AnyShapeStyle(.white) }
+        guard isLit, let rgb = face.rgb else { return AnyShapeStyle(.primary) }
+        return AnyShapeStyle(0.299 * rgb.red + 0.587 * rgb.green + 0.114 * rgb.blue > 0.72 ? Color.black : .white)
     }
 
     var body: some View {
         let face = face
+        let shape = RoundedRectangle(cornerRadius: big ? look.cornerRadius(appearance) : 14, style: .continuous)
         GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            ZStack {
-                background(face: face)
-                VStack(spacing: max(2, side * 0.04)) {
-                    if !(cover && face.iconUpload && icon != nil) {
-                        iconView(face: face, side: side)
-                    }
-                    if showLabel && !face.label.isEmpty {
-                        Text(face.label)
-                            .font(big ? .headline : .caption.weight(.semibold))
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.6)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.white)
-                            .shadow(color: .black.opacity(0.35), radius: 1, y: 1)
-                    }
-                }
-                .padding(4)
-                overlay
-                if key.toggle {
-                    VStack {
-                        HStack {
-                            Spacer()
-                            Circle().fill(isOn ? Color.green : Color.white.opacity(0.35))
-                                .frame(width: max(6, side * 0.08), height: max(6, side * 0.08))
-                                .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1))
-                        }
-                        Spacer()
-                    }
-                    .padding(max(4, side * 0.06))
-                }
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
+            content(face: face, size: proxy.size)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .overlay(alignment: .topTrailing) { badge(size: proxy.size).padding(min(10, proxy.size.height * 0.1)) }
         }
-        .clipShape(RoundedRectangle(cornerRadius: big ? WidgetMetrics.cornerRadius : 12, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: big ? WidgetMetrics.cornerRadius : 12, style: .continuous))
-        .scaleEffect(feedback == .busy ? 0.97 : 1)
+        .foregroundStyle(labelStyle)
+        .background { background(face: face) }
+        .clipShape(shape)
+        .overlay {
+            if contrast == .increased || (key.toggle && !isOn) { shape.strokeBorder((fill ?? .secondary).opacity(0.6), lineWidth: 1) }
+        }
+        .contentShape(shape)
+        .scaleEffect(feedback == .busy && !reduceMotion ? 0.97 : 1)
         .animation(.easeOut(duration: 0.15), value: feedback)
         .onTapGesture { run(.tap(id: key.id)) }
         .onLongPressGesture(minimumDuration: 0.5, maximumDistance: 12) {
@@ -159,13 +152,48 @@ struct ShortcutKeyView: View {
     }
 
     @ViewBuilder private func background(face: PanelShortcut) -> some View {
-        let lit = !key.toggle || isOn
-        ZStack {
-            Rectangle().fill(tint.gradient).opacity(lit ? 1 : 0.4)
-            if cover, face.iconUpload, let icon {
-                Image(uiImage: icon).resizable().scaledToFill()
-                LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .center, endPoint: .bottom)
+        if showsCover, let icon {
+            Image(uiImage: icon).resizable().scaledToFill()
+                .overlay { LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: .center, endPoint: .bottom) }
+        } else {
+            ZStack {
+                if big { look.surface }
+                (fill ?? Color(.tertiarySystemFill)).opacity(isLit || fill == nil ? 1 : 0.22)
             }
+        }
+    }
+
+    /// Like a tile in Shortcuts: the icon at the top, the name at the bottom, both leading. A small key, or one with an
+    /// icon size of its own, centers them.
+    @ViewBuilder private func content(face: PanelShortcut, size: CGSize) -> some View {
+        let label = showLabel ? face.label : ""
+        let side = min(size.width, size.height)
+        let icon = showsCover ? nil : iconView(face: face, side: side)
+        if !label.isEmpty, face.iconSize == nil, size.width >= 84 * unit, size.height >= 72 * unit {
+            VStack(alignment: .leading, spacing: 1) {
+                icon
+                Spacer(minLength: 2)
+                Text(label)
+                    .font(big && !space.isCompact ? .headline : .footnote.weight(.semibold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                if key.toggle { Text(isOn ? L("On") : L("Off")).font(.caption).opacity(0.8) }
+            }
+            .padding(big && !space.isCompact ? 16 : 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(spacing: max(2, side * 0.04)) {
+                icon
+                if !label.isEmpty {
+                    Text(label)
+                        .font(big && !space.isCompact ? .headline : .caption.weight(.semibold))
+                        .lineLimit(size.height >= 64 * unit ? 2 : 1)
+                        .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .padding(5)
+            .frame(maxHeight: .infinity, alignment: showsCover ? .bottom : .center)
         }
     }
 
@@ -175,35 +203,34 @@ struct ShortcutKeyView: View {
             case "m": return 0.42
             case "l": return 0.55
             case "max": return 0.75
-            default: return big ? 0.38 : 0.34
+            default: return side > 160 ? 0.26 : 0.34
             }
         }()
         if let icon {
             Image(uiImage: icon).resizable().scaledToFit()
                 .frame(width: side * scale, height: side * scale)
-        } else {
-            Text(face.icon.isEmpty ? "•" : face.icon)
+        } else if !face.icon.isEmpty {
+            // Artwork, sized with the key like a picture.
+            Text(face.icon)
                 .font(.system(size: max(12, side * scale * 0.8)))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .foregroundStyle(.white)
         }
     }
 
-    @ViewBuilder private var overlay: some View {
+    /// What the last tap did, or whether a toggle key too small for the word is on.
+    @ViewBuilder private func badge(size: CGSize) -> some View {
         switch feedback {
         case .busy:
-            ProgressView().tint(.white)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.black.opacity(0.2))
+            ProgressView().controlSize(.small).tint(isLit && fill != nil ? .white : nil)
         case .done:
-            Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.white, .green)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(6)
+            Image(systemName: "checkmark.circle.fill").font(.body).foregroundStyle(.white, .green)
         case .failed:
-            Image(systemName: "xmark.octagon.fill").font(.title2).foregroundStyle(.white, .red)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(6)
+            Image(systemName: "exclamationmark.circle.fill").font(.body).foregroundStyle(.white, .red)
         case .idle:
-            EmptyView()
+            if key.toggle, size.width < 84 * unit || size.height < 72 * unit || face.iconSize != nil || !showLabel {
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.caption)
+            }
         }
     }
 

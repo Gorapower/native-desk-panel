@@ -11,6 +11,9 @@ struct QueueWidget: View {
     @State private var model: ServiceWidgetModel
     @State private var spotify: ServiceFeed<SpotifyState>?
     @State private var plex: ServiceFeed<PlexState>?
+    @Environment(\.widgetSpace) private var space
+    @Environment(\.panelLook) private var look
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(context: WidgetContext, service: Service) {
         self.context = context
@@ -29,9 +32,9 @@ struct QueueWidget: View {
     var body: some View {
         Group {
             if let spotify {
-                ServiceCard(title: ServiceTitle.of(context), symbol: "music.note.list", feed: spotify, model: model) { state in
+                ServiceCard(title: ServiceTitle.of(context), symbol: "music.note.list", tint: .green, feed: spotify, model: model) { state in
                     if !state.connected {
-                        DeckMessage(text: state.error ?? L("Connect Spotify in the computer's settings."), symbol: "music.note")
+                        WidgetMessage(text: state.error ?? L("Connect Spotify in the computer's settings."), symbol: "music.note")
                     } else {
                         list(current: state.current.map { Row(id: $0.id, name: $0.name, artist: $0.artist, cover: $0.coverURL) },
                              playing: state.playing == true,
@@ -43,9 +46,9 @@ struct QueueWidget: View {
                 }
                 .onAppear { model.feeds = [spotify] }
             } else if let plex {
-                ServiceCard(title: ServiceTitle.of(context), symbol: "music.note.list", feed: plex, model: model) { state in
+                ServiceCard(title: ServiceTitle.of(context), symbol: "music.note.list", tint: .orange, feed: plex, model: model) { state in
                     if !state.connected {
-                        DeckMessage(text: state.error ?? L("Connect Plex in the computer's settings."), symbol: "music.note")
+                        WidgetMessage(text: state.error ?? L("Connect Plex in the computer's settings."), symbol: "music.note")
                     } else {
                         list(current: state.current.map { Row(id: $0.id, name: $0.name, artist: $0.artist, cover: nil) },
                              playing: state.playing,
@@ -67,45 +70,67 @@ struct QueueWidget: View {
         let cover: URL?
     }
 
+    /// What plays now over the tracks after it; a short card lists it as the first row.
     private func list(current: Row?, playing: Bool, queue: [Row], note: String?,
                       play: @escaping (Row) async -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                if covers { CoverImage(url: current?.cover, size: 52) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(current == nil ? L("Nothing playing") : playing ? L("Now playing") : L("Paused"))
-                        .font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-                    Text(current?.name ?? "—").font(.headline).lineLimit(2).minimumScaleFactor(0.8)
-                    if let artist = current?.artist, !artist.isEmpty {
-                        Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        VStack(alignment: .leading, spacing: 10) {
+            if !space.isCompact {
+                HStack(spacing: 12) {
+                    if covers { CoverImage(url: current?.cover, size: 56) }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(current == nil ? L("Nothing playing") : playing ? L("Now playing") : L("Paused"))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Text(current?.name ?? "—").font(.headline).lineLimit(2)
+                        if let artist = current?.artist, !artist.isEmpty {
+                            Text(artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
+                    Spacer(minLength: 0)
+                    if playing { nowPlaying }
                 }
-                Spacer(minLength: 0)
-                if playing { Image(systemName: "waveform").foregroundStyle(Color.accentColor).symbolEffect(.variableColor.iterative) }
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
-            Divider()
-            if queue.isEmpty {
-                DeckMessage(text: note ?? L("The queue is empty."), symbol: "list.bullet")
+            if queue.isEmpty, !space.isCompact || current == nil {
+                WidgetMessage(text: note ?? L("The queue is empty."), symbol: "music.note.list")
             } else {
-                Text("Up next").font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 6) {
-                        ForEach(queue) { row in
+                VStack(alignment: .leading, spacing: 4) {
+                    if !space.isCompact { Text("Up next").font(.footnote.weight(.semibold)).foregroundStyle(.secondary) }
+                    WidgetRows(data: (space.isCompact ? [current].compactMap { $0 }.map { Entry(row: $0, isCurrent: true) } : [])
+                               + queue.map { Entry(row: $0, isCurrent: false) }, spacing: 6, scrolls: true) { entry in
+                        let row = entry.row
+                        if entry.isCurrent {
+                            HStack {
+                                TrackRow(name: row.name, detail: row.artist, cover: row.cover, showCover: showsRowCovers, current: true)
+                                if playing { nowPlaying }
+                            }
+                        } else {
                             Button {
                                 Task { await play(row) }
                             } label: {
-                                TrackRow(name: row.name, detail: row.artist, cover: row.cover, showCover: covers, trailing: "play.fill")
+                                TrackRow(name: row.name, detail: row.artist, cover: row.cover, showCover: showsRowCovers, trailing: "play.fill")
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressedStyle())
                             .disabled(model.isBusy("play"))
                             .accessibilityHint("Plays this on the computer")
                         }
                     }
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
         }
+    }
+
+    private struct Entry: Identifiable {
+        let row: Row
+        let isCurrent: Bool
+        var id: String { (isCurrent ? "current/" : "") + row.id }
+    }
+
+    private var showsRowCovers: Bool { covers && space.size.width >= 150 }
+
+    private var nowPlaying: some View {
+        Image(systemName: "waveform").foregroundStyle(look.accentColor)
+            .symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
+            .accessibilityHidden(true)
     }
 }
 
@@ -114,6 +139,7 @@ struct SpotifySaveWidget: View {
     let context: WidgetContext
     @State private var model: ServiceWidgetModel
     @State private var feed: ServiceFeed<SpotifyState>
+    @Environment(\.widgetSpace) private var space
 
     init(context: WidgetContext) {
         self.context = context
@@ -122,30 +148,33 @@ struct SpotifySaveWidget: View {
     }
 
     var body: some View {
-        ServiceCard(title: ServiceTitle.of(context), symbol: "heart", feed: feed, model: model) { state in
+        ServiceCard(title: ServiceTitle.of(context), symbol: "heart.fill", tint: .green, namesItself: true, feed: feed, model: model) { state in
             if !state.connected {
-                DeckMessage(text: state.error ?? L("Connect Spotify in the computer's settings."), symbol: "music.note")
+                WidgetMessage(text: state.error ?? L("Connect Spotify in the computer's settings."), symbol: "music.note")
             } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        CoverImage(url: state.current?.coverURL, size: 40)
+                let content = { (hasArtist: Bool) in VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 10) {
+                        if space.size.width >= 150, hasArtist { CoverImage(url: state.current?.coverURL, size: space.size.height < 190 ? 34 : 52) }
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(state.current?.name ?? L("Nothing playing")).font(.callout.weight(.semibold)).lineLimit(2)
-                            if let artist = state.current?.artist, !artist.isEmpty {
-                                Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Text(state.current?.name ?? L("Nothing playing"))
+                                .font(space.isCompact ? .footnote.weight(.semibold) : .headline)
+                                .lineLimit(space.size.height < 190 ? 1 : 2)
+                            if hasArtist, let artist = state.current?.artist, !artist.isEmpty {
+                                Text(artist).font(space.isCompact ? .caption : .subheadline).foregroundStyle(.secondary).lineLimit(1)
                             }
                         }
                     }
                     Spacer(minLength: 0)
-                    Button {
+                    ControlButton(title: L("Save to library"), symbol: "heart.fill", tint: .green, isBusy: model.isBusy("save")) {
                         Task { await model.deck(SpotifyCommand.saveCurrent.path, key: "save", done: L("Saved to your Spotify library."), slow: true) }
-                    } label: {
-                        Label("Save to library", systemImage: "heart.fill")
                     }
-                    .buttonStyle(ServiceButtonStyle(tint: .green, prominent: true))
-                    .frame(maxHeight: 48)
-                    .disabled(state.current == nil || model.isBusy("save"))
+                    .frame(minHeight: 34, maxHeight: 48)
+                    .disabled(state.current == nil)
                     .accessibilityIdentifier("spotify-save")
+                } }
+                ViewThatFits(in: .vertical) {
+                    content(true)
+                    content(false)
                 }
             }
         }
@@ -170,93 +199,84 @@ struct SpotifyLibraryWidget: View {
     private var covers: Bool { DeckOptions(context.options).bool("covers") ?? true }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            DeckTitle(title: ServiceTitle.of(context), symbol: "books.vertical")
+        ControlCard(title: ServiceTitle.of(context), symbol: "square.stack.fill", tint: .green, status: model.controlStatus) {
             if let refused = library.refused {
-                DeckMessage(text: refused, symbol: "lock")
-            } else if case let .playlist(id, name) = library.view {
-                HStack(spacing: 6) {
-                    Button {
-                        library.show(library.tab)
-                    } label: {
-                        Label("Back", systemImage: "chevron.left")
-                    }
-                    .buttonStyle(ServiceButtonStyle())
-                    .frame(maxWidth: 110, maxHeight: 34)
-                    .accessibilityIdentifier("spotify-library-back")
-                    Button {
-                        Task { await model.deck(SpotifyCommand.playPlaylist(id: id).path, key: "play", slow: true) }
-                    } label: {
-                        Label("Play playlist", systemImage: "play.fill")
-                    }
-                    .buttonStyle(ServiceButtonStyle(tint: .green, prominent: true))
-                    .frame(maxHeight: 34)
-                    .disabled(model.isBusy("play"))
-                    .accessibilityIdentifier("spotify-play-playlist")
-                }
-                Text(name).font(.callout.weight(.semibold)).lineLimit(1)
+                WidgetMessage(text: refused, symbol: "lock.fill")
             } else {
-                Picker("Library", selection: Binding(get: { library.tab }, set: { library.show($0) })) {
-                    Text("Playlists").tag(SpotifyLibraryView.playlists)
-                    Text("Liked songs").tag(SpotifyLibraryView.liked)
+                VStack(alignment: .leading, spacing: 10) {
+                    if case let .playlist(id, name) = library.view {
+                        HStack(spacing: 10) {
+                            SymbolButton(symbol: "chevron.backward", label: L("Back"), size: .small) { library.show(library.tab) }
+                                .accessibilityIdentifier("spotify-library-back")
+                            Text(name).font(.headline).lineLimit(1)
+                            Spacer(minLength: 0)
+                            SymbolButton(symbol: "play.fill", label: L("Play playlist"), tint: .green, state: .on, isBusy: model.isBusy("play"),
+                                         size: .small) {
+                                Task { await model.deck(SpotifyCommand.playPlaylist(id: id).path, key: "play", slow: true) }
+                            }
+                            .accessibilityIdentifier("spotify-play-playlist")
+                        }
+                    } else {
+                        Picker("Library", selection: Binding(get: { library.tab }, set: { library.show($0) })) {
+                            Text("Playlists").tag(SpotifyLibraryView.playlists)
+                            Text("Liked songs").tag(SpotifyLibraryView.liked)
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("spotify-library-tabs")
+                    }
+                    listView
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("spotify-library-tabs")
             }
-            if library.refused == nil {
-                listView
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
-            ServiceStatusLine(model: model)
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onScreenChange { library.setOnScreen($0) }
         .onDisappear { library.setOnScreen(false) }
+    }
+
+    /// A playlist or song, or (nil) Load more.
+    private struct Entry: Identifiable {
+        let item: SpotifyItem?
+        var id: String { item.map { "item/" + $0.id } ?? "more" }
     }
 
     @ViewBuilder private var listView: some View {
         let list = library.current
         if list.items.isEmpty, let problem = list.problem {
-            DeckMessage(text: problem, symbol: list.needsReconnect ? "person.crop.circle.badge.exclamationmark" : "exclamationmark.circle")
+            WidgetMessage(text: problem, symbol: list.needsReconnect ? "person.crop.circle.badge.exclamationmark" : "exclamationmark.circle")
         } else if list.items.isEmpty, library.loading {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            WidgetMessage(text: L("Loading…"), isLoading: true)
         } else if list.items.isEmpty {
             VStack(spacing: 6) {
-                DeckMessage(text: list.note ?? (library.view == .playlists ? L("No playlists.") : L("No songs.")), symbol: "music.note.list")
+                WidgetMessage(text: list.note ?? (library.view == .playlists ? L("No playlists.") : L("No songs.")), symbol: "music.note.list")
                 // the agent drops unplayable items after paging, so an empty page can have more after it
                 if list.nextPage != nil { loadMore }
             }
         } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 6) {
-                    if let note = list.note { Text(note).font(.caption).foregroundStyle(.secondary) }
-                    ForEach(list.items) { item in
+            VStack(alignment: .leading, spacing: 6) {
+                if let note = list.note { ControlNote(text: note) }
+                WidgetRows(data: list.items.map(Entry.init) + (list.nextPage != nil ? [Entry(item: nil)] : []), spacing: 6, scrolls: true) { entry in
+                    if let item = entry.item {
                         Button {
                             tap(item)
                         } label: {
                             TrackRow(name: item.name, detail: item.artist, cover: item.coverURL, showCover: covers,
-                                     trailing: library.view == .playlists ? "chevron.right" : "play.fill")
+                                     trailing: library.view == .playlists ? "chevron.forward" : "play.fill")
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressedStyle())
                         .disabled(model.isBusy("play"))
+                    } else {
+                        loadMore
                     }
-                    if list.nextPage != nil { loadMore }
                 }
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
     }
 
     private var loadMore: some View {
-        Button {
+        ControlButton(title: L("Load more"), isBusy: library.loading) {
             Task { await library.loadMore() }
-        } label: {
-            if library.loading { ProgressView() } else { Text("Load more") }
         }
-        .buttonStyle(ServiceButtonStyle())
         .frame(height: 36)
-        .disabled(library.loading)
         .accessibilityIdentifier("spotify-load-more")
     }
 

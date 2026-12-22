@@ -29,8 +29,8 @@ struct HomeAssistantWidget: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    if !title.isEmpty { DeckTitle(title: title, symbol: "house") }
-                    DeckMessage(text: HAOptions.empty, symbol: "house")
+                    if !title.isEmpty { WidgetHeader(title: title, symbol: "house") }
+                    WidgetMessage(text: HAOptions.empty, symbol: "house")
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -44,7 +44,7 @@ struct HomeAssistantWidget: View {
     private var content: some View {
         if let states = HAMerge.merge(feeds.compactMap(\.value)) {
             if !states.configured {
-                DeckMessage(text: states.error ?? L("Set up Home Assistant in the computer’s settings."), symbol: "house")
+                WidgetMessage(text: states.error ?? L("Set up Home Assistant in the computer’s settings."), symbol: "house")
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     ScrollView {
@@ -147,10 +147,10 @@ struct HomeAssistantDashboardWidget: View {
                 DashboardWebView(url: loaded)
             }
             if dashboard.bases.isEmpty {
-                DeckMessage(text: HADashboard.noAddress, symbol: "house")
+                WidgetMessage(text: HADashboard.noAddress, symbol: "house")
             } else if loaded == nil {
                 if unreachable {
-                    DeckMessage(text: HADashboard.noAnswer, symbol: "wifi.exclamationmark")
+                    WidgetMessage(text: HADashboard.noAnswer, symbol: "wifi.exclamationmark")
                 } else {
                     ProgressView()
                 }

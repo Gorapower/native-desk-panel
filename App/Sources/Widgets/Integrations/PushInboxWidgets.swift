@@ -16,8 +16,8 @@ struct PushValueWidget: View {
                 filled(PushView(item: item), now: now)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    DeckTitle(title: optionTitle ?? (key.isEmpty ? L("Pushed value") : key), symbol: "arrow.down.circle")
-                    DeckMessage(text: L("No data yet. Send one with POST /api/push/\(key.isEmpty ? "<key>" : key)."),
+                    WidgetHeader(title: optionTitle ?? (key.isEmpty ? L("Pushed value") : key), symbol: "arrow.down.circle")
+                    WidgetMessage(text: L("No data yet. Send one with POST /api/push/\(key.isEmpty ? "<key>" : key)."),
                                 symbol: "tray")
                 }
                 .padding(10)
@@ -36,7 +36,7 @@ struct PushValueWidget: View {
                 if let icon = v.icon, !icon.isEmpty, icon.unicodeScalars.first?.properties.isEmoji == true {
                     Text(icon).font(.caption)
                 }
-                DeckTitle(title: optionTitle ?? v.title ?? key, symbol: "arrow.down.circle")
+                WidgetHeader(title: optionTitle ?? v.title ?? key, symbol: "arrow.down.circle")
                 Spacer(minLength: 4)
                 if let ago = PushFormat.ago(ms: v.at, now: now) {
                     Text(ago).font(.caption2).foregroundStyle(.secondary)
@@ -104,7 +104,7 @@ struct InboxWidget: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                DeckTitle(title: DeckOptions(context.options).title ?? L("Notifications"), symbol: "bell")
+                WidgetHeader(title: DeckOptions(context.options).title ?? L("Notifications"), symbol: "bell")
                 Spacer()
                 if !events.inbox.isEmpty {
                     Button("Clear") { events.clearInbox() }
@@ -114,7 +114,7 @@ struct InboxWidget: View {
                 }
             }
             if events.inbox.isEmpty {
-                DeckMessage(text: L("Nothing yet. Send one with POST /api/notify."), symbol: "bell.slash")
+                WidgetMessage(text: L("Nothing yet. Send one with POST /api/notify."), symbol: "bell.slash")
             } else {
                 IntegrationTicking(seconds: 60) { now in
                     ScrollView {
