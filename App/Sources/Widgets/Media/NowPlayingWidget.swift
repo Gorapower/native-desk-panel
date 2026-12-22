@@ -120,6 +120,12 @@ struct NowPlayingWidget: View {
                 position(media, times: .none, height: 18)
                 sharedRow(media)
             }
+            // Shorter than any size it can be given: the page is halved while a banner is up.
+            VStack(spacing: 0) {
+                titleLine(media)
+                sharedRow(media)
+            }
+            sharedRow(media)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -238,7 +244,8 @@ struct NowPlayingWidget: View {
         HStack(spacing: 6) {
             HStack(spacing: 0) { transportButtons(media, small: true) }
                 .environment(\.layoutDirection, .leftToRight)
-                .frame(maxWidth: 132)
+                .frame(maxWidth: 132) // 44 pt each, before the volume takes its room
+                .layoutPriority(1)
             volumeRow(showsValue: false)
         }
     }

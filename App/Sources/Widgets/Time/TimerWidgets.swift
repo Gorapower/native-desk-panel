@@ -137,7 +137,13 @@ struct PomodoroWidget: View {
             VStack(alignment: .leading, spacing: space.isCompact ? 4 : 12) {
                 if plan.bad != nil, !showsSubtitle {
                     // No line of its own for it: the warning takes the title's place.
-                    WidgetHeader(title: subtitle(plan: plan, state: state), symbol: "exclamationmark.triangle.fill", tint: .orange, shrinks: true)
+                    ViewThatFits(in: .horizontal) {
+                        WidgetHeader(title: L("Invalid sequence"), symbol: "exclamationmark.triangle.fill", tint: .orange)
+                        Text(L("Invalid sequence")).font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+                            .lineLimit(1).minimumScaleFactor(0.85)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(subtitle(plan: plan, state: state))
                 } else {
                     WidgetHeader(title: state.label(plan: plan), symbol: step.kind == .focus ? "brain.head.profile" : "cup.and.saucer.fill", tint: color,
                                  note: showsSubtitle || space.size.width < 220 ? "" : subtitle(plan: plan, state: state), shrinks: true)

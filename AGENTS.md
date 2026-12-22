@@ -174,7 +174,7 @@ reference. The computer's config wins wherever it sets a theme, accent, font, co
 | --- | --- |
 | Content inside a card | `.widgetInsets()` around the whole widget (`compact: true` for one that needs every point) |
 | Content without a card (a clock, a heading) | `BareWidgetText` |
-| A widget's title line | `WidgetHeader(title:symbol:tint:note:accessory:)` |
+| A widget's title line | `WidgetHeader(title:symbol:tint:note:shrinks:accessory:)` |
 | The main number | `WidgetValue(value:unit:style:)` |
 | A text as large as its room allows | `FittedText(text:styles:weight:singleLine:)` |
 | Loading, empty, error, not available | `WidgetMessage(text:symbol:isLoading:)` |

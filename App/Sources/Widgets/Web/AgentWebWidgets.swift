@@ -263,12 +263,18 @@ struct GubaWidget: View {
         let feed = options.path.map { ServiceFeed<GubaSnapshot>.for(context.connection, path: $0, interval: { _ in 300 }) }
         let isStale = feed?.value?.error == "stale"
         let short = space.size.height < 130
+        let narrow = space.size.width < 230
+        let name = options.code.map { L("Stock forum · \($0)") } ?? L("Stock forum")
+        let updated = updatedText(feed?.value?.updated)
+        let status = [updated, isStale ? L("Offline") : nil].compactMap { $0 }.joined(separator: " · ")
         VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
-            WidgetHeader(title: options.code.map { L("Stock forum · \($0)") } ?? L("Stock forum"), symbol: "text.bubble.fill", tint: look.accentColor,
-                         note: space.size.width < 230 ? "" : [updatedText(feed?.value?.updated), isStale ? L("Offline") : nil]
-                             .compactMap { $0 }.joined(separator: " · "), shrinks: true) {
+            // A narrow card names the stock alone and says "Offline" with its mark, so the time has room.
+            WidgetHeader(title: narrow ? options.code ?? name : name, symbol: "text.bubble.fill", tint: look.accentColor,
+                         note: space.size.width < 170 ? "" : narrow ? updated ?? "" : status, shrinks: true) {
                 StaleMark(isStale: isStale)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(status.isEmpty ? name : "\(name), \(status)")
             if let feed {
                 if let posts = feed.value?.posts, !posts.isEmpty {
                     WidgetRows(data: posts, spacing: short ? 3 : 10, scrolls: true) { post in

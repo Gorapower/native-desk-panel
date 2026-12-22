@@ -119,6 +119,8 @@ struct WeatherWidget: View {
             if space.size.width >= 330 { Text(now.range).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
         }
         .frame(maxHeight: .infinity)
+        .accessibilityElement(children: .ignore) // says what the row has no room for
+        .accessibilityLabel(Text(verbatim: "\(now.temperature), \(now.description), \(now.range)"))
     }
 
     private func temperature(_ now: WeatherNow, _ style: Font.TextStyle) -> some View {
@@ -439,7 +441,7 @@ struct AirQualityWidget: View {
                     }
                     HStack(spacing: 8) {
                         Image(systemName: "aqi.medium").foregroundStyle(color).accessibilityHidden(true)
-                        WidgetValue(value: index, unit: name, style: .title3)
+                        if air.index == nil, !air.chips.isEmpty { pollutants(air) } else { WidgetValue(value: index, unit: name, style: .title3) }
                         Spacer(minLength: 0)
                     }
                     .frame(maxHeight: .infinity)

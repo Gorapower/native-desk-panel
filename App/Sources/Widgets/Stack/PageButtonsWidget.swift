@@ -23,7 +23,7 @@ struct PageButtonsWidget: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columns), spacing: spacing) {
                     ForEach(indices, id: \.self) { index in
                         if let page = layout?.pages[index] {
-                            button(page, index: index, iconOnly: proxy.size.width / CGFloat(columns) < 40).frame(height: height)
+                            button(page, index: index, numberOnly: proxy.size.width / CGFloat(columns) < 40).frame(height: height)
                         }
                     }
                 }
@@ -35,7 +35,7 @@ struct PageButtonsWidget: View {
         .accessibilityIdentifier("pagebuttons-\(context.widget.id)")
     }
 
-    private func button(_ page: PanelPage, index: Int, iconOnly: Bool) -> some View {
+    private func button(_ page: PanelPage, index: Int, numberOnly: Bool) -> some View {
         let selected = index == navigation.current
         return Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -48,15 +48,15 @@ struct PageButtonsWidget: View {
                     title
                 }
                 // Where both do not fit, the title alone: two pages may have the same icon.
-                if iconOnly { // no room for more than a letter
-                    Text(verbatim: page.icon.isEmpty ? "\(index + 1)" : page.icon).minimumScaleFactor(0.5)
+                if numberOnly { // no room for a title
+                    Text(verbatim: "\(index + 1)").font(.caption.weight(.semibold)).minimumScaleFactor(0.5)
                 } else {
                     title.minimumScaleFactor(0.8)
                 }
             }
             .font(.subheadline.weight(selected ? .semibold : .medium))
             .lineLimit(1)
-            .padding(.horizontal, 4)
+            .padding(.horizontal, numberOnly ? 0 : 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(selected ? AnyShapeStyle(look.onAccent) : AnyShapeStyle(.primary))
             .background(selected ? look.accentColor : Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
