@@ -84,6 +84,7 @@ struct ConnectionSettingsView: View {
                     Text("Looks for this computer's certificate on this device's Wi-Fi network (at most the 254 addresses around this device), without sending its key. The automatic search runs when every address of the shown computer fails, at most every 45 seconds and less often after misses. It is off by default because trying every address of a network can trip alarms on office and school networks.")
                 }
             }
+            .contentMargins(.top, 12, for: .scrollContent)
             .navigationTitle(credentials.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

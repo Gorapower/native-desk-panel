@@ -4,6 +4,7 @@ import SwiftUI
 /// Pick a paired computer by name and send the shared text to its clipboard.
 struct ShareSendView: View {
     @Bindable var model: ShareModel
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         NavigationStack {
@@ -67,6 +68,8 @@ struct ShareSendView: View {
                         Text(sendTitle).fontWeight(.semibold).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    // The accent is light in dark mode, as on the app's own buttons.
+                    .foregroundStyle(!canSend ? .secondary : colorScheme == .dark ? Color.black : .white)
                     .controlSize(.large)
                     .buttonBorderShape(.capsule)
                     .listRowInsets(EdgeInsets())
@@ -79,10 +82,12 @@ struct ShareSendView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { model.cancel() }
+                    Button("Cancel") { model.cancel() }.tint(.primary)
                 }
             }
         }
+        // An extension does not take the app's accent by itself.
+        .tint(Color("AccentColor"))
     }
 
     private func note(_ text: String, succeeded: Bool) -> some View {

@@ -46,6 +46,7 @@ struct HostDetailView: View {
             }
             .listStyle(.insetGrouped)
             .listSectionSpacing(.compact)
+            .contentMargins(.top, 12, for: .scrollContent)
             .followsDirection()
         }
         .navigationTitle(connection.credentials.name)

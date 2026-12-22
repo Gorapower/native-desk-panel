@@ -109,6 +109,7 @@ private struct SidebarRow<Status: View>: View {
     var attention = 0
     @ViewBuilder let status: () -> Status
     @Environment(\.backgroundProminence) private var prominence
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title2) private var symbolWidth: CGFloat = 34
 
@@ -117,7 +118,7 @@ private struct SidebarRow<Status: View>: View {
             Image(systemName: symbol)
                 .font(.title2)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
                 .frame(width: symbolWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
@@ -129,8 +130,12 @@ private struct SidebarRow<Status: View>: View {
                 AttentionCount(count: attention).font(.title3).accessibilityHidden(true)
             }
         }
+        // The selection is filled with the accent, which is light in dark mode: white text does not read on it.
+        .foregroundStyle(selected && colorScheme == .dark ? Color.black : selected ? .white : .primary)
         .padding(.vertical, 6)
     }
+
+    private var selected: Bool { prominence == .increased }
 }
 
 struct HostRow: View {

@@ -96,6 +96,7 @@ struct GPUCard: View {
             if let fraction = gpu.vramFraction, let used = gpu.vramUsed, let total = gpu.vramTotal {
                 MeterRow(title: "VRAM", value: L("\(Format.gigabytes(used)) of \(Format.gigabytes(total))"),
                          fraction: fraction, tint: OverviewMetric.gpu.tint, oneLine: false)
+                    .padding(.top, 4)
             }
         }
         .accessibilityIdentifier("card-gpu")

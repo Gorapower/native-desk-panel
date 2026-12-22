@@ -181,6 +181,17 @@ reference. The computer's config wins wherever it sets a theme, accent, font, co
 | A toast, banner or reminder | `FloatingBanner(symbol:tint:title:message:footnote:actions:)` with `floatingTransition(from:)` |
 | Another floating control or panel | `floatingSurface(in:interactive:)`, neighbours in a `FloatingGroup` |
 
+The app's own screens (computer list, All Computers, connection, pairing, settings, the Share extension) are a system
+`List` or `Form` with sections, `LabeledContent`, `Menu` and standard toolbars; the title stands once, in the navigation
+bar. Metrics on them use the widget parts above. `ScreenParts.swift` adds:
+
+| To do | Use |
+| --- | --- |
+| Lay out cards or tiles in rows of one height | `EvenGrid(minimum:spacing:fillsLastRow:)` |
+| Show supporting text in a row that can be selected | `.rowDetail()` (secondary text does not read on the selection's fill) |
+| Keep a list right when the language changes live | `.followsDirection()` on the `List` or `Form` |
+| The one full-width button of a sheet | `.formAction()` |
+
 ## Events
 
 Every event a host's `HostSession` delivers (once, in order, `EventSequencer`) goes through that host's
@@ -503,7 +514,7 @@ app to the background (or close the device) on one before the next. A local stoc
 2. Every launch, tap, text entry and screenshot goes through the T3 Device tools: `device_list`, then
    `device_open` with the Mac host and the simulator UDID, then drive with the returned `agent-device` command:
    - `open io.github.gorapower.nativedeskpanel --relaunch`
-   - `press 'id="pair-button"'` (iPhone) or `press 'label="Pair a Computer"'` (iPad welcome screen)
+   - `press 'id="pair-button"'` (the + of the computer list; an empty list also has a **Pair a Computer** button)
    - `fill 'id="pair-link-field"' "<link from link.txt>"`, then press the keyboard's **Done**, then **Continue**
    - check the confirmation shows the fake agent's check code, then `press 'id="pair-confirm"'`
    - the computer's pages appear; swipe sideways to turn pages (the

@@ -417,6 +417,10 @@ struct OverviewMetricTile: View {
                     WidgetValue(value: value, style: .title3)
                     if let detail { note(detail) }
                 }
+                VStack(alignment: .leading, spacing: 0) {
+                    WidgetValue(value: value, style: .title3)
+                    if let shortDetail { note(shortDetail) }
+                }
             }
             Spacer(minLength: 0)
             if let lines {
@@ -454,6 +458,11 @@ struct OverviewMetricTile: View {
         case .disk: return metrics.disk?.name
         default: return nil
         }
+    }
+
+    /// For a narrow tile: the used memory alone rather than a cut-off text.
+    private var shortDetail: String? {
+        metric == .memory ? metrics.memoryUsedGb.map(Format.gigabytes) : detail
     }
 
     /// The last minute, for the metrics this phone keeps a history of.

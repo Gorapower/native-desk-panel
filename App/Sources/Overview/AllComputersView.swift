@@ -198,10 +198,13 @@ struct HostOverviewRow: View {
 /// How many things wait for the user on a computer.
 struct AttentionCount: View {
     let count: Int
+    @Environment(\.backgroundProminence) private var prominence
 
     var body: some View {
         Image(systemName: count <= 50 ? "\(count).circle.fill" : "ellipsis.circle.fill")
-            .foregroundStyle(.white, .orange)
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(prominence == .increased ? AnyShapeStyle(Color("AccentColor")) : AnyShapeStyle(.white),
+                             prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.orange))
             .accessibilityLabel(L("\(count) waiting for you"))
     }
 }
