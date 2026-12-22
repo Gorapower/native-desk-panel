@@ -264,6 +264,8 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
     let data: Data
     var spacing: CGFloat = 8
     var scrolls = false
+    /// Off when a row may be taller than the others: it could not be read to its end.
+    var snaps = true
     @ViewBuilder let row: (Data.Element) -> Row
     @State private var rowHeight: CGFloat = 0
     /// The scroll indicator runs in the card's inset, beside the rows.
@@ -281,7 +283,7 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
                         .scrollTargetLayout()
                         .padding(.trailing, Self.gutter)
                 }
-                .scrollTargetBehavior(RowAligned(isEnabled: whole))
+                .scrollTargetBehavior(RowAligned(isEnabled: whole && snaps))
                 .scrollIndicatorsFlash(onAppear: true)
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: rowHeight > 0 && data.count > fit && whole ? CGFloat(fit) * (rowHeight + gap) - gap : nil)

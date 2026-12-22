@@ -21,7 +21,9 @@ struct SystemMeterList: View {
     var body: some View {
         // One line each when they would not all fit with the bar under the name (three rows on an iPhone).
         let oneLine = space.isCompact || space.isWide && space.size.height < 52 + CGFloat(meters.count) * 36
-        WidgetRows(data: meters, spacing: oneLine ? 6 : 12, scrolls: true) { meter in
+        // A row that is only a fact may wrap.
+        let snaps = meters.allSatisfy { !$0.value.isEmpty || $0.fraction != nil }
+        WidgetRows(data: meters, spacing: oneLine ? 6 : 12, scrolls: true, snaps: snaps) { meter in
             MeterRow(title: oneLine ? meter.shortTitle ?? meter.title : meter.title, value: meter.value,
                      fraction: meter.fraction, tint: meter.tint, oneLine: oneLine)
         }
