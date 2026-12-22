@@ -302,8 +302,8 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
         GeometryReader { geo in
             let fit = rowHeight > 0 ? max(1, Int((geo.size.height + spacing + 0.5) / (rowHeight + spacing))) : 1
             // More rows than fit: those shown share the height, so the last one ends at the card's inset,
-            // unless that tears two high rows apart.
-            let gap = fit > 1 && data.count > fit ? min(spacing + rowHeight / 2, (geo.size.height - CGFloat(fit) * rowHeight) / CGFloat(fit - 1)) : spacing
+            // unless that tears high rows apart.
+            let gap = fit > 1 && data.count > fit ? min(spacing + min(24, rowHeight / 2), (geo.size.height - CGFloat(fit) * rowHeight) / CGFloat(fit - 1)) : spacing
             let whole = rowHeight <= geo.size.height
             if varies {
                 let end = lastWholeRow(in: geo.size.height)
