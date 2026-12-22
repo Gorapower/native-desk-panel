@@ -231,6 +231,7 @@ struct HostPanelView: View {
                             if options.pageBar == .auto && expanded { openBar() }
                         })
                 .padding(edge == .bottom ? .bottom : (edge == .left ? .leading : .trailing), 2)
+                .padding(.vertical, edge == .bottom ? 0 : 8)
             }
         }
         .overlay(alignment: .top) {
@@ -401,9 +402,17 @@ private struct ConnectionPill: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let phase = connection.phase(at: context.date)
             if phase != .online {
-                VStack(alignment: .trailing, spacing: 6) {
-                    PhaseBadge(phase: phase)
-                        .background(.regularMaterial, in: Capsule())
+                VStack(alignment: .trailing, spacing: 8) {
+                    HStack(spacing: 6) {
+                        StatusDot(phase: phase)
+                        Text(phase.title)
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .floatingSurface()
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("phase-badge")
                     WakeButton(connection: connection, compact: true)
                 }
             }
@@ -418,19 +427,28 @@ private struct PanelWaitingView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let phase = connection.phase(at: context.date)
-            VStack(spacing: 16) {
-                StatusBanner(connection: connection, phase: phase, now: context.date)
-                WakeButton(connection: connection)
-                if connection.session.unavailable.contains(.config) {
+            Group {
+                if let problem = StatusBanner(connection: connection, phase: phase, now: context.date).content {
+                    ContentUnavailableView {
+                        Label(problem.title, systemImage: problem.icon)
+                    } description: {
+                        Text(problem.message)
+                    } actions: {
+                        if phase != .unauthorized {
+                            Button("Retry Now") { connection.refreshNow() }.buttonStyle(.bordered)
+                        }
+                        WakeButton(connection: connection)
+                    }
+                    .accessibilityIdentifier("status-banner")
+                } else if connection.session.unavailable.contains(.config) {
                     ContentUnavailableView("No Pages", systemImage: "rectangle.on.rectangle.slash",
                                            description: Text(L("\(connection.credentials.name) does not share its pages with this device.")))
-                } else if phase == .connecting || phase == .online || phase == .stale {
+                } else {
                     ProgressView(phase == .connecting ? L("Connecting…") : L("Loading pages…"))
-                        .frame(maxWidth: .infinity, minHeight: 200)
+                        .controlSize(.large)
                 }
             }
-            .padding()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityIdentifier("panel-waiting")
     }

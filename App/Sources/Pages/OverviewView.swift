@@ -23,9 +23,9 @@ struct OverviewView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14)], spacing: 14) {
+            List {
+                Section {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16)], spacing: 16) {
                         ForEach(layout.pages.indices, id: \.self) { index in
                             PageThumbnail(page: layout.pages[index], index: index, selected: index == current,
                                           grid: PanelGrid.design(width: screen.width, height: screen.height,
@@ -34,33 +34,44 @@ struct OverviewView: View {
                             }
                         }
                     }
-                    OverviewButtons(connection: connection, showConnection: showConnection, showComputers: showComputers)
-                    HStack(spacing: 10) {
-                        if layout.pages.count > 1 {
-                            Button(action: togglePagePause) {
-                                Label(pagePaused ? L("Resume Page Switching") : L("Hold This Page"),
-                                      systemImage: pagePaused ? "play.circle" : "pause.circle")
-                            }
-                            .tint(pagePaused ? .orange : nil)
-                            .accessibilityIdentifier("overview-page-pause")
-                        }
-                        NavigationLink {
-                            InboxView(events: connection.events)
-                        } label: {
-                            Label(connection.events.inbox.isEmpty ? L("Notifications") : L("Notifications (\(connection.events.inbox.entries.count))"),
-                                  systemImage: "tray")
-                        }
-                        .accessibilityIdentifier("overview-inbox")
-                        Button(action: toggleAOD) {
-                            Label(aodOn ? L("Always On: On") : L("Always On"), systemImage: aodOn ? "moon.fill" : "moon")
-                        }
-                        .tint(aodOn ? .indigo : nil)
-                        .accessibilityIdentifier("overview-aod")
-                    }
-                    .buttonStyle(.bordered)
+                    .listRowBackground(Color.clear)
+                    // Clear of the section's rounded corners, which clip the row.
+                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
                 }
-                .padding()
+                Section {
+                    if layout.pages.count > 1 {
+                        Button(action: togglePagePause) {
+                            OverviewRow(title: pagePaused ? L("Resume Page Switching") : L("Hold This Page"),
+                                        symbol: pagePaused ? "play.circle" : "pause.circle", active: pagePaused)
+                        }
+                        .accessibilityIdentifier("overview-page-pause")
+                    }
+                    OverviewRulesRow(connection: connection)
+                    Button(action: toggleAOD) {
+                        OverviewRow(title: aodOn ? L("Always On: On") : L("Always On"), symbol: aodOn ? "moon.fill" : "moon", active: aodOn)
+                    }
+                    .accessibilityIdentifier("overview-aod")
+                }
+                Section {
+                    NavigationLink {
+                        InboxView(events: connection.events)
+                    } label: {
+                        OverviewRow(title: connection.events.inbox.isEmpty ? L("Notifications")
+                                        : L("Notifications (\(connection.events.inbox.entries.count))"), symbol: "tray")
+                    }
+                    .accessibilityIdentifier("overview-inbox")
+                    Button(action: showConnection) { OverviewRow(title: L("Connection"), symbol: "wifi") }
+                        .accessibilityIdentifier("overview-connection")
+                    if connection.bridge.settings?.supported == true {
+                        // The macOS phone bridge's card is on the connection sheet.
+                        Button(action: showConnection) { OverviewRow(title: L("Phone Bridge"), symbol: "doc.on.clipboard") }
+                            .accessibilityIdentifier("overview-bridge")
+                    }
+                    Button(action: showComputers) { OverviewRow(title: L("Computers"), symbol: "desktopcomputer") }
+                        .accessibilityIdentifier("overview-computers")
+                }
             }
+            .listStyle(.insetGrouped)
             .navigationTitle("Pages")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -84,15 +95,15 @@ private struct PageThumbnail: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
-                PanelGridLayout(cols: grid.cols, rows: grid.rows, spacing: 2) {
+                PanelGridLayout(cols: grid.cols, rows: grid.rows, spacing: 3) {
                     ForEach(page.widgets.indices, id: \.self) { i in
                         let widget = page.widgets[i]
                         if let rect = PanelGrid.landscapePlace(widget, cols: grid.cols, rows: grid.rows) {
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
                                 .fill(Color(.tertiarySystemFill))
                                 .overlay {
                                     Image(systemName: WidgetCatalog.type(widget.type)?.category.symbol ?? "square.dashed")
-                                        .font(.system(size: 9))
+                                        .font(.system(size: 10))
                                         .foregroundStyle(.secondary)
                                 }
                                 .gridPlace(rect)
@@ -100,11 +111,11 @@ private struct PageThumbnail: View {
                     }
                 }
                 .aspectRatio(PanelGrid.phoneAspect * 6 / Double(grid.rows), contentMode: .fit)
-                .padding(6)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .padding(8)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 3)
                 }
                 HStack(spacing: 4) {
                     Text(verbatim: "\(index + 1)").foregroundStyle(.secondary).monospacedDigit()
@@ -121,10 +132,25 @@ private struct PageThumbnail: View {
     }
 }
 
-private struct OverviewButtons: View {
+/// One row of the sheet's lists: a tinted symbol and its title.
+private struct OverviewRow: View {
+    let title: String
+    let symbol: String
+    /// The switch this row stands for is on.
+    var active = false
+
+    var body: some View {
+        Label {
+            Text(title).foregroundStyle(Color.primary)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(active ? AnyShapeStyle(.orange) : AnyShapeStyle(.tint))
+        }
+    }
+}
+
+/// Pauses this computer's rules for an hour or resumes them, while it is online.
+private struct OverviewRulesRow: View {
     let connection: HostConnection
-    let showConnection: () -> Void
-    let showComputers: () -> Void
     @State private var sending = false
     @State private var answered: Date??
     @State private var failure: String?
@@ -133,40 +159,19 @@ private struct OverviewButtons: View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
             let online = connection.phase(at: context.date) == .online
             let pausedUntil = pausedUntil(now: context.date)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    if online {
-                        Button {
-                            toggleRules(resume: pausedUntil != nil)
-                        } label: {
-                            if let pausedUntil {
-                                Label(L("Rules paused until \(pausedUntil.formatted(date: .omitted, time: .shortened))"),
-                                      systemImage: "play.fill")
-                            } else {
-                                Label("Pause Rules for 1 Hour", systemImage: "pause.fill")
-                            }
-                        }
-                        .disabled(sending)
-                        .tint(pausedUntil != nil ? .orange : nil)
-                        .accessibilityIdentifier("overview-rules")
+            VStack(alignment: .leading, spacing: 4) {
+                Button {
+                    toggleRules(resume: pausedUntil != nil)
+                } label: {
+                    if let pausedUntil {
+                        OverviewRow(title: L("Rules paused until \(pausedUntil.formatted(date: .omitted, time: .shortened))"),
+                                    symbol: "play.fill", active: true)
+                    } else {
+                        OverviewRow(title: L("Pause Rules for 1 Hour"), symbol: "pause.fill")
                     }
-                    Button(action: showConnection) {
-                        Label("Connection", systemImage: "wifi")
-                    }
-                    .accessibilityIdentifier("overview-connection")
-                    if connection.bridge.settings?.supported == true {
-                        // The macOS phone bridge's card is on the connection sheet.
-                        Button(action: showConnection) {
-                            Label("Phone Bridge", systemImage: "doc.on.clipboard")
-                        }
-                        .accessibilityIdentifier("overview-bridge")
-                    }
-                    Button(action: showComputers) {
-                        Label("Computers", systemImage: "desktopcomputer")
-                    }
-                    .accessibilityIdentifier("overview-computers")
                 }
-                .buttonStyle(.bordered)
+                .disabled(sending || !online)
+                .accessibilityIdentifier("overview-rules")
                 if let failure {
                     Text(failure).font(.footnote).foregroundStyle(.secondary)
                 }

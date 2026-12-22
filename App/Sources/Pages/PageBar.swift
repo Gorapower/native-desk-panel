@@ -19,55 +19,80 @@ struct PageBar: View {
 
     /// Width of a page tab in a bar down the left or right edge.
     static let verticalTabWidth: CGFloat = 58
+    /// The height of the floating controls. Their touch targets reach further, to `hitSize`.
+    private static let height: CGFloat = 32
+    private static let hitSize: CGFloat = 44
 
     var body: some View {
-        stack {
-            if pages.count > 1 {
-                if expanded {
-                    ScrollView(vertical ? .vertical : .horizontal, showsIndicators: false) {
-                        stack { ForEach(pages.indices, id: \.self) { barButton($0) } }
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                } else {
-                    ViewThatFits(in: vertical ? .vertical : .horizontal) {
-                        stack { ForEach(pages.indices, id: \.self) { dot($0) } }
-                        counter
-                    }
+        FloatingGroup {
+            stack(spacing: 8) {
+                if pages.count > 1 { pageControl }
+                Button(action: openOverview) {
+                    Image(systemName: "square.grid.2x2")
+                        .font(.footnote.weight(.semibold))
+                        .frame(width: Self.height, height: Self.height)
+                        .floatingSurface(in: Circle(), interactive: true)
+                        .padding((Self.hitSize - Self.height) / 2)
+                        .contentShape(Rectangle())
+                        .padding(-(Self.hitSize - Self.height) / 2)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Overview")
+                .accessibilityIdentifier("overview-button")
             }
-            Button(action: openOverview) {
-                Image(systemName: "square.grid.2x2")
-                    .font(.footnote.weight(.semibold))
-                    .frame(width: 30, height: 30)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Overview")
-            .accessibilityIdentifier("overview-button")
         }
-        .padding(.horizontal, vertical ? 4 : 10)
-        .padding(.vertical, vertical ? 10 : 2)
-        .background(.ultraThinMaterial, in: Capsule())
+        // The floating controls keep their size; larger text would cover the cards.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in touched() })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("page-bar")
     }
 
     @ViewBuilder
-    private func stack<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        if vertical {
-            VStack(spacing: 2, content: content)
+    private var pageControl: some View {
+        if expanded {
+            ScrollView(vertical ? .vertical : .horizontal, showsIndicators: false) {
+                stack(spacing: 2) { ForEach(pages.indices, id: \.self) { barButton($0) } }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .padding(3)
+            .clipShape(barShape)
+            .floatingSurface(in: barShape)
         } else {
-            HStack(spacing: 2, content: content)
+            ViewThatFits(in: vertical ? .vertical : .horizontal) {
+                stack(spacing: 0) { ForEach(pages.indices, id: \.self) { dot($0) } }
+                    .padding(vertical ? .vertical : .horizontal, 6)
+                counter
+            }
+            .frame(width: vertical ? Self.height : nil, height: vertical ? nil : Self.height)
+            .floatingSurface(interactive: true)
         }
+    }
+
+    private var barShape: RoundedRectangle { RoundedRectangle(cornerRadius: 20, style: .continuous) }
+
+    @ViewBuilder
+    private func stack<Content: View>(spacing: CGFloat, @ViewBuilder _ content: () -> Content) -> some View {
+        if vertical {
+            VStack(spacing: spacing, content: content)
+        } else {
+            HStack(spacing: spacing, content: content)
+        }
+    }
+
+    /// A dot's or a chevron's share of the bar: `length` along it, touchable a little beyond its sides.
+    private func target(_ content: some View, length: CGFloat) -> some View {
+        content
+            .frame(width: vertical ? Self.hitSize : length, height: vertical ? length : Self.hitSize)
+            .contentShape(Rectangle())
+            .padding(vertical ? .horizontal : .vertical, -(Self.hitSize - Self.height) / 2)
     }
 
     private func dot(_ index: Int) -> some View {
         Button { select(index) } label: {
-            Circle()
-                .fill(index == current ? Color.primary : Color.secondary.opacity(0.45))
-                .frame(width: index == current ? 8 : 6, height: index == current ? 8 : 6)
-                .frame(width: 14, height: 28)
-                .contentShape(Rectangle())
+            target(Circle()
+                .fill(Color.primary.opacity(index == current ? 0.9 : 0.25))
+                .frame(width: 8, height: 8), length: 18)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(pageLabel(index))
@@ -77,19 +102,20 @@ struct PageBar: View {
 
     /// Used when the dots do not fit: "3 / 33" with previous and next.
     private var counter: some View {
-        stack {
+        stack(spacing: 0) {
             Button { select((current - 1 + pages.count) % pages.count) } label: {
-                Image(systemName: vertical ? "chevron.up" : "chevron.left").frame(width: 28, height: 28)
+                target(Image(systemName: vertical ? "chevron.up" : "chevron.backward"), length: 38)
             }
             .accessibilityLabel("Previous Page")
             Text(verbatim: "\(current + 1) / \(pages.count)")
-                .font(.footnote.monospacedDigit())
+                .monospacedDigit()
                 .fixedSize()
             Button { select((current + 1) % pages.count) } label: {
-                Image(systemName: vertical ? "chevron.down" : "chevron.right").frame(width: 28, height: 28)
+                target(Image(systemName: vertical ? "chevron.down" : "chevron.forward"), length: 38)
             }
             .accessibilityLabel("Next Page")
         }
+        .font(.footnote.weight(.semibold))
         .buttonStyle(.plain)
         .accessibilityIdentifier("page-counter")
     }
@@ -104,21 +130,25 @@ struct PageBar: View {
                     // Down an edge: the icon above a short name, like the upstream side bar.
                     VStack(spacing: 2) {
                         if !page.icon.isEmpty { Text(page.icon) }
-                        title.font(.caption2.weight(selected ? .semibold : .regular))
+                        title.font(.caption.weight(selected ? .semibold : .regular))
                     }
-                    .frame(width: PageBar.verticalTabWidth)
+                    .padding(.vertical, 6)
+                    .frame(width: PageBar.verticalTabWidth - 6)
+                    .frame(minHeight: Self.hitSize)
                 } else {
                     HStack(spacing: 4) {
                         if !page.icon.isEmpty { Text(page.icon) }
                         title
                     }
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: Self.height - 6)
                 }
             }
             .font(.footnote.weight(selected ? .semibold : .regular))
-            .padding(.vertical, 6)
-            .background(selected ? Color.accentColor.opacity(0.2) : .clear, in: Capsule())
-            .contentShape(Capsule())
+            .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .background(selected ? AnyShapeStyle(.primary.opacity(0.1)) : AnyShapeStyle(.clear),
+                        in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(pageLabel(index))
@@ -145,8 +175,8 @@ struct PageTitleFlash: View {
         }
         .font(.subheadline.weight(.semibold))
         .padding(.horizontal, 14)
-        .padding(.vertical, 7)
-        .background(.regularMaterial, in: Capsule())
+        .padding(.vertical, 8)
+        .floatingSurface()
         .accessibilityIdentifier("page-title-flash")
     }
 }

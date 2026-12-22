@@ -7,6 +7,7 @@ import UIKit
 /// Hacker News (`hackernews`): the top stories, as many as fit, every 15 minutes.
 struct HackerNewsWidget: View {
     let context: WidgetContext
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 33
 
     var body: some View {
         let feed = HackerNews.feed(host: context.connection.id)
@@ -15,8 +16,10 @@ struct HackerNewsWidget: View {
                 WebTitle(text: "Hacker News", trailing: feed.fetchedAt.map { SkyFormat.ago($0, now: timeline.date) })
                 GeometryReader { geometry in
                     if let stories = feed.value, !stories.isEmpty {
+                        // `rows(height:)` counts rows of 33 points under a 30-point title.
+                        let fit = HackerNews.rows(height: geometry.size.height * 33 / rowHeight + 30)
                         VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(stories.prefix(HackerNews.rows(height: geometry.size.height + 30)).enumerated()),
+                            ForEach(Array(stories.prefix(fit).enumerated()),
                                     id: \.element.id) { index, story in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(verbatim: "\(index + 1)").font(.caption.weight(.bold).monospacedDigit())
@@ -26,7 +29,7 @@ struct HackerNewsWidget: View {
                                         Text(story.meta).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                                     }
                                 }
-                                .frame(height: 33, alignment: .leading)
+                                .frame(height: rowHeight, alignment: .leading)
                             }
                         }
                     } else {

@@ -73,25 +73,14 @@ struct BatteryReminderCard: View {
 
     var body: some View {
         if let card = controller.reminder.card {
-            HStack(spacing: 10) {
-                Image(systemName: card.kind == .unplug ? "powerplug" : "battery.25percent")
-                    .font(.title3)
-                    .foregroundStyle(card.kind == .unplug ? .orange : .red)
-                Text(card.message)
-                    .font(.subheadline.weight(.semibold))
-                    .accessibilityIdentifier("battery-reminder-text")
-                Spacer(minLength: 4)
+            FloatingBanner(symbol: card.kind == .unplug ? "powerplug" : "battery.25percent",
+                           tint: card.kind == .unplug ? .orange : .red, title: card.message) {
                 Button("Snooze") { controller.snooze() }
-                    .buttonStyle(.bordered)
                 Button("Mute") { controller.mute() }
-                    .buttonStyle(.bordered)
             }
-            .padding(12)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .frame(maxWidth: 480)
             .padding(.horizontal, 16)
             .padding(.bottom, 28)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .floatingTransition(from: .bottom)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Battery reminder")
             .accessibilityIdentifier("battery-reminder")

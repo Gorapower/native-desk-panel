@@ -14,7 +14,7 @@ struct EventOverlays: View {
                 if let toast = controller.toast {
                     NotificationToast(notification: toast.notification) { controller.dismissToast() }
                         .id(toast.id)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .floatingTransition(from: .top)
                 }
                 if controller.isPagePaused {
                     PagePauseBadge { controller.togglePagePause() }
@@ -25,7 +25,7 @@ struct EventOverlays: View {
                 case let .countdown(request, until, total, more)?:
                     SwitchCountdownCard(request: request, target: label(request), until: until, total: total, more: more,
                                         stay: { controller.stay(request) }, go: { controller.go(request) })
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .floatingTransition(from: .bottom)
                 case let .waiting(request, reason, more)?:
                     SwitchWaitingChip(request: request, target: label(request), reason: reason, more: more,
                                       dismiss: { controller.stay(request) }, go: { controller.go(request) })
@@ -40,9 +40,9 @@ struct EventOverlays: View {
             .frame(maxWidth: 560)
             if let feedback = controller.pauseFeedback {
                 Image(systemName: feedback.paused ? "pause.fill" : "play.fill")
-                    .font(.system(size: 44, weight: .semibold))
-                    .padding(28)
-                    .background(.ultraThinMaterial, in: Circle())
+                    .font(.largeTitle.weight(.semibold))
+                    .frame(width: 96, height: 96)
+                    .floatingSurface(in: Circle())
                     .id(feedback.id)
                     .transition(.opacity)
                     .allowsHitTesting(false)
@@ -85,6 +85,7 @@ private struct SwitchCountdownCard: View {
     let more: Int
     let stay: () -> Void
     let go: () -> Void
+    @Environment(\.panelLook) private var look
 
     private var line: String { request.kind == .goto || request.kind == .home ? L("Switching to \(target)") : L("Back to \(target)") }
 
@@ -95,20 +96,15 @@ private struct SwitchCountdownCard: View {
 
     private func summary(left: TimeInterval) -> some View {
         HStack(spacing: 14) {
-            ZStack {
-                Circle().stroke(.quaternary, lineWidth: 4)
-                Circle()
-                    .trim(from: 0, to: total > 0 ? left / total : 0)
-                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(verbatim: "\(max(1, Int(left.rounded(.up))))")
-                    .font(.title3.weight(.semibold).monospacedDigit())
+            Gauge(value: total > 0 ? min(left / total, 1) : 0) { EmptyView() } currentValueLabel: {
+                Text(verbatim: "\(max(1, Int(left.rounded(.up))))").font(.headline.monospacedDigit())
             }
+            .gaugeStyle(RingGaugeStyle(tint: look.accentColor))
             .frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 2) {
-                Text(request.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(request.title).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                 Text(line).font(.headline).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                if let detail { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
             }
         }
     }
@@ -116,12 +112,13 @@ private struct SwitchCountdownCard: View {
     private var buttons: some View {
         HStack(spacing: 10) {
             Button("Stay", action: stay)
-                .buttonStyle(.bordered)
+                .neutralButton()
                 .accessibilityIdentifier("switch-stay")
             Button("Go Now", action: go)
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
                 .accessibilityIdentifier("switch-go")
         }
+        .buttonBorderShape(.capsule)
         .fixedSize()
     }
 
@@ -142,9 +139,8 @@ private struct SwitchCountdownCard: View {
                     }
                 }
             }
-            .padding(12)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
+            .padding(16)
+            .floatingSurface(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("switch-countdown")
@@ -172,27 +168,26 @@ private struct SwitchWaitingChip: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.right.square").foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text("\(request.title) → \(target)" + (more > 0 ? " +\(more)" : "")).font(.subheadline.weight(.medium)).lineLimit(1)
-                Text(why).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(why).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 4)
             Button("Go", action: go)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
                 .accessibilityIdentifier("switch-chip-go")
             Button(action: dismiss) {
                 Image(systemName: "xmark")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
             .accessibilityLabel("Dismiss")
             .accessibilityIdentifier("switch-chip-dismiss")
         }
+        .neutralButton()
+        .buttonBorderShape(.capsule)
         .padding(.vertical, 8)
-        .padding(.horizontal, 12)
-        .background(.regularMaterial, in: Capsule())
-        .frame(maxWidth: 420)
+        .padding(.leading, 18)
+        .padding(.trailing, 10)
+        .floatingSurface()
+        .frame(maxWidth: 460)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("switch-waiting")
     }
@@ -205,27 +200,8 @@ struct NotificationToast: View {
 
     var body: some View {
         Button(action: dismiss) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: notification.level.symbol)
-                    .font(.title3)
-                    .foregroundStyle(notification.level.color)
-                VStack(alignment: .leading, spacing: 2) {
-                    if !notification.title.isEmpty {
-                        Text(notification.title).font(.headline).lineLimit(2)
-                    }
-                    if !notification.text.isEmpty {
-                        Text(notification.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(12)
-            .frame(maxWidth: 520, alignment: .leading)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 2).fill(notification.level.color).frame(width: 4).padding(.vertical, 10)
-            }
-            .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
+            FloatingBanner(symbol: notification.level.symbol, tint: notification.level.color,
+                           title: notification.title, message: notification.text)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -241,9 +217,9 @@ private struct PagePauseBadge: View {
         Button(action: resume) {
             Label("Page held", systemImage: "pause.circle.fill")
                 .font(.footnote.weight(.semibold))
-                .padding(.vertical, 6)
-                .padding(.horizontal, 10)
-                .background(.regularMaterial, in: Capsule())
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .floatingSurface(interactive: true)
         }
         .buttonStyle(.plain)
         .accessibilityHint("Resumes automatic page switching")
@@ -282,8 +258,10 @@ struct InboxView: View {
                                        description: Text("Notifications from this computer appear here."))
             }
             ForEach(events.inbox.entries) { entry in
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: entry.shownLevel.symbol).foregroundStyle(entry.shownLevel.color)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(systemName: entry.shownLevel.symbol)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(entry.shownLevel.color)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.title.isEmpty ? entry.text : entry.title).font(.headline)
                         if !entry.title.isEmpty, !entry.text.isEmpty {
@@ -291,7 +269,7 @@ struct InboxView: View {
                         }
                     }
                     Spacer()
-                    Text(entry.at, style: .relative).font(.caption).foregroundStyle(.secondary)
+                    Text(entry.at, style: .relative).font(.footnote).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
             }

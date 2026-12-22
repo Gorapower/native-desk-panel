@@ -13,22 +13,16 @@ struct AppsWidget: View {
     @State private var armGeneration = 0
     @State private var busy: String?
     @State private var banner = SystemBannerState()
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let options = AppsOptions(context.options)
-        VStack(alignment: .leading, spacing: 6) {
-            SystemWidgetHeader(title: options.title.uppercased(with: Localization.locale), trailing: count(options), tint: .indigo)
-            if options.search, list?.supported == true {
-                TextField("Search apps", text: $query)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.footnote)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .accessibilityIdentifier("apps-search")
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            WidgetHeader(title: options.title, symbol: "square.grid.3x3.fill", tint: .indigo, note: count(options))
+            if options.search, list?.supported == true { search }
             content(options)
         }
-        .padding(10)
+        .widgetInsets()
         .overlay(alignment: .bottom) {
             if let message = banner.message { SystemActionBanner(text: message.text, isError: message.isError).padding(6) }
         }
@@ -45,6 +39,20 @@ struct AppsWidget: View {
         .accessibilityIdentifier("system-apps")
     }
 
+    private var search: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+            TextField("Search apps", text: $query)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .accessibilityIdentifier("apps-search")
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 36)
+        .background(Color(.tertiarySystemFill), in: Capsule())
+    }
+
     private func count(_ options: AppsOptions) -> String {
         guard let all = list?.apps, !all.isEmpty else { return "" }
         let shown = list?.filtered(query: query, pinned: options.pinned).count ?? 0
@@ -55,21 +63,25 @@ struct AppsWidget: View {
     private func content(_ options: AppsOptions) -> some View {
         if let list {
             if !list.supported {
-                SystemWidgetNote(text: L("The apps list is available on macOS and Linux computers"), symbol: "square.grid.3x3")
+                WidgetMessage(text: L("The apps list is available on macOS and Linux computers"), symbol: "square.grid.3x3")
             } else {
                 let items = list.filtered(query: query, pinned: options.pinned)
                 if items.isEmpty {
-                    SystemWidgetNote(text: query.isEmpty ? L("No apps found") : L("No apps match \u{201C}\(query)\u{201D}"))
+                    WidgetMessage(text: query.isEmpty ? L("No apps found") : L("No apps match \u{201C}\(query)\u{201D}"), symbol: "magnifyingglass")
                 } else {
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 6)], spacing: 8) {
-                            ForEach(items) { app in tile(app, options: options, canOpen: list.canOpen) }
+                    let columns = max(1, Int((space.size.width - space.insets.leading - space.insets.trailing + 8) / 80))
+                    WidgetRows(data: AppRow.rows(items, columns: columns), scrolls: true) { row in
+                        HStack(alignment: .top, spacing: 8) {
+                            ForEach(row.apps) { app in tile(app, options: options, canOpen: list.canOpen) }
+                            // The last row keeps the columns of the others.
+                            ForEach(row.apps.count..<columns, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                         }
                     }
                 }
             }
         } else {
-            SystemWidgetNote(text: failed ? L("The computer did not answer") : L("Loading…"))
+            WidgetMessage(text: failed ? L("The computer did not answer") : L("Loading…"), symbol: "wifi.exclamationmark",
+                          isLoading: !failed)
         }
     }
 
@@ -78,17 +90,18 @@ struct AppsWidget: View {
         return Button {
             tap(app, options: options, canOpen: canOpen)
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 5) {
                 AppIcon(connection: context.connection, app: app)
                 Text(isArmed ? L("Tap again to open") : app.name)
-                    .font(.caption2)
-                    .lineLimit(2)
+                    .font(.caption)
+                    .lineLimit(2, reservesSpace: true)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(isArmed ? Color.accentColor : .primary)
+                    .foregroundStyle(isArmed ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             }
             .padding(4)
             .frame(maxWidth: .infinity)
-            .background(isArmed ? Color.accentColor.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 10))
+            .background(isArmed ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .opacity(busy == app.id ? 0.5 : 1)
         }
         .buttonStyle(.plain)
@@ -124,6 +137,16 @@ struct AppsWidget: View {
     }
 }
 
+/// One line of the apps grid.
+private struct AppRow: Identifiable {
+    let apps: [CatalogApp]
+    var id: String { apps[0].id }
+
+    static func rows(_ apps: [CatalogApp], columns: Int) -> [AppRow] {
+        stride(from: 0, to: apps.count, by: columns).map { AppRow(apps: Array(apps[$0..<min($0 + columns, apps.count)])) }
+    }
+}
+
 struct AppIcon: View {
     let connection: HostConnection
     let app: CatalogApp
@@ -137,10 +160,10 @@ struct AppIcon: View {
                 Text(String(app.name.prefix(1)).uppercased())
                     .font(.title3.weight(.semibold))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9))
+                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
         }
-        .frame(width: 38, height: 38)
+        .frame(width: 44, height: 44)
         .task(id: app.id) {
             // The first conversion of an icon can outlast the request on a busy computer: try once more later.
             for attempt in 0..<2 where image == nil {
@@ -163,29 +186,35 @@ struct CommandWidget: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SystemWidgetHeader(title: context.text("title", L("Command")).uppercased(with: Localization.locale), tint: .gray)
+            WidgetHeader(title: context.text("title", L("Command")), symbol: "apple.terminal", tint: .secondary)
             Group {
                 if let output {
-                    Text(output.displayText)
-                        .font(output.isShort ? .system(size: 28, weight: .semibold, design: .monospaced) : .system(.caption, design: .monospaced))
-                        .foregroundStyle(output.ok ? Color.primary : Color.red)
-                        .lineLimit(output.isShort ? 1 : nil)
-                        .minimumScaleFactor(output.isShort ? 0.3 : 0.5)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: output.isShort ? .center : .topLeading)
+                    if output.isShort {
+                        WidgetValue(value: output.displayText)
+                            .foregroundStyle(output.ok ? AnyShapeStyle(.primary) : AnyShapeStyle(.red))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    } else {
+                        Text(output.displayText)
+                            .font(.caption)
+                            .fontDesign(.monospaced)
+                            .foregroundStyle(output.ok ? AnyShapeStyle(.primary) : AnyShapeStyle(.red))
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    }
                 } else {
-                    SystemWidgetNote(text: failed ? L("Unavailable") : "…")
+                    WidgetMessage(text: failed ? L("Unavailable") : L("Loading…"), symbol: "exclamationmark.triangle", isLoading: !failed)
                 }
             }
             if let output, output.hasRun {
                 TimelineView(.periodic(from: .now, by: 5)) { timeline in
                     Text(footer(output, now: timeline.date))
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
         }
-        .padding(10)
+        .widgetInsets()
         .contentShape(Rectangle())
         .onTapGesture { runNow() }
         .accessibilityAddTraits(.isButton)
@@ -230,27 +259,25 @@ struct CommandWidget: View {
 /// Device batteries (`batteries`): wireless devices on the computer that report a level, and this device.
 struct BatteriesWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
     @State private var list: BatteryList?
     @State private var failed = false
 
     var body: some View {
         let options = BatteriesOptions(context.options)
         let devices = (list?.devices ?? []) + (options.phone ? thisDevice() : [])
-        VStack(alignment: .leading, spacing: 6) {
-            SystemWidgetHeader(title: options.title.uppercased(with: Localization.locale), tint: .green)
+        VStack(alignment: .leading, spacing: space.isCompact ? 6 : 12) {
+            WidgetHeader(title: options.title, symbol: "battery.100percent", tint: .green)
             if list == nil && devices.isEmpty {
-                SystemWidgetNote(text: failed ? L("The computer did not answer") : L("Loading…"))
+                WidgetMessage(text: failed ? L("The computer did not answer") : L("Loading…"), symbol: "wifi.exclamationmark",
+                              isLoading: !failed)
             } else if devices.isEmpty {
-                SystemWidgetNote(text: L("No wireless devices report a battery level"), symbol: "battery.0percent")
+                WidgetMessage(text: L("No wireless devices report a battery level"), symbol: "battery.0percent")
             } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(spacing: 6) {
-                        ForEach(devices) { device in row(device, low: options.low) }
-                    }
-                }
+                WidgetRows(data: devices, spacing: space.isCompact ? 5 : 12, scrolls: true) { row($0, low: options.low) }
             }
         }
-        .padding(10)
+        .widgetInsets()
         .systemPolling(every: BatteryList.refreshInterval, id: context.key.description) {
             do {
                 list = try await context.connection.read(BatteryList.self, BatteryList.path)
@@ -269,17 +296,9 @@ struct BatteriesWidget: View {
         case .middle: .orange
         case .good: .green
         }
-        return HStack(spacing: 8) {
-            Image(systemName: Self.symbol(d.kind)).frame(width: 20).foregroundStyle(.secondary)
-            Text(d.name).font(.caption).lineLimit(1)
-            SystemBar(fraction: Double(d.level) / 100, tint: color, height: 5).frame(maxWidth: 80)
-            HStack(spacing: 1) {
-                if d.charging == true { Image(systemName: "bolt.fill").font(.caption2).foregroundStyle(.yellow) }
-                Text(verbatim: "\(d.level)%").font(.caption.monospacedDigit().weight(.semibold))
-            }
-            .frame(minWidth: 42, alignment: .trailing)
-        }
-        .accessibilityElement(children: .combine)
+        return MeterRow(title: d.name, value: "\(d.level)%", fraction: Double(d.level) / 100, tint: color,
+                        symbol: d.charging == true ? "bolt.fill" : Self.symbol(d.kind))
+            .accessibilityElement(children: .combine)
     }
 
     static func symbol(_ kind: String) -> String {
@@ -310,36 +329,36 @@ struct BatteriesWidget: View {
 /// OBS streams or records, or a pushed value is on.
 struct OnAirWidget: View {
     let context: WidgetContext
-    var defaultText: LocalizedText = LT("ON AIR")
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let model = OnAirModel(state: context.session.state, push: context.session.push, options: context.options,
-                               defaultText: L(defaultText))
-        VStack(spacing: 4) {
+                               defaultText: L("On Air"))
+        VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Circle().fill(model.isOn ? Color.white : Color.secondary.opacity(0.4)).frame(width: 9, height: 9)
-                Text(model.text)
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
+                if !model.isOn {
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                } else {
+                    if model.mic { Image(systemName: "mic.fill") }
+                    if model.camera { Image(systemName: "video.fill") }
+                    if !model.mic, !model.camera { Image(systemName: "dot.radiowaves.left.and.right") }
+                }
             }
-            HStack(spacing: 6) {
-                if model.mic { Image(systemName: "mic.fill") }
-                if model.camera { Image(systemName: "video.fill") }
-                Text(model.caption).lineLimit(2).multilineTextAlignment(.center)
-            }
-            .font(.caption)
-            .minimumScaleFactor(0.7)
+            .font(space.isCompact ? .title3 : .largeTitle)
+            .accessibilityHidden(true)
+            Spacer(minLength: 0)
+            Text(model.text)
+                .font(space.isCompact ? .headline : .title.bold())
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+            Text(model.caption)
+                .font(.caption)
+                .opacity(model.isOn ? 0.9 : 1)
+                .lineLimit(space.isCompact ? 1 : 2)
         }
-        .foregroundStyle(model.isOn ? Color.white : Color.secondary)
-        .padding(8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(model.isOn ? Color.red.gradient : Color(.secondarySystemGroupedBackground).gradient,
-                    in: RoundedRectangle(cornerRadius: WidgetMetrics.cornerRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: WidgetMetrics.cornerRadius, style: .continuous)
-                .strokeBorder(model.isOn ? Color.red.opacity(0.6) : Color(.separator), lineWidth: model.isOn ? 2 : 0.5)
-        }
+        .foregroundStyle(model.isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+        .widgetInsets()
+        .widgetCard(signal: model.isOn ? .red : nil)
         .animation(.easeInOut(duration: 0.3), value: model.isOn)
         .accessibilityElement(children: .combine)
         .accessibilityValue(model.isOn ? L("On") : L("Off"))

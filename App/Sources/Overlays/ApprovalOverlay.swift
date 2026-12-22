@@ -6,6 +6,7 @@ import SwiftUI
 /// for, on the host this panel shows.
 struct ApprovalOverlay: View {
     let controller: AIPanelController
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var prompts: HostApprovals { controller.connection.prompts }
 
@@ -19,18 +20,18 @@ struct ApprovalOverlay: View {
                 ApprovalCard(prompts: prompts, card: card, host: controller.connection.credentials.name)
                     .id(card.key)
                     .padding(12)
-                    .transition(.scale(scale: 0.96).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
             }
             VStack(spacing: 8) {
                 if let result = prompts.result {
                     ResultNote(result: result) { prompts.clearResult() }
                         .id(result.id)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .floatingTransition(from: .top)
                 }
                 if let toast = controller.toast {
                     NotificationToast(notification: toast.notification) { controller.dismissToast() }
                         .id(toast.id)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .floatingTransition(from: .top)
                 }
                 Spacer(minLength: 0)
             }
@@ -51,12 +52,8 @@ private struct ResultNote: View {
 
     var body: some View {
         Button(action: dismiss) {
-            Label(result.message, systemImage: result.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(result.isError ? Color.orange : Color.green)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(.regularMaterial, in: Capsule())
+            FloatingBanner(symbol: result.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
+                           tint: result.isError ? .orange : .green, title: result.message)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("approval-result")
@@ -69,6 +66,7 @@ struct ApprovalCard: View {
     let card: Approval
     let host: String
 
+    @Environment(\.layoutDirection) private var direction
     @State private var expanded: Bool
     @State private var text = ""
     @FocusState private var textFocused: Bool
@@ -90,28 +88,21 @@ struct ApprovalCard: View {
             let compact = verticalSizeClass == .compact
             Group {
                 if compact {
-                    HStack(alignment: .top, spacing: 16) {
-                        ScrollView { details(queue: queue, now: now) }
-                        ScrollView { answers(queue: queue, now: now, locked: locked) }
-                            .frame(maxWidth: 320)
+                    HStack(alignment: .center, spacing: 20) {
+                        FittingScroll { details(queue: queue, now: now) }
+                        FittingScroll { answers(queue: queue, now: now, locked: locked) }
+                            .frame(maxWidth: 300)
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ScrollView { details(queue: queue, now: now) }
-                            .scrollBounceBehavior(.basedOnSize)
+                    VStack(alignment: .leading, spacing: 18) {
+                        FittingScroll { details(queue: queue, now: now) }
                         answers(queue: queue, now: now, locked: locked)
                     }
                 }
             }
-            .padding(18)
-            .frame(maxWidth: compact ? 860 : 560)
-            .fixedSize(horizontal: false, vertical: !compact)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .strokeBorder(card.highRisk ? Color.red.opacity(0.7) : Color.primary.opacity(0.08), lineWidth: card.highRisk ? 2 : 1)
-            }
-            .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
+            .padding(20)
+            .frame(maxWidth: compact ? 720 : 480)
+            .floatingSurface(in: RoundedRectangle(cornerRadius: 34, style: .continuous))
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("approval-card")
@@ -122,13 +113,13 @@ struct ApprovalCard: View {
     @ViewBuilder
     private func details(queue: ApprovalQueue, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                AgentMark(agent: card.agent, size: 30)
+            HStack(spacing: 12) {
+                AgentMark(agent: card.agent, size: 40)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(card.source.isEmpty ? card.agent.name : card.source).font(.headline)
-                    Text(project).font(.caption.weight(.medium)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(project).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     if !card.cwd.isEmpty {
-                        Text(card.cwd).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                        Text(card.cwd).font(.footnote).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
                     }
                 }
                 Spacer(minLength: 4)
@@ -143,11 +134,8 @@ struct ApprovalCard: View {
             }
             if card.highRisk {
                 Label("High risk", systemImage: "exclamationmark.octagon.fill")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Color.red, in: Capsule())
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.red)
                     .accessibilityIdentifier("approval-high-risk")
             }
             Text(card.tool).font(.title3.weight(.semibold)).lineLimit(3)
@@ -160,20 +148,22 @@ struct ApprovalCard: View {
                     .font(card.kind == .permission ? .callout.monospaced() : .callout)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    // A command reads left to right in every language.
+                    .environment(\.layoutDirection, card.kind == .permission ? .leftToRight : direction)
+                    .padding(12)
+                    .background(.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .accessibilityIdentifier("approval-detail")
                 if clamped != nil {
                     Button(expanded ? L("Show less") : L("Show more")) { expanded.toggle() }
-                        .font(.caption.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                 }
             }
             if card.offersAlways, let pattern = card.alwaysPattern {
-                Text(L("Allow always saves: \(pattern)")).font(.caption).foregroundStyle(.secondary)
+                Text(L("Allow always saves: \(pattern)")).font(.footnote).foregroundStyle(.secondary)
             }
             if let line = timeLine(queue: queue, now: now) {
                 Label(line, systemImage: "terminal")
-                    .font(.caption.monospacedDigit())
+                    .font(.footnote.monospacedDigit())
                     .foregroundStyle(queue.isExpired(card, at: now) ? Color.orange : Color.secondary)
                     .accessibilityIdentifier("approval-time")
             }
@@ -214,14 +204,17 @@ struct ApprovalCard: View {
                             Text(isArmed ? L("Tap again to confirm · \(queue.confirmSecondsLeft(at: now))") : option.label)
                                 .font(.body.weight(.semibold))
                             if let description = option.description, !isArmed {
-                                Text(description).font(.caption).foregroundStyle(.secondary)
+                                Text(description).font(.footnote).foregroundStyle(.secondary)
                             }
                         }
+                        .foregroundStyle(isArmed ? Color.red : .primary)
+                        .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 4)
                     }
                     .buttonStyle(.bordered)
-                    .tint(isArmed ? .red : .accentColor)
+                    .buttonBorderShape(.roundedRectangle(radius: 16))
+                    .tint(isArmed ? .red : .secondary)
                     .disabled(locked)
                     .accessibilityIdentifier("approval-option-\(option.value)")
                 }
@@ -230,22 +223,28 @@ struct ApprovalCard: View {
                 HStack(spacing: 8) {
                     TextField(card.reply ? L("Reply to \(card.agent.name)") : L("Type an answer"), text: $text, axis: .vertical)
                         .lineLimit(1...4)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(.plain)
+                        .fontWeight(.regular)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .frame(minHeight: 44)
+                        .background(.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .focused($textFocused)
                         .submitLabel(.send)
                         .onSubmit(sendText)
                         .disabled(locked)
                         .accessibilityIdentifier("approval-text")
                     Button("Send", action: sendText)
-                        .buttonStyle(.borderedProminent)
+                        .prominentButton()
                         .disabled(locked || ApprovalDecision.typed(text).isEmpty)
                         .accessibilityIdentifier("approval-send")
                 }
             }
             if card.offersSkip {
-                Button(card.reply ? L("Done") : L("Got it")) { tap(.skip) }
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: .infinity)
+                Button { tap(.skip) } label: {
+                    Text(card.reply ? L("Done") : L("Got it")).frame(maxWidth: .infinity)
+                }
+                    .neutralButton()
                     .disabled(locked)
                     .accessibilityIdentifier("approval-skip")
             }
@@ -258,21 +257,21 @@ struct ApprovalCard: View {
                     } label: {
                         Text(isArmed ? L("Tap again to allow always · \(queue.confirmSecondsLeft(at: now))")
                              : left > 0 ? L("Allow Always · \(left)") : L("Allow Always"))
+                            .foregroundStyle(isArmed ? Color.red : .primary)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
                     }
                     .buttonStyle(.bordered)
-                    .tint(isArmed ? .red : .green)
+                    .tint(isArmed ? .red : .secondary)
                     .disabled(locked || left > 0)
                     .accessibilityIdentifier("approval-always")
                 }
                 HStack(spacing: 10) {
-                    Button(role: .destructive) {
+                    Button {
                         tap(.deny)
                     } label: {
-                        Text("Deny").frame(maxWidth: .infinity).padding(.vertical, 8)
+                        Text("Deny").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .neutralButton()
                     .disabled(locked)
                     .accessibilityIdentifier("approval-deny")
                     let isArmed = armed?.decision == .allow
@@ -283,19 +282,19 @@ struct ApprovalCard: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(isArmed || card.highRisk ? .red : .green)
+                    .prominentButton(tint: isArmed || card.highRisk ? .red : nil)
                     .disabled(locked)
                     .accessibilityIdentifier("approval-allow")
                 }
-                .font(.headline)
             }
             if locked, queue.sending == card.key {
                 ProgressView().controlSize(.small)
             }
         }
+        .fontWeight(.semibold)
+        .controlSize(.large)
+        .buttonBorderShape(.capsule)
     }
 
     private func tap(_ decision: ApprovalDecision) {
@@ -311,6 +310,20 @@ struct ApprovalCard: View {
     }
 }
 
+/// Scrolls only when its content is taller than the space there is, and takes no more space than the content.
+private struct FittingScroll<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    @State private var height: CGFloat = .infinity
+
+    var body: some View {
+        ScrollView {
+            content().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: height)
+    }
+}
+
 /// A coding agent's mark: its color and a glyph of this app's own.
 struct AgentMark: View {
     let agent: CodingAgent
@@ -321,7 +334,7 @@ struct AgentMark: View {
             .font(.system(size: size * 0.5, weight: .bold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(agent.color.gradient, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            .background(agent.color, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
             .accessibilityLabel(agent.name)
     }
 }

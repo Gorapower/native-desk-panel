@@ -21,6 +21,6 @@ extension WidgetRegistryGroup {
         WidgetRegistration("command") { context in CommandWidget(context: context) },
         WidgetRegistration("batteries") { context in BatteriesWidget(context: context) },
         WidgetRegistration("onair", bare: true) { context in OnAirWidget(context: context) },
-        WidgetRegistration("meeting-status", bare: true) { context in OnAirWidget(context: context, defaultText: "ON AIR") },
+        WidgetRegistration("meeting-status", bare: true) { context in OnAirWidget(context: context) },
     ])
 }

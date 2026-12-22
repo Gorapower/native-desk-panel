@@ -79,7 +79,7 @@ private struct SessionsSummaryView: View {
     let context: WidgetContext
     @Binding var selected: CodingSession?
 
-    private static let rowHeight: CGFloat = 40
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 40
     private static let rowGap: CGFloat = 6
 
     var body: some View {
@@ -101,10 +101,10 @@ private struct SessionsSummaryView: View {
                 .accessibilityIdentifier("sessions-summary-counts")
                 if !countsOnly {
                     GeometryReader { geo in
-                        let fit = max(0, Int((geo.size.height + Self.rowGap) / (Self.rowHeight + Self.rowGap)))
+                        let fit = max(0, Int((geo.size.height + Self.rowGap) / (rowHeight + Self.rowGap)))
                         VStack(spacing: Self.rowGap) {
                             ForEach(summary.actions.prefix(fit)) { s in
-                                Button { selected = s } label: { SummaryRow(session: s).frame(height: Self.rowHeight) }
+                                Button { selected = s } label: { SummaryRow(session: s).frame(height: rowHeight) }
                                     .buttonStyle(.plain)
                             }
                         }

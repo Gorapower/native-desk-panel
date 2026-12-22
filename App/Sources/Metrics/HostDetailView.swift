@@ -245,7 +245,8 @@ struct StatusBanner: View {
         }
     }
 
-    private var content: (icon: String, title: String, message: String)? {
+    /// Also what the panel shows while its pages wait for the computer.
+    var content: (icon: String, title: String, message: String)? {
         let lastSeen = connection.health.lastSuccessAt.map { L("Last update \(Format.age(now.timeIntervalSince($0))) ago.") } ?? L("No answer yet.")
         switch phase {
         case .online, .connecting:

@@ -22,16 +22,18 @@ struct AppConsoleWidget: View {
 
     var body: some View {
         let model = AppConsoleModel(answer: answer, refused404: refused404, unreachable: unreachable, options: context.options)
-        VStack(alignment: .leading, spacing: 8) {
-            SystemWidgetHeader(title: model.profile?.label.uppercased() ?? L("APP CONSOLE"), tint: .orange)
+        VStack(alignment: .leading, spacing: 10) {
+            WidgetHeader(title: model.profile?.label ?? L("App console"), symbol: "dial.medium", tint: .orange)
             if let profile = model.profile, !profile.keys.isEmpty {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 6)], spacing: 6) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 8)], spacing: 8) {
                     ForEach(Array(profile.keys.enumerated()), id: \.offset) { index, label in
-                        Button(label) { press(AppConsoleModel.keyPath(profile: profile.id, index: index, page: context.page.id,
-                                                                     widget: context.widget.id)) }
+                        Button {
+                            press(AppConsoleModel.keyPath(profile: profile.id, index: index, page: context.page.id,
+                                                          widget: context.widget.id))
+                        } label: {
+                            Text(label).font(.subheadline).lineLimit(1).frame(maxWidth: .infinity, minHeight: 30)
+                        }
                             .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .lineLimit(1)
                             .disabled(!model.keysEnabled)
                     }
                 }
@@ -41,11 +43,11 @@ struct AppConsoleWidget: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             if let message = model.message {
-                SystemWidgetNote(text: message)
+                WidgetMessage(text: message, symbol: "macwindow")
             }
             Spacer(minLength: 0)
         }
-        .padding(10)
+        .widgetInsets()
         .overlay(alignment: .bottom) {
             if let message = banner.message { SystemActionBanner(text: message.text, isError: message.isError).padding(6) }
         }
@@ -84,7 +86,6 @@ struct AppConsoleWidget: View {
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             ZStack {
                 Circle().fill(Color(.tertiarySystemFill))
-                Circle().strokeBorder(Color.orange.opacity(0.5), lineWidth: 2)
                 Capsule().fill(Color.orange).frame(width: 4, height: side * 0.18).offset(y: -side * 0.3)
                     .rotationEffect(.degrees(knobAngle))
                 if profile.dial.press {

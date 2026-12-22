@@ -72,6 +72,24 @@ per host too.
 - **Widgets that leave the screen** are detected by their place in the window, because the pager keeps a neighbouring
   page alive off screen: push-to-talk ends, a power hold is dropped, listening stops and the deck feed stops reading.
 
+## Look
+
+The rules and the shared parts are in [AGENTS.md › Look](../AGENTS.md#look); the reasons:
+
+- **Native by default, the computer's own theme on request.** With nothing set in the config the panel uses the
+  system's fonts, materials and the app's own accent, so it reads as an iOS app and follows light, dark and the
+  accessibility settings. The agent sends its default accent (`#2dd4bf`) even when nobody chose it, so that value on the
+  default theme counts as "not set"; every other theme, accent or appearance value wins as before.
+- **Liquid Glass only above the pages.** Apple reserves it for controls and navigation. Cards stay opaque because
+  numbers must be readable from across a desk and a panel is on for hours; glass over glass blurs both layers. Text
+  surfaces (toast, prompt) are tinted with the card color so the page does not show through the words.
+- **Deployment target stays iOS 17.** Glass sits behind `#available(iOS 26, *)` in one file
+  (`App/Sources/Look/FloatingChrome.swift`) with a system material as the fallback. No iOS 17–25 simulator runtime is
+  installed, so the fallback is compiled but not run.
+- **Type follows the cell, not the device.** Pages keep the stock 12 × 6 grid, so a cell is about 45 pt high on an
+  iPhone and twice that on an iPad. Dynamic Type goes up two steps where cells are large and is capped where they cannot
+  hold more, instead of scaling text by hand in each widget.
+
 ## Platform choices
 
 - **URL scheme (INV-6).** The app registers only `nativedeskpanel`, never `phonebox`: two apps registering one scheme
