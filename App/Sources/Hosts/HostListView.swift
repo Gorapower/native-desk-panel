@@ -115,12 +115,14 @@ private struct SidebarRow<Status: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
-                .frame(width: symbolWidth)
-                .accessibilityHidden(true)
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: symbol)
+                    .font(.title2)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                    .frame(width: symbolWidth)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 status().font(.subheadline).rowDetail()
