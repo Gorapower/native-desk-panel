@@ -63,7 +63,7 @@ private struct BatteryCard: View {
                 ring {
                     VStack(spacing: 0) {
                         FittedText(text: level, styles: [.title, .title3, .headline, .footnote], singleLine: true).monospacedDigit()
-                        if !space.isCompact { bolt.font(.footnote) }
+                        if !space.isCompact { bolt.font(.footnote).dynamicTypeSize(...DynamicTypeSize.xxLarge) }
                     }
                 }
                 .frame(maxWidth: .infinity)

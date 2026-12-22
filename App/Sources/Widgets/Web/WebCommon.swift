@@ -108,7 +108,7 @@ struct PriceRow: View {
                         TrendChart(lines: [Self.line(series, seriesTrend.tint)], showsGrid: false)
                             .frame(maxWidth: 90, minHeight: 18, maxHeight: 30)
                     }
-                    if let detail, space.size.width >= 330 { Text(detail).foregroundStyle(.secondary) }
+                    if let detail, space.size.width >= 330 * priceWidth / 72 { Text(detail).foregroundStyle(.secondary) }
                     Text(price).minimumScaleFactor(0.7).frame(minWidth: space.size.width >= 290 ? priceWidth : nil, alignment: .trailing).layoutPriority(1)
                     Text(percent == nil ? "—" : change)
                         .font(.footnote.weight(.semibold))

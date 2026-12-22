@@ -30,6 +30,11 @@ struct NoteWidget: View {
                 .multilineTextAlignment(.leading)
                 .widgetInsets()
                 .widgetCard(signal: color)
+                .overlay {
+                    if shown.value.isEmpty {
+                        Image(systemName: "square.and.pencil").font(.title2).foregroundStyle(color.readableLabel).opacity(0.5)
+                    }
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -156,6 +161,7 @@ struct ChecklistWidget: View {
     @State private var editing = false
     @Environment(\.panelLook) private var look
     @Environment(\.widgetSpace) private var space
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var storeKey: String { TimeStoreKey.checklist(context.key) }
 
@@ -173,7 +179,7 @@ struct ChecklistWidget: View {
                 let complete = count == items.count && count > 0
                 WidgetHeader(title: context.optionText("title") ?? L("Today"),
                              symbol: complete ? "checkmark.circle.fill" : "checklist", tint: complete ? .green : look.accentColor,
-                             note: space.size.width < 150 ? "" : "\(count) / \(items.count)") {
+                             note: space.size.width < (typeSize > .xLarge ? 230 : 150) ? "" : "\(count) / \(items.count)") {
                     if WidgetEdits.canEdit(widgetID: context.widget.id) {
                         Button {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()

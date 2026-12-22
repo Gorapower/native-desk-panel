@@ -41,12 +41,13 @@ struct SpectrumWidget: View {
                 }
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     if MediaFeed.now - lastFrame > 3 {
-                        Text(answer?.waitingNote ?? L("Waiting for sound…"))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .minimumScaleFactor(0.7)
-                            .accessibilityIdentifier("spectrum-note")
+                        ViewThatFits(in: .vertical) {
+                            Text(answer?.waitingNote ?? L("Waiting for sound…")).multilineTextAlignment(.center)
+                            Image(systemName: "waveform.slash") // a one-row card
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("spectrum-note")
                     }
                 }
             }

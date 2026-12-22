@@ -256,6 +256,7 @@ struct GubaWidget: View {
 
     @Environment(\.panelLook) private var look
     @Environment(\.widgetSpace) private var space
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let options = GubaOptions(options: context.options)
@@ -275,7 +276,7 @@ struct GubaWidget: View {
                             Text(post.title).font(space.isCompact ? .footnote : .subheadline).fontWeight(.medium)
                             if !short {
                                 HStack(spacing: 8) {
-                                    Text(post.author).layoutPriority(-1)
+                                    if typeSize <= .xLarge || space.size.width >= 420 { Text(post.author).layoutPriority(-1) }
                                     Text(post.shortTime)
                                     if space.size.width >= 230 {
                                         Text(L("Reads \(post.reads)"))

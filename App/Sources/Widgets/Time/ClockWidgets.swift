@@ -580,6 +580,7 @@ struct PrayerTimesWidget: View {
                     .font(column ? .title3.weight(.semibold) : .subheadline.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(look.accentColor)
+                    .minimumScaleFactor(0.6)
             }
             .lineLimit(1)
             if next.today.estimated {

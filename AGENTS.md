@@ -167,16 +167,21 @@ reference. The computer's config wins wherever it sets a theme, accent, font, co
 - **Room.** Read `@Environment(\.widgetSpace)` and choose a layout for `isCompact` or `isWide`; do not shrink text to
   fit. Never cut a row or a line of text at the bottom edge: `WidgetRows` shows whole rows only.
 - **Touch and motion.** Every control has a 44 pt target. Animations respect Reduce Motion (`floatingTransition`).
+- **Right to left.** Playback, timer and arrow keys and a song's position keep their left-to-right order.
 - **iOS 17.** Anything newer than iOS 17 needs `#available` and a plain system fallback, inside the shared part.
 
 | To show | Use |
 | --- | --- |
-| Content inside a card | `.widgetInsets()` around the whole widget |
+| Content inside a card | `.widgetInsets()` around the whole widget (`compact: true` for one that needs every point) |
+| Content without a card (a clock, a heading) | `BareWidgetText` |
 | A widget's title line | `WidgetHeader(title:symbol:tint:note:accessory:)` |
 | The main number | `WidgetValue(value:unit:style:)` |
+| A text as large as its room allows | `FittedText(text:styles:weight:singleLine:)` |
 | Loading, empty, error, not available | `WidgetMessage(text:symbol:isLoading:)` |
-| A level | `MeterRow` (name, value, bar), `MeterBar`, or `Gauge` with `RingGaugeStyle(tint:)` |
-| A list | `WidgetRows(data:spacing:scrolls:row:)` |
+| A level | `MeterRow` (name, value, bar), `MeterBar`, or `Gauge` with `RingGaugeStyle(tint:range:)` |
+| A list | `WidgetRows(data:spacing:scrolls:row:)`, with `IndexedRow` for values without an identity |
+| A button in a card | `RoundControl(symbol:label:prominent:tint:size:)`, or `CapsuleControlStyle` for a short text |
+| A slider in a card | `Slider` with `barSlider()` |
 | History | `TrendChart(lines:showsGrid:axisLabel:)` |
 | A toast, banner or reminder | `FloatingBanner(symbol:tint:title:message:footnote:actions:)` with `floatingTransition(from:)` |
 | Another floating control or panel | `floatingSurface(in:interactive:)`, neighbours in a `FloatingGroup` |

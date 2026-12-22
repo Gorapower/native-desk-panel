@@ -43,6 +43,8 @@ struct CustomHTMLWidget: View {
         case let .page(url):
             CustomHTMLView(mode: .page(url), connection: context.connection, payloads: [:], route: route, problem: show)
                 .id(url.absoluteString)
+        case let .html(html) where html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty:
+            WidgetMessage(text: L("Custom HTML"), symbol: "chevron.left.forwardslash.chevron.right").widgetInsets()
         case let .html(html):
             let weather = context.weatherFeed
             CustomHTMLView(mode: .html(html), connection: context.connection,

@@ -194,6 +194,7 @@ struct VolumeWidget: View {
             Image(systemName: symbol)
         }
         .font(space.isCompact ? .footnote : .body)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge) // symbols only: larger ones would push the card out of its cells
         .buttonStyle(CapsuleControlStyle(tint: .secondary, minHeight: space.isCompact ? 26 : 40))
         .frame(maxHeight: space.isCompact ? 32 : 44)
         .disabled(!usable || feed.isBusy(op.rawValue))
