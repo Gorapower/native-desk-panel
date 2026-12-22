@@ -22,6 +22,7 @@ final class ProcessFeed {
 /// Top processes (`topprocs`): the few heaviest apps, compact. A tap opens that app's instances.
 struct TopProcessesWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
     @State private var feed = ProcessFeed()
     @State private var selected: ProcessGroup?
 
@@ -29,34 +30,19 @@ struct TopProcessesWidget: View {
 
     var body: some View {
         let pc = context.session.state?.pc
-        GeometryReader { geo in
-            VStack(alignment: .leading, spacing: 4) {
-                SystemWidgetHeader(title: title(pc), tint: .pink)
-                if let list = feed.list, !list.groups.isEmpty {
-                    let count = max(1, Int((geo.size.height - 40) / 24))
-                    ForEach(list.top(count, by: sort)) { group in
-                        Button { selected = group } label: {
-                            HStack(spacing: 6) {
-                                ProcessIcon(connection: context.connection, group: group, size: 16)
-                                Text(group.title + (group.count > 1 ? " ×\(group.count)" : ""))
-                                    .font(.caption)
-                                    .lineLimit(1)
-                                Spacer(minLength: 4)
-                                Text(sort == .mem ? SystemFormat.memory(megabytes: group.memMb) : String(format: "%.1f%%", group.cpu))
-                                    .font(.caption.monospacedDigit().weight(.semibold))
-                            }
-                            .frame(height: 20)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    Spacer(minLength: 0)
-                } else {
-                    SystemWidgetNote(text: feed.failed && feed.list == nil ? L("The computer did not answer") : L("Measuring…"))
+        VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
+            WidgetHeader(title: sort == .mem ? L("Top Memory") : L("Top CPU"), symbol: "list.number", tint: .pink, note: note(pc))
+            if let list = feed.list, !list.groups.isEmpty {
+                WidgetRows(data: list.top(20, by: sort), spacing: space.isCompact ? 4 : 6) { group in
+                    Button { selected = group } label: { row(group) }.buttonStyle(.plain)
                 }
+            } else if feed.failed, feed.list == nil {
+                WidgetMessage(text: L("The computer did not answer"), symbol: "wifi.exclamationmark")
+            } else {
+                WidgetMessage(text: L("Measuring…"), isLoading: true)
             }
-            .padding(10)
         }
+        .widgetInsets()
         .systemPolling(every: 2, id: context.key.description) { await feed.load(from: context.connection) }
         .sheet(item: $selected) { group in
             ProcessSheet(connection: context.connection, group: group,
@@ -65,13 +51,27 @@ struct TopProcessesWidget: View {
         .accessibilityIdentifier("system-topprocs")
     }
 
-    private func title(_ pc: PCSnapshot?) -> String {
-        if sort == .mem {
-            guard let used = pc?.ramUsedGb, let total = pc?.ramTotalGb, total > 0 else { return L("TOP MEMORY") }
-            return L("TOP MEMORY") + " (\(Int((used / total * 100).rounded()))% · \(SystemFormat.whole(used))/\(SystemFormat.whole(total)) GB)"
+    private func row(_ group: ProcessGroup) -> some View {
+        HStack(spacing: 8) {
+            ProcessIcon(connection: context.connection, group: group, size: space.isCompact ? 20 : 28)
+            Text(group.title).lineLimit(1)
+            if group.count > 1 { Text(verbatim: "×\(group.count)").font(.caption).foregroundStyle(.secondary) }
+            Spacer(minLength: 4)
+            Text(sort == .mem ? SystemFormat.memory(megabytes: group.memMb) : String(format: "%.1f%%", group.cpu))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
         }
-        guard let cpu = pc?.cpu else { return L("TOP CPU") }
-        return L("TOP CPU") + " (\(Int(cpu.rounded()))%)"
+        .font(.footnote)
+        .frame(minHeight: space.isCompact ? 22 : 38)
+        .contentShape(Rectangle())
+    }
+
+    private func note(_ pc: PCSnapshot?) -> String {
+        if sort == .mem {
+            guard let used = pc?.ramUsedGb, let total = pc?.ramTotalGb, total > 0 else { return "" }
+            return "\(Int((used / total * 100).rounded()))% · \(SystemFormat.whole(used)) / \(SystemFormat.whole(total)) GB"
+        }
+        return pc?.cpu.map { "\(Int($0.rounded()))%" } ?? ""
     }
 }
 
@@ -79,35 +79,36 @@ struct TopProcessesWidget: View {
 /// when this widget allows it.
 struct ProcessesWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
     @State private var feed = ProcessFeed()
     @State private var selected: ProcessGroup?
+
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 44
 
     private var sortKey: String { "system.processes.sort.\(context.key.agentReference)" }
     private var sort: ProcessList.Sort { context.localStore.value(ProcessList.Sort.self, for: sortKey) ?? .cpu }
 
     var body: some View {
-        GeometryReader { geo in
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text("PROCESSES").font(.caption.weight(.semibold)).foregroundStyle(.pink)
-                    Text(summary(width: geo.size.width)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                    Spacer(minLength: 4)
-                    Picker("Sort", selection: Binding(get: { sort }, set: { context.localStore.set($0, for: sortKey) })) {
-                        Text("CPU").tag(ProcessList.Sort.cpu)
-                        Text("RAM").tag(ProcessList.Sort.mem)
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                    .accessibilityIdentifier("processes-sort")
+        VStack(alignment: .leading, spacing: 10) {
+            WidgetHeader(title: L("Processes"), symbol: "list.bullet.rectangle", tint: .pink, note: summary) {
+                Picker("Sort", selection: Binding(get: { sort }, set: { context.localStore.set($0, for: sortKey) })) {
+                    Text("CPU").tag(ProcessList.Sort.cpu)
+                    Text("RAM").tag(ProcessList.Sort.mem)
                 }
-                if let list = feed.list, !list.groups.isEmpty {
-                    grid(list, size: geo.size)
-                } else {
-                    SystemWidgetNote(text: feed.failed && feed.list == nil ? L("The computer did not answer") : L("Measuring…"))
-                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .padding(.leading, 6)
+                .accessibilityIdentifier("processes-sort")
             }
-            .padding(10)
+            if let list = feed.list, !list.groups.isEmpty {
+                GeometryReader { geo in grid(list, size: geo.size) }
+            } else if feed.failed, feed.list == nil {
+                WidgetMessage(text: L("The computer did not answer"), symbol: "wifi.exclamationmark")
+            } else {
+                WidgetMessage(text: L("Measuring…"), isLoading: true)
+            }
         }
+        .widgetInsets()
         .systemPolling(every: 2, id: context.key.description) { await feed.load(from: context.connection) }
         .sheet(item: $selected) { group in
             ProcessSheet(connection: context.connection, group: group, canEnd: ProcessKillPolicy.allowed(by: context.options))
@@ -115,7 +116,7 @@ struct ProcessesWidget: View {
         .accessibilityIdentifier("system-processes")
     }
 
-    private func summary(width: CGFloat) -> String {
+    private var summary: String {
         guard let list = feed.list else { return "" }
         let pc = context.session.state?.pc
         var load = ""
@@ -123,44 +124,45 @@ struct ProcessesWidget: View {
         if sort == .mem, let used = pc?.ramUsedGb, let total = pc?.ramTotalGb, total > 0 {
             load = "RAM \(Int((used / total * 100).rounded()))% · "
         }
-        return width > 380 ? load + L("\(list.total) processes, \(list.groupCount ?? list.groups.count) apps") : load + "\(list.total)"
+        return space.size.width > 420 ? load + L("\(list.total) processes, \(list.groupCount ?? list.groups.count) apps") : load + "\(list.total)"
     }
 
     private func grid(_ list: ProcessList, size: CGSize) -> some View {
-        let cols = size.width > 460 ? 2 : 1
-        let rows = max(1, Int((size.height - 46) / 40))
+        let cols = size.width > 560 ? 2 : 1
+        let rows = max(1, Int((size.height + 4) / (rowHeight + 4)))
         let shown = list.top(cols * rows, by: sort)
         let top = max(0.1, shown.map { sort == .cpu ? $0.cpu : $0.memMb }.max() ?? 0.1)
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: cols), spacing: 4) {
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 24), count: cols), spacing: 4) {
             ForEach(shown) { group in
                 Button { selected = group } label: { row(group, top: top) }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("process-\(group.name)")
             }
         }
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private func row(_ g: ProcessGroup, top: Double) -> some View {
-        HStack(spacing: 8) {
-            ProcessIcon(connection: context.connection, group: g, size: 22)
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 10) {
+            ProcessIcon(connection: context.connection, group: g, size: 28)
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
                     Text(g.title).font(.subheadline).lineLimit(1)
-                    if g.count > 1 { Text(verbatim: "×\(g.count)").font(.caption2).foregroundStyle(.secondary) }
-                    if g.locked { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary) }
+                    if g.count > 1 { Text(verbatim: "×\(g.count)").font(.caption).foregroundStyle(.secondary) }
+                    if g.locked { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary) }
                 }
-                SystemBar(fraction: (sort == .cpu ? g.cpu : g.memMb) / top, tint: .pink, height: 4)
+                MeterBar(fraction: (sort == .cpu ? g.cpu : g.memMb) / top, tint: .pink)
             }
-            VStack(alignment: .trailing, spacing: 0) {
+            VStack(alignment: .trailing, spacing: 1) {
                 Text(sort == .cpu ? String(format: "%.1f%%", g.cpu) : SystemFormat.memory(megabytes: g.memMb))
-                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .font(.subheadline.weight(.medium))
                 Text(sort == .cpu ? SystemFormat.memory(megabytes: g.memMb) : String(format: "%.1f%%", g.cpu))
-                    .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            .frame(minWidth: 56, alignment: .trailing)
+            .monospacedDigit()
+            .frame(minWidth: 60, alignment: .trailing)
         }
-        .frame(height: 36)
+        .frame(height: rowHeight)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -181,7 +183,7 @@ struct ProcessIcon: View {
                 Text(String(group.title.prefix(1)).uppercased())
                     .font(.system(size: size * 0.55, weight: .semibold))
                     .frame(width: size, height: size)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: size * 0.25))
+                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))
             }
         }
         .frame(width: size, height: size)
@@ -284,7 +286,7 @@ struct ProcessSheet: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
                 Text(String(format: "%.1f%%", i.cpu)).font(.caption.monospacedDigit())
-                Text(SystemFormat.memory(megabytes: i.memMb)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                Text(SystemFormat.memory(megabytes: i.memMb)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
             Button("End", role: .destructive) { confirmPID = i }
                 .buttonStyle(.bordered)

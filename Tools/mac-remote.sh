@@ -21,7 +21,7 @@ MAC_HOST="${MAC_HOST:-gora-macmini}"
 BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached)"
 WORK_VOLUME="/Volumes/Work"
 REMOTE_DIR="${REMOTE_DIR:-${WORK_VOLUME}/Worktrees/remote-builds/native-desk-panel/${BRANCH}}"
-IPHONE_SIM="${IPHONE_SIM:-959D8712-8112-46CA-82AD-C3FB223CB9BC}"   # iPhone 17, iOS 27.3 (shared)
+IPHONE_SIM="${IPHONE_SIM:-EEAC0A19-16A2-4B9D-877C-A3F4CEDF6914}"   # iPhone 18 Pro, iOS 27.3 (shared)
 IPAD_SIM="${IPAD_SIM:-1FB79CDE-D33C-40FF-BE90-728985CE2235}"       # iPad Air 13-inch (M4), iOS 27.3 (shared)
 APP_PATH="build/app/Build/Products/Debug-iphonesimulator/NativeDeskPanel.app"
 

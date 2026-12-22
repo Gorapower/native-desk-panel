@@ -22,23 +22,29 @@ struct PageView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .onLongPressGesture(minimumDuration: 0.55, perform: onLongPress)
-                grid(arrangement)
+                grid(arrangement, size: size)
             }
         }
     }
 
-    private func grid(_ arrangement: PageArrangement) -> some View {
+    private func grid(_ arrangement: PageArrangement, size: CGSize) -> some View {
         let appearance = look.page(page.id)
-        return PanelGridLayout(cols: arrangement.cols, rows: arrangement.rows, spacing: look.spacing(appearance)) {
+        let padding = look.pagePadding(appearance)
+        let layout = PanelGridLayout(cols: arrangement.cols, rows: arrangement.rows, spacing: look.spacing(appearance))
+        let cell = layout.cell(in: CGSize(width: size.width - padding.leading - padding.trailing - reserved.leading - reserved.trailing,
+                                          height: size.height - padding.top - padding.bottom - reserved.top - reserved.bottom))
+        return layout {
             ForEach(arrangement.items) { item in
                 WidgetView(context: WidgetContext(
                     connection: connection, page: page, widget: item.widget,
                     key: WidgetKey(hostID: connection.id, pageID: page.id, widgetID: item.widget.id),
                     place: item.rect, mode: arrangement.mode))
+                .environment(\.widgetSpace, WidgetSpace(size: layout.size(of: item.rect, cell: cell), cell: cell))
                 .gridPlace(item.rect)
             }
         }
-        .padding(look.pagePadding(appearance))
+        .modifier(PageTypeSize(cell: cell))
+        .padding(padding)
         .padding(reserved)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("page-\(page.id)")
@@ -71,16 +77,25 @@ struct PanelGridLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let cols = max(1, self.cols), rows = max(1, self.rows)
-        let cellW = max(0, (bounds.width - spacing * CGFloat(cols - 1)) / CGFloat(cols))
-        let cellH = max(0, (bounds.height - spacing * CGFloat(rows - 1)) / CGFloat(rows))
+        let cell = cell(in: bounds.size)
         for subview in subviews {
             let r = subview[GridPlaceKey.self]
-            let width = CGFloat(r.w) * cellW + CGFloat(max(0, r.w - 1)) * spacing
-            let height = CGFloat(r.h) * cellH + CGFloat(max(0, r.h - 1)) * spacing
-            let origin = CGPoint(x: bounds.minX + CGFloat(r.x) * (cellW + spacing),
-                                 y: bounds.minY + CGFloat(r.y) * (cellH + spacing))
-            subview.place(at: origin, anchor: .topLeading, proposal: ProposedViewSize(width: width, height: height))
+            let origin = CGPoint(x: bounds.minX + CGFloat(r.x) * (cell.width + spacing),
+                                 y: bounds.minY + CGFloat(r.y) * (cell.height + spacing))
+            subview.place(at: origin, anchor: .topLeading, proposal: ProposedViewSize(size(of: r, cell: cell)))
         }
+    }
+
+    /// One cell of the grid filling `size`.
+    func cell(in size: CGSize) -> CGSize {
+        let cols = CGFloat(max(1, cols)), rows = CGFloat(max(1, rows))
+        return CGSize(width: max(0, (size.width - spacing * (cols - 1)) / cols),
+                      height: max(0, (size.height - spacing * (rows - 1)) / rows))
+    }
+
+    /// The size of a widget covering `rect`.
+    func size(of rect: GridRect, cell: CGSize) -> CGSize {
+        CGSize(width: CGFloat(rect.w) * cell.width + CGFloat(max(0, rect.w - 1)) * spacing,
+               height: CGFloat(rect.h) * cell.height + CGFloat(max(0, rect.h - 1)) * spacing)
     }
 }

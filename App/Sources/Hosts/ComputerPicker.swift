@@ -63,30 +63,12 @@ struct FailoverBanner: View {
         if picker.isFailedOver, let pick = picker.pick, let shown = picker.shown,
            let pickName = registry.connection(for: pick)?.credentials.name,
            let shownName = registry.connection(for: shown)?.credentials.name {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "arrow.triangle.swap")
-                    .font(.title3)
-                    .foregroundStyle(.orange)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("Showing \(shownName)"))
-                        .font(.subheadline.bold())
-                    Text(L("\(pickName) has not answered for 30 seconds. This window goes back to it as soon as it answers."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let since = picker.failedOverAt {
-                        Text(L("Since \(since.formatted(date: .omitted, time: .standard))"))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Spacer(minLength: 8)
+            FloatingBanner(symbol: "arrow.triangle.swap", tint: .orange, title: L("Showing \(shownName)"),
+                           message: L("\(pickName) has not answered for 30 seconds. This window goes back to it as soon as it answers."),
+                           footnote: picker.failedOverAt.map { L("Since \($0.formatted(date: .omitted, time: .standard))") } ?? "") {
                 Button("Stay") { picker.select(shown) }
-                    .buttonStyle(.bordered)
                     .accessibilityHint(L("Makes \(shownName) your pick"))
             }
-            .padding(12)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.horizontal)
             .padding(.top, 8)
             .accessibilityElement(children: .combine)

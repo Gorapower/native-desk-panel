@@ -150,6 +150,37 @@ the same way, touching only its own files, so changes to different areas do not 
   simulators in both orientations. `Fixtures/stock-0.10.19/config/all-templates.json` puts all 31 templates on pages
   for a quick look.
 
+## Look
+
+The app looks like a first-party iOS app: system text styles, semantic colors, SF Symbols, system components. Its
+shared parts are in `App/Sources/Look/` (the card itself is `widgetCard()`); use them instead of drawing your own, and
+add a part there only when a second widget needs it. The system widgets (`App/Sources/Widgets/System/`) are the
+reference. The computer's config wins wherever it sets a theme, accent, font, corners, fill, border, shadow or padding.
+
+- **Two layers.** Cards are content: opaque, no glass, no gradient fill, no colored card unless it is a signal
+  (`widgetCard(signal:)`, On Air). What floats above the pages (page bar, toast, banner, prompt, alarm) is one layer of
+  Liquid Glass through `floatingSurface`; controls inside it are `neutralButton()` or `prominentButton()`, never glass.
+- **Text.** Text styles only (`.title` … `.caption`), no fixed point sizes and nothing below `.caption`; sentence case,
+  never all capitals; secondary text in `.secondary`. `PageView` already enlarges the type where cells are large.
+- **Color.** The accent marks what is active or can be tapped. A metric's own color is for its symbol, meter and chart,
+  not its text or its card. Red means a problem or a destructive action.
+- **Room.** Read `@Environment(\.widgetSpace)` and choose a layout for `isCompact` or `isWide`; do not shrink text to
+  fit. Never cut a row or a line of text at the bottom edge: `WidgetRows` shows whole rows only.
+- **Touch and motion.** Every control has a 44 pt target. Animations respect Reduce Motion (`floatingTransition`).
+- **iOS 17.** Anything newer than iOS 17 needs `#available` and a plain system fallback, inside the shared part.
+
+| To show | Use |
+| --- | --- |
+| Content inside a card | `.widgetInsets()` around the whole widget |
+| A widget's title line | `WidgetHeader(title:symbol:tint:note:accessory:)` |
+| The main number | `WidgetValue(value:unit:style:)` |
+| Loading, empty, error, not available | `WidgetMessage(text:symbol:isLoading:)` |
+| A level | `MeterRow` (name, value, bar), `MeterBar`, or `Gauge` with `RingGaugeStyle(tint:)` |
+| A list | `WidgetRows(data:spacing:scrolls:row:)` |
+| History | `TrendChart(lines:showsGrid:axisLabel:)` |
+| A toast, banner or reminder | `FloatingBanner(symbol:tint:title:message:footnote:actions:)` with `floatingTransition(from:)` |
+| Another floating control or panel | `floatingSurface(in:interactive:)`, neighbours in a `FloatingGroup` |
+
 ## Events
 
 Every event a host's `HostSession` delivers (once, in order, `EventSequencer`) goes through that host's
@@ -245,8 +276,12 @@ Run these from the repository root. Linux has no Xcode: build and test on a Mac 
   internal SSD is used only when technically necessary, with the reason written down; the known exceptions are
   simulator device data (`~/Library/Developer/CoreSimulator`) and Xcode's and SwiftPM's own caches. Do not delete or
   move what is already on the internal SSD: a storage audit owns that cleanup.
-- Simulators used for proof (shared by every project, iOS 27.3): iPhone 17 `959D8712-8112-46CA-82AD-C3FB223CB9BC` and
-  iPad Air 13-inch (M4) `1FB79CDE-D33C-40FF-BE90-728985CE2235`. If one is in use, wait and retry; do not create another.
+- Simulators used for proof (shared by every project, iOS 27.3): iPhone 18 Pro `EEAC0A19-16A2-4B9D-877C-A3F4CEDF6914`
+  and iPad Air 13-inch (M4) `1FB79CDE-D33C-40FF-BE90-728985CE2235`. The spare when the iPhone 18 Pro is in use:
+  iPhone 17 `959D8712-8112-46CA-82AD-C3FB223CB9BC` (set `IPHONE_SIM` for the helper). Small-screen check: iPhone 17e
+  `C78BFC21-F2D9-4F5E-8270-33B54A9E11E5`; large phone: iPhone 18 Pro Max. If a device is in use, take the spare or wait
+  and retry; never create, clone, rename, erase or delete one. Uninstall only this app and shut down what you booted.
+  When `device_list` leaves out a simulator that is shut down, boot it first with `xcrun simctl bootstatus <UDID> -b` over SSH.
 
 ### 1. Sync and test
 
@@ -255,7 +290,7 @@ Tools/mac-remote.sh sync       # rsync to /Volumes/Work/Worktrees/remote-builds/
 Tools/mac-remote.sh kit-test   # cd Packages/DeskPanelKit && swift test           (macOS, no simulator)
 Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme NativeDeskPanel (Keychain, app-hosted)
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
-Tools/mac-remote.sh sim-test   # optional: the kit tests again on the iPhone 17 simulator (xcodebuild -scheme DeskPanelKit)
+Tools/mac-remote.sh sim-test   # optional: the kit tests again on the iPhone simulator (xcodebuild -scheme DeskPanelKit)
 ```
 
 Expected: `kit-test` ends with `Executed 600 tests, with 4 tests skipped and 0 failures` (the skipped ones are the

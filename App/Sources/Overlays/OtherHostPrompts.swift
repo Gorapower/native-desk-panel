@@ -22,13 +22,8 @@ struct OtherHostPromptsBanner: View {
                         Button {
                             picker.select(connection.id)
                         } label: {
-                            Label(L("\(connection.credentials.name) is asking for permission (\(count))"),
-                                  systemImage: "hand.raised.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 10)
-                                .background(Color.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            FloatingBanner(symbol: "hand.raised.fill", tint: .orange,
+                                           title: L("\(connection.credentials.name) is asking for permission (\(count))"))
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("other-host-prompts-\(connection.credentials.name)")

@@ -6,28 +6,7 @@ import Foundation
 public enum SystemMetric: String, CaseIterable, Sendable, Codable {
     case cpu, gpu, ram, swap, vram, net, down, up, ping, gputemp, hotspot, gpupower, gpuclock, cputemp, cpupower
 
-    /// The short caption: "CPU", "GPU TEMP".
-    public var label: String {
-        switch self {
-        case .cpu: return "CPU"
-        case .gpu: return "GPU"
-        case .ram: return "RAM"
-        case .swap: return L("SWAP")
-        case .vram: return "VRAM"
-        case .net: return L("NETWORK")
-        case .down: return L("DOWNLOAD")
-        case .up: return L("UPLOAD")
-        case .ping: return L("PING")
-        case .gputemp: return L("GPU TEMP")
-        case .hotspot: return L("HOT SPOT")
-        case .gpupower: return L("GPU POWER")
-        case .gpuclock: return L("GPU CLOCK")
-        case .cputemp: return L("CPU TEMP")
-        case .cpupower: return L("CPU POWER")
-        }
-    }
-
-    /// The long name: "Processor", "GPU temperature".
+    /// The name: "Processor", "GPU temperature".
     public var name: String {
         switch self {
         case .cpu: return L("Processor")

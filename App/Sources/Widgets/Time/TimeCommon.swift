@@ -182,19 +182,12 @@ struct TimeAlertOverlay: View {
                 Button {
                     controller.dismiss()
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(toast.title).font(.subheadline.weight(.semibold))
-                        Text(toast.text).font(.subheadline)
-                    }
-                    .frame(maxWidth: 420, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.green.opacity(0.6)))
+                    FloatingBanner(symbol: "timer", tint: .orange, title: toast.title, message: toast.text)
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 10)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .floatingTransition(from: .top)
                 .accessibilityIdentifier("time-alert-toast")
             }
             Spacer()

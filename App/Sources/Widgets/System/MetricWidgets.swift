@@ -1,50 +1,52 @@
-import Charts
 import DeskPanelKit
 import SwiftUI
 
-/// Metric tile (`stat`): one live value with a sparkline of its recent history.
+/// Metric tile (`stat`): one live value with its recent history, beside the value in a short card and under it in a
+/// tall one.
 struct StatWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
 
     private var metric: SystemMetric { SystemMetric.option(context.options["metric"]) }
 
     var body: some View {
         let state = context.session.state
-        let history = context.session.history.series(metric, last: 90)
         let text = metric.text(in: state)
-        ZStack(alignment: .bottom) {
-            if !history.isEmpty {
-                SystemSparkline(series: history,
-                                maximum: metric.maximum(in: state, history: context.session.history.scaleValues(metric, last: 90)),
-                                tint: metric.tint)
-                    .opacity(0.55)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.top, 24)
+        VStack(alignment: .leading, spacing: 4) {
+            // The share goes before the name is cut.
+            ViewThatFits(in: .horizontal) {
+                WidgetHeader(title: metric.title, symbol: metric.symbol, tint: metric.tint, note: share(state))
+                WidgetHeader(title: metric.title, symbol: metric.symbol, tint: metric.tint)
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(caption(state))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(metric.tint)
-                    .lineLimit(1)
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(text.value)
-                        .font(.system(size: 30, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Text(text.unit).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            if space.isCompact, space.isWide {
+                HStack(alignment: .bottom, spacing: 10) {
+                    reading(state, text: text).layoutPriority(1)
+                    chart(state).padding(.top, 4)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                Text(metric.detail(in: state))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            } else {
+                ViewThatFits(in: .vertical) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        reading(state, text: text)
+                        chart(state).frame(minHeight: 16, idealHeight: 16)
+                    }
+                    // The smallest tile: the detail moves beside the value, or goes where it does not fit.
+                    VStack(alignment: .leading, spacing: 4) {
+                        let value = WidgetValue(value: text.value, unit: text.unit, style: .title3)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                value
+                                Text(metric.detail(in: state)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            value
+                        }
+                        chart(state).frame(minHeight: 16, idealHeight: 16)
+                    }
+                    reading(state, text: text).frame(maxHeight: .infinity, alignment: .bottom)
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(10)
+        .widgetInsets()
         .contentShape(Rectangle())
         .modifier(CPUDetailsOnTap(context: context, enabled: metric == .cpu))
         .accessibilityElement(children: .ignore)
@@ -53,15 +55,29 @@ struct StatWidget: View {
         .accessibilityIdentifier("system-stat-\(metric.rawValue)")
     }
 
-    private func caption(_ state: AgentState?) -> String {
-        guard let pct = metric.percent(in: state) else { return metric.label }
-        return "\(metric.label) (\(Int(pct.rounded()))%)"
+    private func reading(_ state: AgentState?, text: (value: String, unit: String)) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            WidgetValue(value: text.value, unit: text.unit)
+            let detail = metric.detail(in: state)
+            if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+        }
+    }
+
+    private func chart(_ state: AgentState?) -> some View {
+        TrendChart(lines: [metric.trendLine(in: state, history: context.session.history)], showsGrid: !space.isCompact)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// RAM and swap also as a share of their total.
+    private func share(_ state: AgentState?) -> String {
+        metric.percent(in: state).map { "\(Int($0.rounded()))%" } ?? ""
     }
 }
 
-/// Gauge (`gauge`): a ring for one metric, colored by its thresholds.
+/// Gauge (`gauge`): a ring for one metric, colored by its thresholds. A wide card puts the reading beside the ring.
 struct GaugeWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
 
     private var metric: SystemMetric { SystemMetric.option(context.options["metric"]) }
 
@@ -71,43 +87,41 @@ struct GaugeWidget: View {
         let fraction = metric.fraction(in: state, history: values) ?? 0
         let color = metric.level(in: state, history: values).color(otherwise: metric.tint)
         let text = metric.text(in: state)
-        VStack(spacing: 4) {
-            GeometryReader { geo in
-                let side = min(geo.size.width, geo.size.height)
-                let line = max(5, side * 0.09)
-                ZStack {
-                    Circle().stroke(Color(.tertiarySystemFill), lineWidth: line)
-                    Circle()
-                        .trim(from: 0, to: fraction)
-                        .stroke(color.gradient, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .animation(.easeInOut(duration: 0.4), value: fraction)
-                    VStack(spacing: 0) {
-                        Text(text.value)
-                            .font(.system(size: max(10, side * 0.26), weight: .semibold, design: .rounded))
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                        Text(text.unit).font(.system(size: max(8, side * 0.11))).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            WidgetHeader(title: space.size.width < 240 ? metric.shortTitle : metric.title, symbol: metric.symbol, tint: metric.tint)
+            if space.isWide {
+                HStack(alignment: .bottom, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        WidgetValue(value: text.value, unit: text.unit)
+                        detail(state)
                     }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(line * 1.6)
+                    .layoutPriority(1)
+                    ring(fraction, color: color) {
+                        // Not the number beside the ring a second time.
+                        if text.unit != "%" {
+                            ViewThatFits(in: .horizontal) {
+                                Text(verbatim: "\(SystemFormat.whole(fraction * 100))%").font(.footnote.weight(.semibold))
+                                Color.clear
+                            }
+                        }
+                    }
+                    .frame(minWidth: 48, maxWidth: .infinity, alignment: .trailing)
                 }
-                .frame(width: side, height: side)
-                .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            } else {
+                ring(fraction, color: color) {
+                    // A ring too small for "11.3 GB" shows the percentage; the line under it has the amount.
+                    ViewThatFits(in: .horizontal) {
+                        WidgetValue(value: text.value, unit: text.unit, style: space.isCompact ? .footnote : .title)
+                        WidgetValue(value: text.value, unit: text.unit, style: .footnote)
+                        WidgetValue(value: SystemFormat.whole(fraction * 100), unit: "%", style: .footnote)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                detail(state).frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Text(metric.label)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(metric.tint)
-                .lineLimit(1)
-            Text(metric.detail(in: state))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
         }
-        .padding(8)
+        .widgetInsets()
         .contentShape(Rectangle())
         .modifier(CPUDetailsOnTap(context: context, enabled: metric == .cpu))
         .accessibilityElement(children: .ignore)
@@ -115,139 +129,136 @@ struct GaugeWidget: View {
         .accessibilityValue(Text(verbatim: "\(text.value) \(text.unit)"))
         .accessibilityIdentifier("system-gauge-\(metric.rawValue)")
     }
+
+    private func ring(_ fraction: Double, color: Color, @ViewBuilder value: () -> some View) -> some View {
+        Gauge(value: fraction) { EmptyView() } currentValueLabel: {
+            value().monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+        }
+        .gaugeStyle(RingGaugeStyle(tint: color))
+        .frame(maxWidth: 190, maxHeight: 190)
+        .frame(maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func detail(_ state: AgentState?) -> some View {
+        let detail = metric.detail(in: state)
+        if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+    }
 }
 
-/// Chart (`chart`): the last 90 seconds of one or more series.
+/// Chart (`chart`): the last 90 seconds of one or more series. Several series share the header line as their legend.
 struct ChartWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let option = SystemMetric.chartOption(context.options["metrics"])
         let metrics = option.metrics
         let state = context.session.state
-        let history = context.session.history
         let single = metrics.count == 1 ? metrics[0] : nil
-        let isNetwork = metrics.allSatisfy { $0 == .down || $0 == .up }
-        VStack(alignment: .leading, spacing: 4) {
-            SystemWidgetHeader(title: title(metrics, single: single, isNetwork: isNetwork),
-                               trailing: trailing(state, single: single, isNetwork: isNetwork),
-                               tint: metrics[0].tint)
+        VStack(alignment: .leading, spacing: space.isCompact ? 4 : 8) {
             if let single {
-                let text = single.text(in: state)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(text.value)
-                        .font(.system(size: 24, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                    Text(text.unit).font(.caption).foregroundStyle(.secondary)
-                    let detail = single.detail(in: state)
-                    if !detail.isEmpty {
-                        Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                singleHeader(single, state: state)
             } else {
                 legend(metrics, state: state)
             }
-            chart(metrics, state: state, history: history)
-                .frame(maxHeight: .infinity)
+            chart(metrics, state: state).frame(maxHeight: .infinity)
             if !option.unknown.isEmpty {
                 Text(L("Not shown: \(option.unknown.joined(separator: ", "))"))
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
         }
-        .padding(10)
+        .widgetInsets()
         .contentShape(Rectangle())
         .modifier(CPUDetailsOnTap(context: context, enabled: metrics.contains(.cpu)))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("system-chart")
     }
 
-    private func title(_ metrics: [SystemMetric], single: SystemMetric?, isNetwork: Bool) -> String {
-        if let single { return single.name.uppercased(with: Localization.locale) }
-        if isNetwork { return L("NETWORK") }
-        return metrics.map(\.label).joined(separator: " · ")
-    }
-
-    private func trailing(_ state: AgentState?, single: SystemMetric?, isNetwork: Bool) -> String {
-        if let single { return single.title(in: state) ?? "" }
-        if isNetwork, let ping = state?.readings.ping {
-            return L("Ping \(ping.ms.map { "\(Int($0.rounded())) ms" } ?? "—") · loss \(SystemFormat.whole(ping.lossPct ?? 0))%")
+    @ViewBuilder
+    private func singleHeader(_ metric: SystemMetric, state: AgentState?) -> some View {
+        let text = metric.text(in: state)
+        WidgetHeader(title: metric.name, symbol: metric.symbol, tint: metric.tint, note: metric.title(in: state) ?? "")
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            WidgetValue(value: text.value, unit: text.unit, style: space.isCompact ? .title3 : .title)
+            let detail = metric.detail(in: state)
+            if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
         }
-        return ""
     }
 
+    /// Several series: what they are, each with its value and color. Download with upload is "Network", with the last ping.
+    @ViewBuilder
     private func legend(_ metrics: [SystemMetric], state: AgentState?) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { legendItems(metrics, state: state) }
-            VStack(alignment: .leading, spacing: 1) { legendItems(metrics, state: state) }
+        if metrics.allSatisfy({ $0 == .down || $0 == .up }) {
+            WidgetHeader(title: SystemMetric.net.title, symbol: SystemMetric.net.symbol, tint: SystemMetric.net.tint, note: ping(state))
+            HStack(spacing: 14) {
+                ForEach(metrics, id: \.self) { metric in
+                    let text = metric.text(in: state)
+                    HStack(spacing: 4) {
+                        Image(systemName: metric == .down ? "arrow.down" : "arrow.up")
+                            .fontWeight(.bold)
+                            .foregroundStyle(metric.tint)
+                            .accessibilityLabel(metric.name)
+                        Text(verbatim: "\(text.value) \(text.unit)").fontWeight(.semibold).monospacedDigit()
+                    }
+                }
+            }
+            .font(space.isCompact ? .footnote : .subheadline)
+            .lineLimit(1)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { legendItems(metrics, state: state) }
+                if space.isCompact {
+                    // The chart needs the height: names without their values.
+                    HStack(spacing: 14) { legendItems(metrics, state: nil) }
+                } else {
+                    VStack(alignment: .leading, spacing: 1) { legendItems(metrics, state: state) }
+                }
+            }
+            .font(.footnote)
         }
-        .font(.caption.monospacedDigit())
+    }
+
+    private func ping(_ state: AgentState?) -> String {
+        guard let ping = state?.readings.ping else { return "" }
+        return L("Ping \(ping.ms.map { "\(Int($0.rounded())) ms" } ?? "—") · loss \(SystemFormat.whole(ping.lossPct ?? 0))%")
     }
 
     @ViewBuilder
     private func legendItems(_ metrics: [SystemMetric], state: AgentState?) -> some View {
         ForEach(metrics, id: \.self) { metric in
             let text = metric.text(in: state)
-            HStack(spacing: 3) {
-                Circle().fill(metric.tint).frame(width: 6, height: 6)
-                Text(metric == .down ? "↓" : metric == .up ? "↑" : metric.label).foregroundStyle(.secondary)
-                Text(verbatim: "\(text.value) \(text.unit)").fontWeight(.semibold)
+            HStack(spacing: 5) {
+                Circle().fill(metric.tint).frame(width: 8, height: 8)
+                Text(metric.title).fontWeight(.semibold)
+                if state != nil {
+                    Text(verbatim: text.unit == "%" ? "\(text.value)%" : "\(text.value) \(text.unit)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
             }
             .lineLimit(1)
         }
     }
 
     /// One series: its own scale. Several: each drawn against its own maximum (0–100 % of it), like the stock panel.
-    private func chart(_ metrics: [SystemMetric], state: AgentState?, history: MetricsHistory) -> some View {
-        let lines = metrics.map { metric -> ChartLine in
-            let series = history.series(metric, last: 90)
-            return ChartLine(metric: metric, points: series.map { ChartLine.Point(date: $0.date, value: $0.value) },
-                             maximum: metric.maximum(in: state, history: history.scaleValues(metric, last: 90)))
-        }
-        let single = metrics.count == 1
-        return Chart {
-            ForEach(lines) { line in
-                let metric = line.metric, maximum = line.maximum
-                ForEach(line.points) { point in
-                    let y = single ? min(max(point.value, 0), maximum) : min(max(point.value / max(maximum, 0.000_1), 0), 1) * 100
-                    LineMark(x: .value("Time", point.date), y: .value("Value", y), series: .value("Series", metric.rawValue))
-                        .foregroundStyle(metric.tint)
-                        .lineStyle(StrokeStyle(lineWidth: 1.8))
-                        .interpolationMethod(.monotone)
-                    if single {
-                        AreaMark(x: .value("Time", point.date), y: .value("Value", y))
-                            .foregroundStyle(metric.tint.opacity(0.15))
-                            .interpolationMethod(.monotone)
-                    }
-                }
-            }
-        }
-        .chartYScale(domain: 0...(single ? max(lines[0].maximum, 0.000_1) : 100))
-        .chartXAxis(.hidden)
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in
-                AxisGridLine().foregroundStyle(Color(.separator).opacity(0.5))
-            }
-        }
-        .chartLegend(.hidden)
-        .accessibilityHidden(true)
+    private func chart(_ metrics: [SystemMetric], state: AgentState?) -> some View {
+        let history = context.session.history
+        let single = metrics.count == 1 ? metrics[0] : nil
+        return TrendChart(lines: metrics.map { $0.trendLine(in: state, history: history) },
+                          axisLabel: single.map { metric in { metric.axisLabel($0, in: state) } })
     }
 }
 
-private struct ChartLine: Identifiable {
-    struct Point: Identifiable {
-        let date: Date
-        let value: Double
-        var id: Date { date }
+extension SystemMetric {
+    /// The last 90 samples of this metric, for a `TrendChart`.
+    func trendLine(in state: AgentState?, history: MetricsHistory) -> TrendLine {
+        TrendLine(id: rawValue,
+                  points: history.series(self, last: 90).map { TrendLine.Point(date: $0.date, value: $0.value) },
+                  maximum: maximum(in: state, history: history.scaleValues(self, last: 90)), tint: tint)
     }
-
-    let metric: SystemMetric
-    let points: [Point]
-    let maximum: Double
-    var id: SystemMetric { metric }
 }
 
 /// A tap on a CPU tile, gauge or chart shows the per-core readings the computer reports.
@@ -306,7 +317,7 @@ struct CPUDetailsSheet: View {
                                         .font(.caption.monospacedDigit())
                                         .foregroundStyle(.secondary)
                                 }
-                                SystemBar(fraction: (core.load ?? 0) / 100, tint: .blue)
+                                MeterBar(fraction: (core.load ?? 0) / 100, tint: SystemMetric.cpu.tint)
                             }
                             .accessibilityElement(children: .combine)
                         }

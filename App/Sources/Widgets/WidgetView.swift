@@ -27,13 +27,15 @@ struct WidgetView: View {
 extension View {
     /// The standard widget card: a rounded, filled tile the widget draws into, in the host's theme and the
     /// widget's appearance (corners, padding, fill, border, shadow, font).
-    func widgetCard() -> some View {
-        modifier(ThemedCard())
+    /// `signal` fills it with a color that carries the widget's state.
+    func widgetCard(signal: Color? = nil) -> some View {
+        modifier(ThemedCard(signal: signal))
     }
 }
 
 enum WidgetMetrics {
-    static let cornerRadius: CGFloat = 16
+    /// A Home Screen widget's corner.
+    static let cornerRadius: CGFloat = 22
 }
 
 /// Shown for a widget that has no native view: a placeholder until its slice builds it, a note for a type iOS
@@ -69,8 +71,8 @@ struct StandInCard: View {
     var body: some View {
         ViewThatFits(in: .vertical) {
             VStack(spacing: 6) {
-                Image(systemName: symbol).font(.title2)
-                Text(title).font(.headline).multilineTextAlignment(.center).lineLimit(2)
+                Image(systemName: symbol).font(.title2).symbolRenderingMode(.hierarchical)
+                Text(title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center).lineLimit(2)
                 Text(caption).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(2)
             }
             VStack(spacing: 2) {
@@ -83,13 +85,6 @@ struct StandInCard: View {
         .padding(6)
         .minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay {
-            if kind != .placeholder {
-                RoundedRectangle(cornerRadius: WidgetMetrics.cornerRadius, style: .continuous)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    .foregroundStyle(.tertiary)
-            }
-        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: "\(title), \(caption)"))
     }

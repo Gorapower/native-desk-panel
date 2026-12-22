@@ -45,7 +45,23 @@ extension PanelLook {
     var background: Color { theme.background.map(Color.init) ?? Color(.systemGroupedBackground) }
     var surface: Color { theme.surface.map(Color.init) ?? Color(.secondarySystemGroupedBackground) }
     var text: Color { theme.text.map(Color.init) ?? Color(.label) }
-    var accentColor: Color { Color(accent) }
+
+    /// The computer's accent. While it is left at the agent's default on the system theme, the app's own accent
+    /// stands in for it: the same teal, adapted to light, dark and increased contrast.
+    var accentColor: Color { usesAppAccent ? Color("AccentColor") : Color(accent) }
+
+    /// Text and symbols on the accent: white while it keeps a contrast of 3:1, as on the system's own colors, else black.
+    /// With Increase Contrast, whichever of the two stands out more.
+    var onAccent: Color {
+        if usesAppAccent { return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .white }) }
+        let linear = [accent.red, accent.green, accent.blue].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        let luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        return Color(uiColor: UIColor { luminance > ($0.accessibilityContrast == .high ? 0.179 : 0.3) ? .black : .white })
+    }
+
+    private var usesAppAccent: Bool {
+        theme.name == .default && accent == RGBColor(hex: Self.defaultAccentHex)
+    }
 
     /// The color scheme the theme forces, or nil to follow the system.
     var colorScheme: ColorScheme? {
@@ -90,6 +106,9 @@ struct ThemedCard: ViewModifier {
     @Environment(\.panelLook) private var look
     @Environment(\.widgetAppearance) private var appearance
     @Environment(\.widgetFill) private var fill
+    @Environment(\.colorSchemeContrast) private var contrast
+    /// Fills the card with a color that means something (On Air); nil draws the theme's surface.
+    var signal: Color?
 
     func body(content: Content) -> some View {
         let radius = look.cornerRadius(appearance)
@@ -105,7 +124,7 @@ struct ThemedCard: ViewModifier {
             .background { surface(shape) }
             .clipShape(shape)
             .overlay {
-                if look.border(appearance) {
+                if look.border(appearance) || (contrast == .increased && appearance.border == nil) {
                     shape.strokeBorder(borderColor, lineWidth: look.theme.relief == .outlined ? 1 : 0.75)
                 }
             }
@@ -116,22 +135,21 @@ struct ThemedCard: ViewModifier {
 
     @ViewBuilder
     private func surface(_ shape: RoundedRectangle) -> some View {
-        switch appearance.style {
-        case .borderless?:
-            Color.clear
-        case .glass?:
-            shape.fill(.ultraThinMaterial.opacity(0.9 * fill))
-                .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.18), .clear],
-                                                   startPoint: .top, endPoint: .center)))
-        default:
-            shape.fill(look.surface.opacity(fill))
+        if let signal {
+            shape.fill(signal)
+        } else {
+            switch appearance.style {
+            case .borderless?: Color.clear
+            case .glass?: shape.fill(.ultraThinMaterial.opacity(0.9 * fill))
+            default: shape.fill(look.surface.opacity(fill))
+            }
         }
     }
 
     private var borderColor: Color {
         if look.theme.relief == .outlined { return look.accentColor.opacity(0.7) }
         if appearance.style == .glass { return .white.opacity(0.35) }
-        return look.text.opacity(0.18)
+        return look.text.opacity(contrast == .increased ? 0.5 : 0.18)
     }
 
     @ViewBuilder

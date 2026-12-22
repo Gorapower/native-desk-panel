@@ -1,9 +1,9 @@
-import Charts
 import DeskPanelKit
 import SwiftUI
 
-// Shared pieces of the S3 system widgets: colors, headers, meters, sparklines and the polling helper. Everything here
-// reads one host (the widget's `context.connection`); nothing is global.
+// Shared pieces of the S3 system widgets: each metric's color, symbol and name, the polling helper and the note after
+// an action. The headers, values, meters and charts are the app-wide parts in App/Sources/Look/. Everything here reads
+// one host (the widget's `context.connection`); nothing is global.
 
 extension SystemMetric {
     var tint: Color {
@@ -19,22 +19,53 @@ extension SystemMetric {
         case .hotspot: return .pink
         case .gpupower: return .yellow
         case .gpuclock: return .indigo
-        case .cputemp: return Color(red: 0.95, green: 0.45, blue: 0.2)
-        case .cpupower: return Color(red: 0.85, green: 0.65, blue: 0.1)
+        case .cputemp: return .orange
+        case .cpupower: return .yellow
         }
     }
 
     var symbol: String {
         switch self {
         case .cpu: return "cpu"
-        case .gpu, .vram, .gpuclock: return "rectangle.3.group"
+        case .gpu, .vram, .gpuclock: return "display"
         case .ram, .swap: return "memorychip"
-        case .net, .down: return "arrow.down.circle"
+        case .net: return "network"
+        case .down: return "arrow.down.circle"
         case .up: return "arrow.up.circle"
         case .ping: return "wave.3.right"
         case .gputemp, .hotspot, .cputemp: return "thermometer.medium"
         case .gpupower, .cpupower: return "bolt"
         }
+    }
+
+    /// The name in a widget's header or legend: the usual abbreviation where there is one.
+    var title: String {
+        switch self {
+        case .cpu: return "CPU"
+        case .gpu: return "GPU"
+        case .ram: return "RAM"
+        case .vram: return "VRAM"
+        default: return name
+        }
+    }
+
+    /// `title` for a narrow card, where the thermometer and the °C say the rest of "GPU temperature".
+    var shortTitle: String {
+        switch self {
+        case .gputemp: return Self.gpu.title
+        case .cputemp: return Self.cpu.title
+        default: return title
+        }
+    }
+
+    /// `value` on this metric's own scale, for a chart's axis.
+    func axisLabel(_ value: Double, in state: AgentState?) -> String {
+        if isRate {
+            let rate = SystemFormat.rate(value)
+            return value > 0 ? "\(rate.value) \(rate.unit)" : "0"
+        }
+        let unit = unit(in: state)
+        return SystemFormat.whole(value) + (unit == "%" || unit == "°C" ? unit.prefix(1) : "")
     }
 }
 
@@ -46,117 +77,6 @@ extension SystemMetric.Level {
         case .critical: return .red
         }
     }
-}
-
-/// The small caption at the top of a widget, with an optional trailing note.
-struct SystemWidgetHeader: View {
-    let title: String
-    var trailing: String = ""
-    var tint: Color = .secondary
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(tint)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if !trailing.isEmpty {
-                Text(trailing)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-        }
-    }
-}
-
-/// A centered, quiet message filling the widget ("Waiting…", "No GPU data").
-struct SystemWidgetNote: View {
-    let text: String
-    var symbol: String?
-
-    var body: some View {
-        VStack(spacing: 4) {
-            if let symbol { Image(systemName: symbol).font(.title3).foregroundStyle(.tertiary) }
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// A labelled bar: "RAM  20.8 / 30 GB" over a track.
-struct SystemMeterRow: View {
-    let title: String
-    let value: String
-    let fraction: Double
-    let tint: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.caption.weight(.medium)).lineLimit(1)
-                Spacer(minLength: 6)
-                Text(value).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
-            }
-            SystemBar(fraction: fraction, tint: tint)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct SystemBar: View {
-    let fraction: Double
-    let tint: Color
-    var height: CGFloat = 6
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color(.tertiarySystemFill))
-                let f = min(max(fraction.isFinite ? fraction : 0, 0), 1)
-                Capsule().fill(tint.gradient)
-                    .frame(width: f > 0 ? max(geo.size.width * f, height) : 0)
-            }
-        }
-        .frame(height: height)
-        .animation(.easeInOut(duration: 0.35), value: fraction)
-    }
-}
-
-/// One history series as a filled line, scaled 0…`maximum`.
-struct SystemSparkline: View {
-    let series: [(date: Date, value: Double)]
-    let maximum: Double
-    let tint: Color
-    var showsGrid = false
-
-    var body: some View {
-        Chart {
-            ForEach(Array(series.enumerated()), id: \.offset) { _, point in
-                AreaMark(x: .value("Time", point.date), y: .value("Value", clamp(point.value)))
-                    .foregroundStyle(tint.opacity(0.16))
-                    .interpolationMethod(.monotone)
-                LineMark(x: .value("Time", point.date), y: .value("Value", clamp(point.value)))
-                    .foregroundStyle(tint)
-                    .lineStyle(StrokeStyle(lineWidth: 1.6))
-                    .interpolationMethod(.monotone)
-            }
-        }
-        .chartYScale(domain: 0...max(maximum, 0.000_1))
-        .chartXAxis(.hidden)
-        .chartYAxis(showsGrid ? .automatic : .hidden)
-        .chartLegend(.hidden)
-        .accessibilityHidden(true)
-    }
-
-    private func clamp(_ v: Double) -> Double { min(max(v, 0), max(maximum, 0.000_1)) }
 }
 
 /// Runs `body` now and then every `interval` seconds while the widget is on screen and the app is in front. Reads
@@ -192,14 +112,17 @@ struct SystemActionBanner: View {
     let isError: Bool
 
     var body: some View {
-        Label(text, systemImage: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(isError ? Color.red : Color.green)
-            .lineLimit(2)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.regularMaterial, in: Capsule())
-            .accessibilityIdentifier("system-action-banner")
+        Label {
+            Text(text).lineLimit(2)
+        } icon: {
+            Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(isError ? Color.red : Color.green)
+        }
+        .font(.footnote.weight(.medium))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .floatingSurface()
+        .accessibilityIdentifier("system-action-banner")
     }
 }
 
@@ -246,7 +169,7 @@ struct AgentUpdateNoticeView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: WidgetMetrics.cornerRadius, style: .continuous))
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("agent-update-notice")
         }

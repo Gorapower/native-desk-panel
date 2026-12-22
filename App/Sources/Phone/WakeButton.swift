@@ -29,23 +29,20 @@ struct WakeButton: View {
                 Label(waking ? L("Waking…") : L("Wake \(connection.credentials.name)"), systemImage: "power")
                     .font(compact ? .caption.weight(.semibold) : .body.weight(.semibold))
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .controlSize(compact ? .small : .regular)
             .disabled(!phone.wake.canSend(at: now))
             .accessibilityIdentifier("wake-button")
             if let note = note(phone: phone, now: now) {
                 Text(note)
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(compact ? .trailing : .center)
                     .frame(maxWidth: 260, alignment: compact ? .trailing : .center)
                     .accessibilityIdentifier("wake-note")
             }
         }
-        .padding(compact ? 6 : 0)
-        .background {
-            if compact { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.regularMaterial) }
-        }
+        .modifier(CompactSurface(enabled: compact))
     }
 
     private func note(phone: HostPhone, now: Date) -> String? {
@@ -57,5 +54,18 @@ struct WakeButton: View {
             return L("Only direct packets were sent: iOS allows broadcasts with a permission this app does not have yet.")
         }
         return nil
+    }
+}
+
+/// Over the pages the button and its note float together; in the waiting view they stand in the page.
+private struct CompactSurface: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.padding(8).floatingSurface(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        } else {
+            content
+        }
     }
 }
