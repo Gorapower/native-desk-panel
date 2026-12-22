@@ -487,12 +487,13 @@ struct StatusMark: View {
 /// touches either. One higher than the list stays.
 private struct HiddenWhileCut: ViewModifier {
     @State private var isCut = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .opacity(isCut ? 0 : 1)
             .allowsHitTesting(!isCut)
-            .animation(.easeOut(duration: 0.15), value: isCut)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isCut)
             .onGeometryChange(for: Bool.self) { row in
                 guard let shown = row.bounds(of: .scrollView(axis: .vertical)), row.size.height <= shown.height else { return false }
                 return max(shown.minY, row.size.height - shown.maxY) > 2
