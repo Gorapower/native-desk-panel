@@ -4,6 +4,7 @@ import SwiftUI
 /// DailyCounter (`counter`): − and + by the widget's step, Reset; starts from zero each day unless `daily` is off.
 struct CounterWidget: View {
     let context: WidgetContext
+    @Environment(\.widgetSpace) private var space
 
     private var storeKey: String { TimeStoreKey.counter(context.key) }
 
@@ -14,34 +15,54 @@ struct CounterWidget: View {
         TimelineView(.everyMinute) { timeline in
             let today = LocalDay.key(timeline.date)
             let value = (context.localValue(DailyCounter.self, storeKey) ?? DailyCounter(day: today)).current(today: today, daily: daily)
-            VStack(spacing: 6) {
-                HStack {
-                    TimeCardTitle(text: context.optionText("label") ?? L("Counter"))
-                    Button("Reset") { change(to: 0, today: today, daily: daily) }
-                        .font(.caption2.weight(.semibold)).buttonStyle(.plain).foregroundStyle(color)
-                        .accessibilityIdentifier("counter-reset")
-                }
-                Text(DailyCounter.format(value.n))
-                    .font(.system(size: 48, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(color)
-                    .lineLimit(1).minimumScaleFactor(0.3)
-                    .frame(maxHeight: .infinity)
-                    .accessibilityIdentifier("counter-value")
-                HStack(spacing: 14) {
-                    TimeRoundButton(symbol: "minus", label: L("Minus \(DailyCounter.format(step))"), tint: color) {
-                        add(-step, daily: daily)
+            let size: CGFloat = space.isCompact ? 30 : 48
+            let minus = RoundControl(symbol: "minus", label: L("Minus \(DailyCounter.format(step))"), tint: color, size: size) {
+                add(-step, daily: daily)
+            }
+            let plus = RoundControl(symbol: "plus", label: L("Plus \(DailyCounter.format(step))"), prominent: true, tint: color, size: size) {
+                add(step, daily: daily)
+            }
+            VStack(spacing: space.isCompact ? 4 : 12) {
+                WidgetHeader(title: context.optionText("label") ?? L("Counter"), symbol: "number", tint: color, shrinks: true) {
+                    Button { change(to: 0, today: today, daily: daily) } label: {
+                        ViewThatFits(in: .horizontal) {
+                            Text("Reset")
+                            Image(systemName: "arrow.counterclockwise")
+                        }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(color)
+                        .contentShape(Rectangle().inset(by: -14))
                     }
-                    TimeRoundButton(symbol: "plus", label: L("Plus \(DailyCounter.format(step))"), prominent: true, tint: color) {
-                        add(step, daily: daily)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Reset")
+                    .accessibilityIdentifier("counter-reset")
+                }
+                let number = FittedText(text: DailyCounter.format(value.n), styles: [.largeTitle, .title, .title2, .title3, .headline],
+                                        weight: .bold, singleLine: true)
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityIdentifier("counter-value")
+                if space.isWide {
+                    HStack(spacing: 4) {
+                        minus
+                        number
+                        plus
+                    }
+                } else {
+                    number
+                    HStack(spacing: space.isCompact ? 14 : 24) {
+                        minus
+                        plus
                     }
                 }
             }
-            .padding(10)
+            .widgetInsets()
         }
         .accessibilityIdentifier("personal-counter")
     }
 
     private func add(_ delta: Double, daily: Bool) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         let today = LocalDay.key(Date())
         var value = context.localValue(DailyCounter.self, storeKey) ?? DailyCounter(day: today)
         value.add(delta, today: today, daily: daily)
@@ -54,30 +75,38 @@ struct CounterWidget: View {
     }
 }
 
-/// Breathe (`breathe`): a ball that grows on the in-breath and shrinks on the out-breath; tap to start and stop.
+/// Breathe (`breathe`): a ball that grows on the in-breath and shrinks on the out-breath; tap to start and stop. With
+/// Reduce Motion it brightens and fades instead.
 struct BreatheWidget: View {
     let context: WidgetContext
     @State private var start: Date?
+    @Environment(\.widgetSpace) private var space
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let pattern = BreathePattern(options: context.options)
         TimelineView(.periodic(from: .now, by: 0.25)) { timeline in
             let position = start.map { pattern.position(elapsed: timeline.date.timeIntervalSince($0)) }
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [Color.cyan.opacity(0.9), Color.blue.opacity(0.5)], center: .center,
-                                         startRadius: 2, endRadius: 120))
-                    .scaleEffect(scale(position))
+            let layout = space.isWide ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: space.isCompact ? 4 : 12))
+            layout {
+                ball(scale(position))
                     .animation(.easeInOut(duration: position?.seconds ?? 1), value: position?.index)
-                VStack(spacing: 2) {
-                    Text(position.map { phaseName($0.phase) } ?? L("Tap to start")).font(.headline)
-                    if let position { Text(verbatim: "\(position.left)").font(.title2.monospacedDigit()) }
+                    .animation(.easeInOut(duration: 0.6), value: start == nil)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                let words = space.isCompact ? AnyLayout(HStackLayout(spacing: 5)) : AnyLayout(VStackLayout(spacing: 0))
+                words {
+                    Text(position.map { phaseName($0.phase) } ?? L("Tap to start"))
+                        .font(space.isCompact ? .footnote.weight(.semibold) : .headline)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(space.isWide ? 2 : 1)
+                        .minimumScaleFactor(0.7)
+                    if let position {
+                        Text(verbatim: "\(position.left)").font(space.isCompact ? .footnote : .title2).monospacedDigit().foregroundStyle(.secondary)
+                    }
                 }
-                .foregroundStyle(.white)
-                .shadow(radius: 2)
+                .frame(maxWidth: space.isWide ? .infinity : nil)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .widgetInsets(compact: true)
             .contentShape(Rectangle())
             .onTapGesture {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -89,6 +118,20 @@ struct BreatheWidget: View {
         .accessibilityIdentifier("personal-breathe")
     }
 
+    /// Three soft rings around a solid core.
+    private func ball(_ scale: CGFloat) -> some View {
+        ZStack {
+            ForEach(0..<4, id: \.self) { ring in
+                Circle()
+                    .fill(Color.cyan.opacity(ring == 3 ? 0.9 : 0.22))
+                    .scaleEffect(1 - CGFloat(ring) * 0.2)
+            }
+        }
+        .scaleEffect(reduceMotion ? 0.8 : scale)
+        .opacity(reduceMotion ? 0.3 + 0.7 * scale : 1)
+        .accessibilityHidden(true)
+    }
+
     private func phaseName(_ phase: BreathePattern.Phase) -> String {
         switch phase {
         case .inhale: L("Inhale")
@@ -98,7 +141,7 @@ struct BreatheWidget: View {
     }
 
     private func scale(_ p: (index: Int, phase: BreathePattern.Phase, seconds: Double, left: Int)?) -> CGFloat {
-        guard let p else { return 0.45 }
+        guard let p else { return 0.7 }
         switch p.phase {
         case .inhale: return 1
         case .exhale: return 0.45
@@ -114,24 +157,28 @@ struct BreatheWidget: View {
 struct QuoteWidget: View {
     let context: WidgetContext
     @State private var taps = 0
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetAppearance) private var appearance
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         let list = Quotes.list(context.options)
         let minutes = Quotes.minutes(context.options)
+        // A quote is set in a serif unless the computer picked a font.
+        let design: Font.Design = appearance.font == nil && look.theme.font == nil ? .serif : look.fontStyle(appearance).design
         TimelineView(.everyMinute) { timeline in
             let quote = list[Quotes.index(count: list.count, minutes: minutes, taps: taps, now: timeline.date)]
-            VStack(alignment: .leading, spacing: 4) {
-                Text("“").font(.system(size: 40, weight: .bold, design: .serif)).foregroundStyle(Color.accentColor)
-                    .frame(height: 22, alignment: .top)
-                Text(quote.text)
-                    .font(.system(size: quote.text.count < 40 ? 24 : quote.text.count < 80 ? 19 : 15, weight: .medium, design: .serif))
-                    .minimumScaleFactor(0.4)
-                if !quote.author.isEmpty {
-                    Text("— " + quote.author).font(.caption).foregroundStyle(.secondary)
+            let roomy = space.size.height >= 130
+            VStack(alignment: .leading, spacing: roomy ? 8 : 2) {
+                if roomy { Image(systemName: "quote.opening").font(.title3).foregroundStyle(look.accentColor).accessibilityHidden(true) }
+                FittedText(text: quote.text, styles: [.title, .title2, .title3, .headline, .subheadline, .footnote, .caption], weight: .medium)
+                    .fontDesign(design)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                if !quote.author.isEmpty, space.size.height >= 80 {
+                    Text(quote.author).font(space.isCompact ? .caption : .subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .padding(10)
+            .widgetInsets()
             .contentShape(Rectangle())
             .onTapGesture {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -147,12 +194,10 @@ struct LabelWidget: View {
     let context: WidgetContext
 
     var body: some View {
-        Text(context.options["text"]?.stringValue ?? "")
-            .font(.system(size: 30, weight: .bold, design: .rounded))
-            .lineLimit(2)
-            .minimumScaleFactor(0.3)
+        FittedText(text: context.options["text"]?.stringValue ?? "", styles: [.largeTitle, .title, .title2, .title3, .headline, .footnote], weight: .bold)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
+            .modifier(BareWidgetText())
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("personal-label")
     }

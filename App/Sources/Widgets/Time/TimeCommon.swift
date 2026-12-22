@@ -34,74 +34,34 @@ extension WidgetContext {
     }
 }
 
-/// The small upper-case heading most cards start with.
-struct TimeCardTitle: View {
-    let text: String
-    var trailing: String?
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(text.uppercased(with: Localization.locale)).font(.caption.weight(.bold)).foregroundStyle(.secondary).lineLimit(1)
-            Spacer(minLength: 4)
-            if let trailing {
-                Text(trailing).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
-            }
-        }
-    }
-}
-
-/// A round button of the timer widgets (▶, ↺, ⏭…).
-struct TimeRoundButton: View {
-    let symbol: String
-    let label: String
-    var prominent = false
-    var tint: Color?
-    let action: () -> Void
-
-    @Environment(\.panelLook) private var look
-
-    var body: some View {
-        Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            action()
-        } label: {
-            Image(systemName: symbol)
-                .font(.system(size: prominent ? 20 : 15, weight: .semibold))
-                .frame(width: prominent ? 46 : 36, height: prominent ? 46 : 36)
-                .foregroundStyle(prominent ? Color.white : (tint ?? look.accentColor))
-                .background(prominent ? (tint ?? look.accentColor) : Color.secondary.opacity(0.15), in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-}
-
-/// A ring that fills with progress (0…1) around a time, which is sized to the ring.
-struct TimeProgressRing: View {
+/// The running time of a timer: a ring around it where there is room, else the time over a bar.
+struct TimerFace: View {
     let progress: Double
-    var color: Color
-    var lineWidth: CGFloat = 7
+    let tint: Color
     let label: String
 
     var body: some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            ZStack {
-                Circle().stroke(Color.secondary.opacity(0.2), lineWidth: lineWidth)
-                Circle()
-                    .trim(from: 0, to: max(0, min(1, progress)))
-                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(label)
-                    .font(.system(size: max(10, side * (label.count > 5 ? 0.2 : 0.26)), weight: .semibold, design: .rounded)
-                        .monospacedDigit())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(lineWidth + 2)
+        ViewThatFits(in: .vertical) {
+            Gauge(value: min(max(progress, 0), 1)) { EmptyView() } currentValueLabel: {
+                time([.largeTitle, .title, .title3, .headline, .footnote])
             }
-            .frame(width: side, height: side)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .gaugeStyle(RingGaugeStyle(tint: tint, animates: false))
+            .frame(minHeight: 88, idealHeight: 88, maxHeight: 220)
+            VStack(alignment: .leading, spacing: 6) {
+                time([.title, .title2, .title3])
+                MeterBar(fraction: progress, tint: tint)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                time([.title3, .headline])
+                MeterBar(fraction: progress, tint: tint)
+            }
+            time([.title3, .headline, .footnote])
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func time(_ styles: [Font.TextStyle]) -> some View {
+        FittedText(text: label, styles: styles, singleLine: true).monospacedDigit()
     }
 }
 

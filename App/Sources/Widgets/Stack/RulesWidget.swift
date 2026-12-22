@@ -9,67 +9,60 @@ struct RulesWidget: View {
     /// The pause command's own answer, until the next state carries it.
     @State private var answered: Date??
     @State private var failure: String?
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { timeline in
             let list = RuleList(config: context.session.config?.config, state: context.session.state, now: timeline.date)
             let pausedUntil = answered.map { $0.flatMap { $0 > timeline.date ? $0 : nil } } ?? list.pausedUntil
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(context.options["title"]?.stringValue ?? L("Rules")).font(.headline).lineLimit(1)
-                    Spacer()
+            VStack(alignment: .leading, spacing: space.isCompact ? 6 : 12) {
+                WidgetHeader(title: context.options["title"]?.stringValue ?? L("Rules"), symbol: "bolt.badge.clock.fill",
+                             tint: pausedUntil == nil ? look.accentColor : .orange) {
                     if context.session.state != nil {
-                        Button {
-                            toggle(resume: pausedUntil != nil)
-                        } label: {
-                            Label(pausedUntil != nil ? L("Resume") : L("Pause"),
-                                  systemImage: pausedUntil != nil ? "play.fill" : "pause.fill")
-                                .font(.caption.weight(.semibold))
+                        Button { toggle(resume: pausedUntil != nil) } label: {
+                            ViewThatFits(in: .horizontal) {
+                                Label(pausedUntil != nil ? L("Resume") : L("Pause"), systemImage: pausedUntil != nil ? "play.fill" : "pause.fill")
+                                Image(systemName: pausedUntil != nil ? "play.fill" : "pause.fill")
+                            }
+                            .fontWeight(.semibold)
+                            .lineLimit(1)
+                            .foregroundStyle(pausedUntil != nil ? .orange : look.accentColor)
+                            .contentShape(Rectangle().inset(by: -14))
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .tint(pausedUntil != nil ? .orange : nil)
+                        .buttonStyle(.plain)
                         .disabled(sending)
+                        .accessibilityLabel(pausedUntil != nil ? L("Resume") : L("Pause"))
                         .accessibilityIdentifier("rules-pause-\(context.widget.id)")
                     }
                 }
+                if let failure {
+                    Text(failure).font(.caption).foregroundStyle(.red).lineLimit(2)
+                }
                 if let pausedUntil {
                     Text(L("Paused until \(pausedUntil.formatted(date: .omitted, time: .shortened))"))
-                        .font(.caption).foregroundStyle(.orange)
-                }
-                if let failure {
-                    Text(failure).font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.orange).lineLimit(1)
                 }
                 if list.rows.isEmpty {
-                    Text("Add rules in the computer's settings.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    WidgetMessage(text: L("Add rules in the computer's settings."), symbol: "bolt.badge.clock")
                 } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(list.rows) { row in
-                                let active = row.active && pausedUntil == nil
-                                HStack(spacing: 8) {
-                                    Image(systemName: RuleSymbols.symbol(row.rule.when))
-                                        .frame(width: 20)
-                                        .foregroundStyle(active ? Color.accentColor : .secondary)
-                                    Text(row.rule.title).lineLimit(1)
-                                    Spacer(minLength: 4)
-                                    Circle()
-                                        .fill(active ? Color.green : Color.secondary.opacity(0.3))
-                                        .frame(width: 8, height: 8)
-                                }
-                                .font(.subheadline)
-                                .padding(.vertical, 3)
-                                .accessibilityElement(children: .combine)
-                                .accessibilityValue(active ? L("active") : "")
-                            }
+                    WidgetRows(data: list.rows, spacing: space.isCompact ? 6 : 12, scrolls: true) { row in
+                        let active = row.active && pausedUntil == nil
+                        HStack(spacing: 8) {
+                            Image(systemName: RuleSymbols.symbol(row.rule.when))
+                                .frame(width: 22)
+                                .foregroundStyle(active ? AnyShapeStyle(look.accentColor) : AnyShapeStyle(.secondary))
+                            Text(row.rule.title).lineLimit(1).foregroundStyle(active ? .primary : .secondary)
+                            Spacer(minLength: 4)
+                            if active { Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(look.accentColor) }
                         }
+                        .font(space.isCompact ? .footnote : .subheadline)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityValue(active ? L("active") : "")
                     }
                 }
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .widgetInsets()
         }
         .onChange(of: context.session.state?.rulesPaused) { answered = nil }
         .accessibilityIdentifier("rules-\(context.widget.id)")

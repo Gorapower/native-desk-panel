@@ -16,67 +16,159 @@ extension WidgetContext {
     @MainActor var weatherFeed: WebFeed<WeatherReport> { WeatherReport.feed(host: connection.id, place: weatherPlace) }
 }
 
-/// A widget's small title line: the name on the left, a note on the right.
-struct WebTitle: View {
-    let text: String
-    var trailing: String?
-    var trailingSymbol: String?
+/// A weather symbol in the sky's own colors, readable on a light and on a dark card.
+struct WeatherSymbol: View {
+    let name: String
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(text.uppercased(with: Localization.locale)).font(.caption.weight(.bold)).foregroundStyle(.secondary).lineLimit(1)
-            Spacer(minLength: 4)
-            if let trailingSymbol { Image(systemName: trailingSymbol).font(.caption2).foregroundStyle(.orange) }
-            if let trailing {
-                Text(trailing).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+        let sun: Color = scheme == .dark ? .yellow : .orange
+        let cloud = Color(.systemGray2)
+        let layers: (Color, Color, Color) = switch true {
+        case name.hasPrefix("sun"): (sun, sun, sun)
+        case name.hasPrefix("moon"): (.indigo, sun, sun)
+        case name.contains("cloud.sun"): (cloud, sun, .blue)
+        case name.contains("cloud.moon"): (cloud, .indigo, .blue)
+        case name.contains("bolt"): (cloud, sun, .blue)
+        case name.contains("snow"), name.contains("sleet"): name == "snowflake" ? (.cyan, .cyan, .cyan) : (cloud, .cyan, .cyan)
+        case name.contains("fog"): (cloud, Color(.systemGray3), cloud)
+        case name.hasPrefix("cloud"): (cloud, .blue, .blue)
+        default: (.secondary, .secondary, .secondary)
+        }
+        Image(systemName: name)
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(layers.0, layers.1, layers.2)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Which way a price went, in the system's green and red.
+enum PriceTrend {
+    case good, bad, flat
+
+    init(_ percent: Double) { self = percent >= 0 ? .good : .bad }
+
+    /// Lines and text on the card.
+    var tint: Color {
+        switch self {
+        case .good: .green
+        case .bad: .red
+        case .flat: .secondary
+        }
+    }
+
+    /// Behind white text: the system's darker green and red, in every appearance.
+    var fill: Color {
+        switch self {
+        case .good: Color(red: 0.14, green: 0.54, blue: 0.24)
+        case .bad: Color(red: 0.84, green: 0, blue: 0.08)
+        case .flat: Color(red: 0.42, green: 0.42, blue: 0.45)
+        }
+    }
+}
+
+/// A row of a price list: the name, the trend where there is room, the price, and the change on its color.
+struct PriceRow: View {
+    let name: String
+    let price: String
+    /// The change in percent; none when it is not known.
+    let percent: Double?
+    /// The change as the list writes it ("+1.24%").
+    let change: String
+    /// The color of the change: a list may show a rise in red.
+    let trend: PriceTrend
+    /// The change in the price itself, in a wide card.
+    var detail: String?
+    var series: [Double] = []
+    var seriesTrend: PriceTrend = .flat
+    @Environment(\.widgetSpace) private var space
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
+    @ScaledMetric(relativeTo: .footnote) private var pillWidth: CGFloat = 62
+    @ScaledMetric(relativeTo: .subheadline) private var priceWidth: CGFloat = 72
+
+    var body: some View {
+        Group {
+            if space.size.width < 230 {
+                // As much as the width holds; in the narrowest card the price has the color of its change.
+                ViewThatFits(in: .horizontal) {
+                    if series.count > 1 {
+                        HStack(spacing: 6) {
+                            shortName
+                            TrendChart(lines: [Self.line(series, seriesTrend.tint)], showsGrid: false).frame(width: 26, height: 14)
+                            Text(price).layoutPriority(1)
+                            Text(percent == nil ? "—" : change).fontWeight(.medium).foregroundStyle(trend.tint).layoutPriority(1)
+                        }
+                    }
+                    HStack(spacing: 6) {
+                        shortName
+                        Text(price).layoutPriority(1)
+                        Text(percent == nil ? "—" : change).fontWeight(.medium).foregroundStyle(trend.tint).layoutPriority(1)
+                    }
+                    HStack(spacing: 4) {
+                        Text(name).fontWeight(.semibold)
+                        Spacer(minLength: 0)
+                        if withoutColor {
+                            Image(systemName: (percent ?? 0) == 0 ? "minus" : percent! > 0 ? "arrow.up" : "arrow.down").imageScale(.small).foregroundStyle(trend.tint)
+                        }
+                        Text(price).fontWeight(.medium).foregroundStyle(trend.tint).layoutPriority(1)
+                    }
+                }
+                .font(.caption)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: [name, price, percent == nil ? "" : change].joined(separator: ", ")))
+            } else {
+                HStack(spacing: 10) {
+                    Text(name).fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
+                    if series.count > 1, space.size.width >= 290 {
+                        TrendChart(lines: [Self.line(series, seriesTrend.tint)], showsGrid: false)
+                            .frame(maxWidth: 90, minHeight: 18, maxHeight: 30)
+                    }
+                    if let detail, space.size.width >= 330 * priceWidth / 72 { Text(detail).foregroundStyle(.secondary) }
+                    Text(price).minimumScaleFactor(0.7).frame(minWidth: space.size.width >= 290 ? priceWidth : nil, alignment: .trailing).layoutPriority(1)
+                    Text(percent == nil ? "—" : change)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .frame(minWidth: pillWidth, alignment: .trailing)
+                        .background(percent == nil ? PriceTrend.flat.fill : trend.fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .layoutPriority(1)
+                }
+                .font(.subheadline)
             }
         }
+        .monospacedDigit()
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The name in a narrow row: cut when it is long, so the numbers stay whole.
+    private var shortName: some View {
+        Text(name).fontWeight(.semibold).frame(minWidth: 28, idealWidth: 28, maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The series over its own lowest value, so a small move is still visible.
+    private static func line(_ values: [Double], _ tint: Color) -> TrendLine {
+        let low = values.min() ?? 0
+        return TrendLine(id: "price", points: values.enumerated().map {
+            .init(date: Date(timeIntervalSinceReferenceDate: Double($0.offset)), value: $0.element - low)
+        }, maximum: (values.max() ?? 0) - low, tint: tint)
     }
 }
 
-/// "Loading…", "Weather unavailable" and the like, in the middle of the card.
-struct WebEmpty: View {
-    let text: String
+/// A price list: the rows share the card's height while all of them fit, else they scroll.
+struct PriceRows<Element: Identifiable, Row: View>: View {
+    let data: [Element]
+    @ViewBuilder let row: (Element) -> Row
 
     var body: some View {
-        Text(text).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-/// A trend line drawn to fill its frame.
-struct Sparkline: Shape {
-    let values: [Double]
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard values.count >= 2, let low = values.min(), let high = values.max() else { return path }
-        let span = high - low == 0 ? 1 : high - low
-        for (i, value) in values.enumerated() {
-            let point = CGPoint(x: rect.minX + rect.width * CGFloat(i) / CGFloat(values.count - 1),
-                                y: rect.maxY - 2 - (rect.height - 4) * CGFloat((value - low) / span))
-            i == 0 ? path.move(to: point) : path.addLine(to: point)
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 4) {
+                ForEach(data) { row($0).frame(maxHeight: 52) }
+            }
+            WidgetRows(data: data, spacing: 6, scrolls: true, row: row)
         }
-        return path
-    }
-}
-
-enum WebColors {
-    static let up = Color(red: 0.13, green: 0.77, blue: 0.37)    // #22c55e
-    static let down = Color(red: 0.94, green: 0.27, blue: 0.27)  // #ef4444
-
-    static func hex(_ text: String) -> Color { RGBColor(hex: text).map(Color.init) ?? .accentColor }
-}
-
-/// "▲ 1.23%" in green or "▼ 0.40%" in red.
-struct ChangeLabel: View {
-    let percent: Double
-
-    var body: some View {
-        Text(MarketFormat.change(percent))
-            .font(.caption.weight(.semibold).monospacedDigit())
-            .foregroundStyle(percent >= 0 ? WebColors.up : WebColors.down)
-            .lineLimit(1)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 

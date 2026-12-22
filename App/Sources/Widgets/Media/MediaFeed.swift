@@ -169,36 +169,6 @@ final class AlbumArt {
     }
 }
 
-/// A widget's small title line.
-struct MediaTitle: View {
-    let text: String
-    let symbol: String
-    @Environment(\.panelLook) private var look
-
-    var body: some View {
-        Label(text.uppercased(with: Localization.locale), systemImage: symbol)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(look.accentColor)
-            .lineLimit(1)
-            .labelStyle(.titleAndIcon)
-    }
-}
-
-/// A short note in the middle of a widget ("Nothing is playing").
-struct MediaNote: View {
-    let text: String
-    var symbol: String?
-
-    var body: some View {
-        VStack(spacing: 6) {
-            if let symbol { Image(systemName: symbol).font(.title2).foregroundStyle(.secondary) }
-            Text(text).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 8)
-    }
-}
-
 /// The status line under a widget after a command that failed.
 struct MediaStatusLine: View {
     let feed: MediaFeed
@@ -206,8 +176,8 @@ struct MediaStatusLine: View {
     var body: some View {
         if let status = feed.status {
             Text(status)
-                .font(.caption2)
-                .foregroundStyle(feed.statusIsError ? Color.red : Color.secondary)
+                .font(.caption)
+                .foregroundStyle(feed.statusIsError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
                 .accessibilityIdentifier("media-status")

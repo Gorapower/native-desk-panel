@@ -9,24 +9,11 @@ struct PhoneBatteryWidget: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 20)) { _ in
             let reading = context.connection.phone.device?.battery()
-            GeometryReader { geo in
-                let ring = max(0, min(geo.size.width, geo.size.height - 34) * 0.84)
-                VStack(spacing: 4) {
-                    BatteryRing(level: reading?.level, band: nil, color: reading.map { BatteryTone.dial($0).color } ?? .gray,
-                                size: ring)
-                        .frame(maxWidth: .infinity)
-                    Text("PHONE").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
-                    Text(reading.map { $0.plugged ? L("Charging") : L("On battery") } ?? L("Battery level unavailable"))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .padding(8)
+            let isPad = UIDevice.current.userInterfaceIdiom == .pad
+            BatteryCard(title: isPad ? L("This iPad") : L("This iPhone"), symbol: isPad ? "ipad" : "iphone", reading: reading,
+                        color: reading.map { BatteryTone.dial($0).color } ?? .secondary,
+                        detail: reading.map { $0.plugged ? L("Charging") : L("On battery") } ?? L("Battery level unavailable"))
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone-battery")
     }
 }
@@ -40,75 +27,80 @@ struct ChargeCareWidget: View {
         TimelineView(.periodic(from: .now, by: 15)) { _ in
             let settings = ChargeSettings(context.session.config?.config["charge"])
             let reading = context.connection.phone.device?.battery()
-            GeometryReader { geo in
-                let ring = max(0, min(geo.size.width, geo.size.height - 44) * 0.84)
-                VStack(spacing: 4) {
-                    Text("Battery care").font(.caption.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
-                    BatteryRing(level: reading?.level, band: settings.enabled ? (settings.min, settings.max) : nil,
-                                color: reading.map { BatteryTone.care($0, settings: settings).color } ?? .gray, size: ring)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    HStack(spacing: 4) {
-                        if let reading {
-                            Image(systemName: reading.plugged ? "bolt.fill" : "battery.75percent")
-                                .foregroundStyle(reading.plugged ? .green : .secondary)
-                        }
-                        Text(reading.map { ChargeCareText.line($0, settings: settings) } ?? L("Battery level unavailable"))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .padding(8)
+            BatteryCard(title: L("Battery care"), symbol: "heart.fill", reading: reading,
+                        color: reading.map { BatteryTone.care($0, settings: settings).color } ?? .secondary,
+                        detail: reading.map { ChargeCareText.line($0, settings: settings) } ?? L("Battery level unavailable"),
+                        range: settings.enabled ? Double(settings.min) / 100...Double(max(settings.min, settings.max)) / 100 : nil)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("charge-care")
     }
 }
 
-/// A level ring, with the care band drawn under it when given.
-struct BatteryRing: View {
-    let level: Int?
-    let band: (min: Int, max: Int)?
+/// A battery level on a ring, with what it is doing: under the ring, or beside it in a wide card.
+private struct BatteryCard: View {
+    let title: String
+    let symbol: String
+    let reading: BatteryReading?
     let color: Color
-    let size: CGFloat
+    let detail: String
+    var range: ClosedRange<Double>?
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
-        let width = max(4, size * 0.1)
-        ZStack {
-            Circle().stroke(Color.primary.opacity(0.1), lineWidth: width)
-            if let band {
-                Circle()
-                    .trim(from: CGFloat(band.min) / 100, to: CGFloat(max(band.min, band.max)) / 100)
-                    .stroke(Color.green.opacity(0.35), style: StrokeStyle(lineWidth: width * 1.8))
-                    .rotationEffect(.degrees(-90))
-            }
-            Circle()
-                .trim(from: 0, to: CGFloat(level ?? 0) / 100)
-                .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            if size >= 36 {
-                Text(level.map { "\($0)%" } ?? "—")
-                    .font(.system(size: max(9, size * 0.24), weight: .bold).monospacedDigit())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(.horizontal, width)
+        VStack(alignment: .leading, spacing: space.isCompact ? 4 : 10) {
+            WidgetHeader(title: title, symbol: symbol, tint: .green, shrinks: true)
+            if space.isWide {
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(level).font(.title.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                        detailText.lineLimit(3)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    ring { bolt.font(.title3) }
+                }
+                .frame(maxHeight: .infinity)
+            } else {
+                ring {
+                    VStack(spacing: 0) {
+                        FittedText(text: level, styles: [.title, .title3, .headline, .footnote], singleLine: true).monospacedDigit()
+                        if !space.isCompact { bolt.font(.footnote).dynamicTypeSize(...DynamicTypeSize.xxLarge) }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                detailText.lineLimit(space.size.height < 130 ? 1 : 2).multilineTextAlignment(.center).frame(maxWidth: .infinity)
             }
         }
-        .frame(width: size, height: size)
+        .widgetInsets()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(Text(verbatim: [reading.map { "\($0.level)%" }, detail].compactMap { $0 }.joined(separator: ", ")))
+    }
+
+    private var level: String { reading.map { "\($0.level)%" } ?? "—" }
+
+    private var detailText: some View {
+        Text(detail).font(.caption).foregroundStyle(.secondary).minimumScaleFactor(0.7)
+    }
+
+    @ViewBuilder
+    private var bolt: some View {
+        if reading?.plugged == true { Image(systemName: "bolt.fill").foregroundStyle(.green) }
+    }
+
+    private func ring(@ViewBuilder _ label: () -> some View) -> some View {
+        Gauge(value: Double(reading?.level ?? 0) / 100) { EmptyView() } currentValueLabel: { label() }
+            .gaugeStyle(RingGaugeStyle(tint: color, range: range))
+            .frame(maxWidth: 190, maxHeight: 190)
     }
 }
 
 extension BatteryTone {
+    /// As the system's own battery level: green, orange when it runs down or over the care band, red when low.
     var color: Color {
         switch self {
-        case .charging: return .green
+        case .charging, .fair, .normal: return .green
         case .low: return .red
         case .warning, .over: return .orange
-        case .fair: return Color(red: 0.52, green: 0.8, blue: 0.09)
-        case .normal: return .accentColor
         }
     }
 }

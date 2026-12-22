@@ -57,19 +57,21 @@ struct PageTypeSize: ViewModifier {
 /// A widget's content inside its card: the standard insets, or 10 points inside the computer's own `padding`, which
 /// the card has applied already (a `padding` of 0 still keeps text clear of the corners).
 private struct WidgetInsets: ViewModifier {
+    let compact: Bool
     @Environment(\.widgetSpace) private var space
     @Environment(\.widgetAppearance) private var appearance
 
     func body(content: Content) -> some View {
         content
-            .padding(appearance.padding == nil ? space.insets : EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
+            .padding(appearance.padding == nil && !compact ? space.insets : EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 extension View {
-    /// Insets a widget's content in its card and lets it fill the card from the top.
-    func widgetInsets() -> some View { modifier(WidgetInsets()) }
+    /// Insets a widget's content in its card and lets it fill the card from the top. `compact` keeps the narrow insets
+    /// in a larger card too, for a widget that needs every point (a month, a trackpad).
+    func widgetInsets(compact: Bool = false) -> some View { modifier(WidgetInsets(compact: compact)) }
 }
 
 // MARK: - Text
@@ -80,6 +82,8 @@ struct WidgetHeader<Accessory: View>: View {
     let symbol: String
     var tint: Color = .secondary
     var note: String = ""
+    /// A narrow card may show the title a little smaller rather than cut it.
+    var shrinks = false
     @ViewBuilder var accessory: () -> Accessory
 
     var body: some View {
@@ -88,8 +92,8 @@ struct WidgetHeader<Accessory: View>: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
-            Text(title).fontWeight(.semibold).lineLimit(1).layoutPriority(1)
-            Spacer(minLength: 4)
+            Text(title).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(shrinks ? 0.85 : 1).layoutPriority(1)
+            Spacer(minLength: shrinks ? 0 : 4)
             if !note.isEmpty {
                 Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
@@ -100,8 +104,8 @@ struct WidgetHeader<Accessory: View>: View {
 }
 
 extension WidgetHeader where Accessory == EmptyView {
-    init(title: String, symbol: String, tint: Color = .secondary, note: String = "") {
-        self.init(title: title, symbol: symbol, tint: tint, note: note) { EmptyView() }
+    init(title: String, symbol: String, tint: Color = .secondary, note: String = "", shrinks: Bool = false) {
+        self.init(title: title, symbol: symbol, tint: tint, note: note, shrinks: shrinks) { EmptyView() }
     }
 }
 
@@ -243,6 +247,8 @@ struct RingGaugeStyle: GaugeStyle {
     let tint: Color
     /// Off for a value that already changes continuously (a countdown).
     var animates = true
+    /// A part of the scale (0…1) marked on the ring, such as the levels a battery is kept between.
+    var range: ClosedRange<Double>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -256,6 +262,13 @@ struct RingGaugeStyle: GaugeStyle {
                     .stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(animates && !reduceMotion ? .easeInOut(duration: 0.4) : nil, value: configuration.value)
+                if let range {
+                    ForEach([range.lowerBound, range.upperBound], id: \.self) { end in
+                        Capsule().frame(width: max(2, line * 0.22), height: line * 1.5)
+                            .offset(y: -(side - line) / 2)
+                            .rotationEffect(.degrees(end * 360))
+                    }
+                }
                 configuration.currentValueLabel
                     .padding(line * 1.4)
             }

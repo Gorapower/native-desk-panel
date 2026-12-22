@@ -138,8 +138,6 @@ final class WebListTests: XCTestCase {
         XCTAssertEqual(stories.map(\.id), ids)
         XCTAssertEqual(stories[0].title, "Security Update Regarding HashiCorp CI Systems")
         XCTAssertTrue(stories[0].meta.hasPrefix("▲ 574 · 211 comments · "))
-        XCTAssertEqual(HackerNews.rows(height: 200), 5)
-        XCTAssertEqual(HackerNews.rows(height: 10), 1)
     }
 
     func testExchangeRatesFromTheRecordedSeries() throws {

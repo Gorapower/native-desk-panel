@@ -11,6 +11,7 @@ import WebKit
 struct CustomHTMLWidget: View {
     let context: WidgetContext
     @Environment(\.panelNavigation) private var navigation
+    @Environment(\.panelLook) private var look
     @State private var problem: String?
     @State private var problemTask: Task<Void, Never>?
 
@@ -19,10 +20,12 @@ struct CustomHTMLWidget: View {
         let frame = content(options)
             .overlay(alignment: .bottom) {
                 if let problem {
-                    Text(problem).font(.caption2).foregroundStyle(.white).lineLimit(2)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(Color.red.opacity(0.85)))
-                        .padding(6)
+                    Label(problem, systemImage: "exclamationmark.circle.fill")
+                        .font(.footnote).foregroundStyle(look.text).lineLimit(2)
+                        .symbolRenderingMode(.multicolor)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .floatingSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .padding(8)
                         .accessibilityIdentifier("html-problem")
                 }
             }
@@ -40,6 +43,8 @@ struct CustomHTMLWidget: View {
         case let .page(url):
             CustomHTMLView(mode: .page(url), connection: context.connection, payloads: [:], route: route, problem: show)
                 .id(url.absoluteString)
+        case let .html(html) where html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty:
+            WidgetMessage(text: L("Custom HTML"), symbol: "chevron.left.forwardslash.chevron.right").widgetInsets()
         case let .html(html):
             let weather = context.weatherFeed
             CustomHTMLView(mode: .html(html), connection: context.connection,

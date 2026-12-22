@@ -13,6 +13,8 @@ struct DictationWidget: View {
     @State private var onScreen = true
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.panelCovered) private var covered
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     init(context: WidgetContext) {
         self.context = context
@@ -32,8 +34,7 @@ struct DictationWidget: View {
                 microphoneLayout
             }
         }
-        .padding(8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .widgetInsets(compact: model.options.keys)
         .onScreenChange { onScreen = $0 }
         .onChange(of: visible, initial: true) { _, visible in model.setVisible(visible) }
         // the computer's editor changed the widget's options: start over with them
@@ -42,13 +43,16 @@ struct DictationWidget: View {
     }
 
     private var microphoneLayout: some View {
-        VStack(spacing: 6) {
-            microphone(size: 54)
+        let layout = space.isWide && space.size.width >= 200 && !(model.heard.isEmpty && model.note == nil)
+            ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: space.isCompact ? 4 : 10))
+        return layout {
+            microphone(size: space.isCompact ? 44 : 64)
             if !model.heard.isEmpty {
                 Text(model.heard)
-                    .font(.callout)
+                    .font(space.isCompact ? .footnote : .body)
                     .lineLimit(3)
                     .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("dictate-heard")
             }
             note
@@ -83,13 +87,15 @@ struct DictationWidget: View {
     private var fieldRow: some View {
         HStack(spacing: 6) {
             TextField("Type here", text: $field)
-                .textFieldStyle(.roundedBorder)
+                .font(.subheadline)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 34)
+                .background(Color(.tertiarySystemFill), in: Capsule())
                 .submitLabel(.send)
                 .focused($fieldFocused)
                 .onSubmit(sendField)
                 .accessibilityIdentifier("dictate-field")
-            Button("Send", action: sendField)
-                .buttonStyle(.borderedProminent)
+            RoundControl(symbol: "arrow.up", label: L("Send"), prominent: true, size: 34, action: sendField)
                 .disabled(model.sending || field.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityIdentifier("dictate-send")
             if model.hasMicrophone { microphone(size: 34) }
@@ -107,6 +113,7 @@ struct DictationWidget: View {
             ForEach(DictationModifier.allCases, id: \.self) { modifierButton($0) }
             ForEach(Self.keys, id: \.0) { key in keyButton(key) }
         }
+        .environment(\.layoutDirection, .leftToRight) // a keyboard: the arrows keep their places
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Keys")
     }
@@ -117,7 +124,7 @@ struct DictationWidget: View {
             Haptics.phone.tap()
             model.toggle(modifier)
         }
-        .buttonStyle(KeyStyle(on: on))
+        .buttonStyle(KeyStyle(on: on, look: look))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -131,6 +138,7 @@ struct DictationWidget: View {
                 ForEach(Self.keys.dropFirst(3), id: \.0) { key in keyButton(key) }
             }
         }
+        .environment(\.layoutDirection, .leftToRight) // a keyboard: the arrows keep their places
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Keys")
     }
@@ -140,24 +148,17 @@ struct DictationWidget: View {
             Haptics.phone.tap()
             Task { await model.press(key.0) }
         }
-        .buttonStyle(KeyStyle(on: false, wide: key.0 == .enter))
+        .buttonStyle(KeyStyle(on: false, look: look))
         .accessibilityLabel(L(key.2))
         .accessibilityIdentifier("dictate-key-\(key.0.rawValue)")
     }
 
     private func microphone(size: CGFloat) -> some View {
-        Button {
+        RoundControl(symbol: model.listening ? "stop.fill" : "mic.fill", label: model.listening ? L("Stop listening") : L("Dictate"),
+                     prominent: model.listening || !model.options.keys, tint: model.listening ? .red : nil, size: size) {
             Haptics.phone.tap()
             model.toggleMicrophone()
-        } label: {
-            Image(systemName: model.listening ? "stop.fill" : "mic.fill")
-                .font(.system(size: size * 0.42, weight: .semibold))
-                .frame(width: size, height: size)
-                .foregroundStyle(model.listening ? Color.white : Color.accentColor)
-                .background(Circle().fill(model.listening ? Color.red : Color.accentColor.opacity(0.15)))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(model.listening ? L("Stop listening") : L("Dictate"))
         .accessibilityIdentifier("dictate-mic")
     }
 
@@ -165,9 +166,10 @@ struct DictationWidget: View {
     private var note: some View {
         if let note = model.note {
             Text(note.text)
-                .font(.caption2)
-                .foregroundStyle(note.isError ? Color.orange : Color.secondary)
-                .lineLimit(model.options.keys ? 2 : 3)
+                .font(.caption)
+                .foregroundStyle(note.isError ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .minimumScaleFactor(0.8)
+                .lineLimit(model.options.keys ? 2 : space.isCompact ? 3 : 6)
                 .multilineTextAlignment(model.options.keys ? .leading : .center)
                 .accessibilityIdentifier("dictate-note")
         }
@@ -186,17 +188,17 @@ struct DictationWidget: View {
 
 private struct KeyStyle: ButtonStyle {
     let on: Bool
-    var wide = false
+    let look: PanelLook
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(.semibold))
+            .font(.subheadline.weight(.medium))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .frame(maxWidth: wide ? .infinity : 64, minHeight: 32)
-            .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(on ? Color.accentColor : Color.primary.opacity(configuration.isPressed ? 0.2 : 0.08)))
-            .foregroundStyle(on ? Color.white : Color.primary)
+            .frame(maxWidth: .infinity, minHeight: 34)
+            .background(on ? look.accentColor : Color(configuration.isPressed ? .systemFill : .tertiarySystemFill),
+                        in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .foregroundStyle(on ? AnyShapeStyle(look.onAccent) : AnyShapeStyle(.primary))
+            .contentShape(Rectangle().inset(by: -3))
     }
 }

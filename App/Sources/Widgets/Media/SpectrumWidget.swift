@@ -30,7 +30,7 @@ struct SpectrumWidget: View {
     var body: some View {
         let options = self.options
         VStack(alignment: .leading, spacing: 6) {
-            if let title = options.title { MediaTitle(text: title, symbol: "waveform") }
+            if let title = options.title { WidgetHeader(title: title, symbol: "waveform", tint: look.accentColor) }
             ZStack {
                 TimelineView(.animation(minimumInterval: look.eInk ? 1 : 1.0 / 30, paused: settled)) { timeline in
                     let now = timeline.date.timeIntervalSinceReferenceDate
@@ -41,18 +41,18 @@ struct SpectrumWidget: View {
                 }
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     if MediaFeed.now - lastFrame > 3 {
-                        Text(answer?.waitingNote ?? L("Waiting for sound…"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding(8)
-                            .accessibilityIdentifier("spectrum-note")
+                        ViewThatFits(in: .vertical) {
+                            Text(answer?.waitingNote ?? L("Waiting for sound…")).multilineTextAlignment(.center)
+                            Image(systemName: "waveform.slash") // a one-row card
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("spectrum-note")
                     }
                 }
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetInsets()
         .onChange(of: context.session.spectrumAt) { _, _ in
             // every frame counts, also one with the same bands as the one before (a steady tone)
             if let bands = context.session.spectrum { frame(bands) }
@@ -107,6 +107,9 @@ struct SpectrumWidget: View {
         let segHeight = max(2, (size.height / 34).rounded())
         let segGap = max(1, (segHeight * 0.35).rounded())
         let segments = options.segments ? max(4, Int((size.height + segGap) / (segHeight + segGap))) : 0
+        // Rounded like the bars of a system chart; a segment only a little.
+        let radius = min(width / 2, options.segments ? 1.5 : 4)
+        func bar(_ rect: CGRect) -> Path { Path(roundedRect: rect, cornerRadius: min(radius, rect.height / 2), style: .continuous) }
         let capColor = options.style == .single ? Color(options.color) : look.text.opacity(0.85)
         for i in 0..<bars {
             let x = CGFloat(i) * (width + gap)
@@ -116,24 +119,24 @@ struct SpectrumWidget: View {
                 for s in 0..<segments {
                     let y = size.height - CGFloat(s + 1) * segHeight - CGFloat(s) * segGap
                     let color = Color(SpectrumPalette.color(stops, at: (Double(s) + 0.5) / Double(segments)))
-                    canvas.fill(Path(CGRect(x: x, y: y, width: width, height: segHeight)),
+                    canvas.fill(bar(CGRect(x: x, y: y, width: width, height: segHeight)),
                                 with: .color(color.opacity(s < lit ? 1 : 0.08)))
                 }
             } else if level > 0 {
                 let h = size.height * level
                 let gradient = Gradient(stops: stops.map { .init(color: Color($0.1), location: $0.0) })
-                canvas.fill(Path(CGRect(x: x, y: size.height - h, width: width, height: h)),
+                canvas.fill(bar(CGRect(x: x, y: size.height - h, width: width, height: h)),
                             with: .linearGradient(gradient, startPoint: CGPoint(x: 0, y: size.height), endPoint: .zero))
             }
             if options.peaks, meter.peaks[i] > 0.5 {
                 if options.segments {
                     let s = min(segments - 1, Int((meter.peaks[i] / 100 * Double(segments)).rounded()))
                     let y = size.height - CGFloat(s + 1) * segHeight - CGFloat(s) * segGap
-                    canvas.fill(Path(CGRect(x: x, y: y, width: width, height: segHeight)), with: .color(capColor))
+                    canvas.fill(bar(CGRect(x: x, y: y, width: width, height: segHeight)), with: .color(capColor))
                 } else {
                     let cap = max(2, (size.height / 60).rounded())
                     let y = max(0, size.height - size.height * meter.peaks[i] / 100 - cap)
-                    canvas.fill(Path(CGRect(x: x, y: y, width: width, height: cap)), with: .color(capColor))
+                    canvas.fill(bar(CGRect(x: x, y: y, width: width, height: cap)), with: .color(capColor))
                 }
             }
         }

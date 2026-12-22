@@ -20,6 +20,7 @@ struct NowPlayingWidget: View {
     @State private var clock = MediaFeed.now
     private static let ticker = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
     @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
 
     init(context: WidgetContext) {
         self.context = context
@@ -29,140 +30,156 @@ struct NowPlayingWidget: View {
     private var options: MediaOptions { MediaOptions(context.options) }
 
     var body: some View {
-        GeometryReader { geo in
-            let size = geo.size
-            let wide = size.width > size.height * 1.25
-            let compact = size.height < 150
-            ZStack {
-                if let tint = art.color, look.artTint, feed.media != nil {
-                    LinearGradient(colors: [Color(tint).opacity(0.35), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        .allowsHitTesting(false)
-                }
-                content(size: size, wide: wide, compact: compact)
-                    .padding(10)
+        content
+            .widgetInsets()
+            .background {
+                // The cover's color, flat over the card.
+                if let tint = art.color, look.artTint, feed.media != nil { Color(tint).opacity(0.2) }
             }
-        }
-        .onChange(of: context.session.state?.playback.media) { _, reading in feed.take(reading) }
-        .onChange(of: feed.media?.trackKey) { _, key in
-            // the song changed under the finger (also when the bar is gone: a live stream, nothing playing)
-            if scrub != nil, key != scrubTrack { scrub = nil }
-        }
-        .task(id: feed.media?.artId ?? 0) { await art.load(id: feed.media?.artId ?? 0, from: context.connection) }
-        .mediaPolling(id: "media|" + context.key.description) { await feed.poll() }
-        .onReceive(Self.ticker) { _ in
-            let now = MediaFeed.now
-            if !look.eInk || now - clock >= 5 { clock = now }
-        }
-        .animation(.easeOut(duration: 0.2), value: feed.status)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("media-widget")
+            .onChange(of: context.session.state?.playback.media) { _, reading in feed.take(reading) }
+            .onChange(of: feed.media?.trackKey) { _, key in
+                // the song changed under the finger (also when the bar is gone: a live stream, nothing playing)
+                if scrub != nil, key != scrubTrack { scrub = nil }
+            }
+            .task(id: feed.media?.artId ?? 0) { await art.load(id: feed.media?.artId ?? 0, from: context.connection) }
+            .mediaPolling(id: "media|" + context.key.description) { await feed.poll() }
+            .onReceive(Self.ticker) { _ in
+                let now = MediaFeed.now
+                if !look.eInk || now - clock >= 5 { clock = now }
+            }
+            .animation(.easeOut(duration: 0.2), value: feed.status)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("media-widget")
     }
 
+    /// The cover beside everything else in a wide card, above it in a tall one.
     @ViewBuilder
-    private func content(size: CGSize, wide: Bool, compact: Bool) -> some View {
+    private var content: some View {
         let media = feed.media
-        if compact {
-            // a short tile (the stock 4×2 minimum): a small cover, the title, and one row of buttons and volume
-            HStack(spacing: 10) {
-                if size.width > 260 { cover(media).frame(width: size.height - 20) }
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(media.map { $0.title.isEmpty ? L("Unknown track") : $0.title } ?? L("Nothing playing"))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(look.text)
-                            .lineLimit(1)
-                            .accessibilityIdentifier("media-title")
-                        if let media, MediaRules.canSwitchPlayers(media, perApp: options.perApp) {
-                            Button { Task { await select(1) } } label: {
-                                Text(MediaRules.playerCounter(media)).font(.caption2.monospacedDigit().weight(.semibold))
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(look.accentColor)
-                            .disabled(switching)
-                            .accessibilityLabel(L("Next player, \(MediaRules.playerCounter(media))"))
-                        }
-                    }
-                    if let media, media.hasLength {
-                        position(media, compact: true) // the same scrubber: one seek on release
-                    }
-                    Spacer(minLength: 0)
-                    controls(media, compact: true)
+        if space.isWide {
+            let height = space.size.height - space.insets.top - space.insets.bottom
+            HStack(spacing: space.isCompact ? 10 : 16) {
+                if space.size.width >= 250 {
+                    cover(media).frame(width: min(height, space.size.width * 0.38))
                 }
-            }
-        } else if wide {
-            HStack(spacing: 12) {
-                cover(media).frame(width: min(size.height - 20, size.width * 0.4))
-                VStack(alignment: options.centered ? .center : .leading, spacing: 6) {
-                    info(media)
-                    Spacer(minLength: 0)
-                    controls(media, compact: compact)
-                }
+                song(media, showsCover: false)
             }
         } else {
-            VStack(alignment: options.centered ? .center : .leading, spacing: 6) {
-                if size.height > 300 {
-                    cover(media).frame(maxWidth: .infinity, maxHeight: size.height * 0.42)
-                }
-                info(media)
-                Spacer(minLength: 0)
-                controls(media, compact: compact)
-            }
+            song(media, showsCover: true)
         }
+    }
+
+    /// Everything the card has room for: the first of these that fits, so nothing is cut off at its bottom edge.
+    private func song(_ media: MediaSnapshot?, showsCover: Bool) -> some View {
+        ViewThatFits(in: .vertical) {
+            if showsCover {
+                VStack(spacing: 12) {
+                    cover(media).frame(maxWidth: .infinity, minHeight: 150, idealHeight: 150, maxHeight: .infinity)
+                    info(media)
+                    position(media, times: .below)
+                    transportRow(media)
+                    volumeRow(showsValue: true)
+                }
+                VStack(spacing: 0) {
+                    HStack(spacing: 14) {
+                        cover(media).frame(minHeight: 72, idealHeight: 72, maxHeight: min(120, space.size.width * 0.4))
+                        info(media)
+                    }
+                    Spacer(minLength: 8)
+                    position(media, times: .below)
+                    transportRow(media)
+                    Spacer(minLength: 4)
+                    volumeRow(showsValue: true)
+                }
+            }
+            VStack(spacing: 0) {
+                info(media)
+                Spacer(minLength: 8)
+                position(media, times: .below)
+                transportRow(media)
+                Spacer(minLength: 4)
+                volumeRow(showsValue: true)
+            }
+            VStack(spacing: 0) {
+                info(media)
+                Spacer(minLength: 6)
+                position(media, times: .beside)
+                Spacer(minLength: 4)
+                sharedRow(media)
+            }
+            VStack(spacing: 0) {
+                titleLine(media)
+                Spacer(minLength: 2)
+                position(media, times: .none)
+                Spacer(minLength: 2)
+                sharedRow(media)
+            }
+            // The least a card shows: the song, its position and the controls.
+            VStack(spacing: 0) {
+                titleLine(media)
+                position(media, times: .none, height: 18)
+                sharedRow(media)
+            }
+            // Shorter than any size it can be given: the page is halved while a banner is up.
+            VStack(spacing: 0) {
+                titleLine(media)
+                sharedRow(media)
+            }
+            sharedRow(media)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: - Song
 
     private func cover(_ media: MediaSnapshot?) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill))
-            if let image = art.image, media != nil {
-                Image(uiImage: image).resizable().scaledToFill()
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-            } else {
-                Image(systemName: media?.isRadio == true ? "dot.radiowaves.left.and.right" : "music.note")
-                    .font(.largeTitle).foregroundStyle(.secondary)
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .offset(x: swipe)
-        .opacity(1 - min(0.6, Double(abs(swipe)) / 300))
-        .accessibilityHidden(true)
-        .playerSwipe(enabled: MediaRules.canSwitchPlayers(media, perApp: options.perApp) && !switching, offset: $swipe) { step in
-            Task { await select(step) }
-        }
-    }
-
-    private func info(_ media: MediaSnapshot?) -> some View {
-        VStack(alignment: options.centered ? .center : .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                Image(systemName: media?.isRadio == true ? "dot.radiowaves.left.and.right" : "hifispeaker")
-                    .font(.caption2)
-                Text(media.map { $0.app.isEmpty ? L("Media") : $0.app } ?? L("Media"))
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                if let media, MediaRules.canSwitchPlayers(media, perApp: options.perApp) {
-                    Button {
-                        Task { await select(1) }
-                    } label: {
-                        Text(verbatim: "‹ \(MediaRules.playerCounter(media)) ›").font(.caption.monospacedDigit().weight(.semibold))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(switching)
-                    .accessibilityLabel(L("Next player, \(MediaRules.playerCounter(media))"))
-                    .accessibilityIdentifier("media-players")
+        let shape = RoundedRectangle(cornerRadius: space.isCompact ? 8 : 12, style: .continuous)
+        return Color(.tertiarySystemFill)
+            .overlay {
+                if let image = art.image, media != nil {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    Image(systemName: media?.isRadio == true ? "dot.radiowaves.left.and.right" : "music.note")
+                        .font(space.isCompact ? .title2 : .largeTitle).foregroundStyle(.secondary)
                 }
             }
-            .foregroundStyle(look.accentColor)
-            Text(media.map { $0.title.isEmpty ? L("Unknown track") : $0.title } ?? L("Nothing playing"))
-                .font(.headline)
-                .foregroundStyle(look.text)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .accessibilityIdentifier("media-title")
-            Text(media.map { $0.subtitle.isEmpty ? "—" : $0.subtitle } ?? L("Press play to resume"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            .clipShape(shape)
+            .aspectRatio(1, contentMode: .fit)
+            .offset(x: swipe)
+            .opacity(1 - min(0.6, Double(abs(swipe)) / 300))
+            .accessibilityHidden(true)
+            .playerSwipe(enabled: MediaRules.canSwitchPlayers(media, perApp: options.perApp) && !switching, offset: $swipe) { step in
+                Task { await select(step) }
+            }
+    }
+
+    private func title(_ media: MediaSnapshot?) -> Text {
+        Text(media.map { $0.title.isEmpty ? L("Unknown track") : $0.title } ?? L("Nothing playing"))
+    }
+
+    /// The player, the song and its artist. A command that failed is told in the artist's place for a moment.
+    private func info(_ media: MediaSnapshot?) -> some View {
+        VStack(alignment: options.centered ? .center : .leading, spacing: 2) {
+            HStack(spacing: 5) {
+                Image(systemName: media?.isRadio == true ? "dot.radiowaves.left.and.right" : "music.note")
+                    .accessibilityHidden(true)
+                Text(media.map { $0.app.isEmpty ? L("Media") : $0.app } ?? L("Media")).lineLimit(1)
+                playerCounter(media)
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            title(media)
+                .font(space.isCompact ? .headline : .title3.weight(.semibold))
                 .lineLimit(1)
+                .accessibilityIdentifier("media-title")
+            if feed.status != nil {
+                MediaStatusLine(feed: feed).lineLimit(1)
+            } else if media?.subtitle.isEmpty != true {
+                Text(media?.subtitle ?? L("Press play to resume"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
         .offset(x: swipe)
         .opacity(1 - min(0.6, Double(abs(swipe)) / 300))
@@ -170,6 +187,36 @@ struct NowPlayingWidget: View {
         .contentShape(Rectangle())
         .playerSwipe(enabled: MediaRules.canSwitchPlayers(media, perApp: options.perApp) && !switching, offset: $swipe) { step in
             Task { await select(step) }
+        }
+    }
+
+    /// The song on one line, in a card with no room for more.
+    private func titleLine(_ media: MediaSnapshot?) -> some View {
+        HStack(spacing: 6) {
+            title(media).font(.subheadline.weight(.semibold)).lineLimit(1).accessibilityIdentifier("media-title")
+            MediaStatusLine(feed: feed).lineLimit(1).layoutPriority(1)
+            if !options.centered { Spacer(minLength: 0) }
+            playerCounter(media).font(.caption.weight(.semibold))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// "2 / 3": the next of the computer's players.
+    @ViewBuilder
+    private func playerCounter(_ media: MediaSnapshot?) -> some View {
+        if let media, MediaRules.canSwitchPlayers(media, perApp: options.perApp) {
+            Button { Task { await select(1) } } label: {
+                HStack(spacing: 3) {
+                    Text(MediaRules.playerCounter(media)).monospacedDigit()
+                    Image(systemName: "chevron.forward").imageScale(.small)
+                }
+                .foregroundStyle(look.accentColor)
+                .contentShape(Rectangle().inset(by: -12))
+            }
+            .buttonStyle(.plain)
+            .disabled(switching)
+            .accessibilityLabel(L("Next player, \(MediaRules.playerCounter(media))"))
+            .accessibilityIdentifier("media-players")
         }
     }
 
@@ -185,22 +232,21 @@ struct NowPlayingWidget: View {
 
     // MARK: - Controls
 
-    @ViewBuilder
-    private func controls(_ media: MediaSnapshot?, compact: Bool) -> some View {
-        VStack(spacing: 6) {
-            if !compact { position(media) }
-            if compact {
-                // a short tile (the stock 4×2 minimum): the buttons and the volume share one row
-                HStack(spacing: 8) {
-                    transportButtons(media, small: true)
-                    volumeRow(showValue: false)
-                }
-            } else {
-                HStack(spacing: 18) { transportButtons(media, small: false) }
-                    .frame(maxWidth: .infinity)
-                volumeRow()
-            }
-            MediaStatusLine(feed: feed)
+    private func transportRow(_ media: MediaSnapshot?) -> some View {
+        HStack(spacing: 0) { transportButtons(media, small: false) }
+            .environment(\.layoutDirection, .leftToRight) // playback runs left to right in every language
+            .frame(maxWidth: 300)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// The buttons and the volume on one row; a narrow card keeps the buttons and mute.
+    private func sharedRow(_ media: MediaSnapshot?) -> some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 0) { transportButtons(media, small: true) }
+                .environment(\.layoutDirection, .leftToRight)
+                .frame(maxWidth: 132) // 44 pt each, before the volume takes its room
+                .layoutPriority(1)
+            volumeRow(showsValue: false)
         }
     }
 
@@ -218,74 +264,79 @@ struct NowPlayingWidget: View {
             Task { await feed.send(command, key: key) }
         } label: {
             Image(systemName: symbol)
-                .font(small ? .body : prominent ? .title : .title3)
-                .frame(width: small ? 32 : prominent ? 52 : 40, height: small ? 32 : prominent ? 52 : 40)
-                .background(prominent ? AnyShapeStyle(look.accentColor.opacity(0.22)) : AnyShapeStyle(Color.clear), in: Circle())
-                .contentShape(Circle())
+                .font(small ? (prominent ? .title3 : .footnote) : prominent ? .title : .title3)
+                .frame(maxWidth: .infinity, minHeight: small ? 28 : 44)
+                // A small button still takes a 44 pt touch: into the card's inset below and the gap above.
+                .padding(.init(top: small ? 6 : 0, leading: 0, bottom: small ? 10 : 0, trailing: 0))
+                .contentShape(Rectangle())
+                .padding(.init(top: small ? -6 : 0, leading: 0, bottom: small ? -10 : 0, trailing: 0))
         }
         .buttonStyle(.plain)
-        .foregroundStyle(look.text)
         .disabled(!enabled || feed.isBusy(key))
+        .opacity(enabled ? 1 : 0.35)
         .accessibilityLabel(label)
         .accessibilityIdentifier("media-\(key)")
     }
 
-    @ViewBuilder
-    private func position(_ media: MediaSnapshot?, compact: Bool = false) -> some View {
-        // driven by `clock` rather than a TimelineView: a TimelineView rebuilds the slider on every tick, which ends a
-        // drag before it can seek
-        Group {
-            let now = clock
-            let pos = feed.playhead?.positionMs(at: now) ?? 0
-            let duration = Double(media?.durMs ?? 0)
-            let shown = scrub ?? pos
-            VStack(spacing: 2) {
-                if let media, media.hasLength {
-                    Slider(value: Binding(get: { shown }, set: { scrub = $0 }), in: 0...max(1000, duration), step: 1000) { began in
-                        if began {
-                            scrubTrack = media.trackKey
-                            scrub = scrub ?? pos
-                        } else {
-                            commitScrub()
-                        }
-                    }
-                    .disabled(!media.seekable)
-                    .tint(look.accentColor)
-                    .accessibilityLabel("Position")
-                    .accessibilityValue(MediaTime.text(ms: shown))
-                    .accessibilityIdentifier("media-position")
-                } else {
-                    Capsule().fill(Color(.tertiarySystemFill))
-                        .overlay(alignment: .leading) {
-                            if media?.isLive == true && media?.playing == true {
-                                Capsule().fill(look.accentColor)
-                            }
-                        }
-                        .frame(height: 4)
-                        .padding(.vertical, 10)
-                }
-                if compact {
-                    if scrub != nil {
-                        Text(L("Seek to \(MediaTime.text(ms: shown))"))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(look.accentColor)
-                    }
-                } else {
+    /// Where the elapsed time and the length go: under the bar, at its two ends, or nowhere.
+    private enum Times { case below, beside, none }
+
+    // driven by `clock` rather than a TimelineView: a TimelineView rebuilds the slider on every tick, which ends a
+    // drag before it can seek
+    private func position(_ media: MediaSnapshot?, times: Times, height: CGFloat = 24) -> some View {
+        let pos = feed.playhead?.positionMs(at: clock) ?? 0
+        let duration = Double(media?.durMs ?? 0)
+        let shown = scrub ?? pos
+        // A song without a length, or no song, has no times to show.
+        let times = media?.hasLength == true || media?.isLive == true ? times : Times.none
+        let elapsed = Text(MediaTime.text(ms: media?.hasLength == true || media?.isLive == true ? shown : 0))
+        let length = Text(media?.isLive == true ? (media?.playing == true ? L("LIVE") : "0:00")
+                          : media?.hasLength == true ? MediaTime.text(ms: duration) : "")
+        return VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                if times == .beside { elapsed.accessibilityIdentifier("media-elapsed") }
+                bar(media, shown: shown, position: pos, duration: duration).frame(height: height)
+                if times == .beside { length }
+            }
+            if times == .below {
                 HStack {
-                    Text(MediaTime.text(ms: media?.hasLength == true || media?.isLive == true ? shown : 0))
-                        .accessibilityIdentifier("media-elapsed")
+                    elapsed.accessibilityIdentifier("media-elapsed")
                     Spacer()
                     if scrub != nil {
                         Text(L("Seek to \(MediaTime.text(ms: shown))")).foregroundStyle(look.accentColor)
                         Spacer()
                     }
-                    Text(media?.isLive == true ? (media?.playing == true ? L("LIVE") : "0:00")
-                         : media?.hasLength == true ? MediaTime.text(ms: duration) : "")
-                }
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.secondary)
+                    length
                 }
             }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .font(.caption.weight(.medium))
+        .monospacedDigit()
+        .foregroundStyle(times == .beside && scrub != nil ? AnyShapeStyle(look.accentColor) : AnyShapeStyle(.secondary))
+    }
+
+    @ViewBuilder
+    private func bar(_ media: MediaSnapshot?, shown: Double, position: Double, duration: Double) -> some View {
+        if let media, media.hasLength {
+            Slider(value: Binding(get: { shown }, set: { scrub = $0 }), in: 0...max(1000, duration), step: 1000) { began in
+                if began {
+                    scrubTrack = media.trackKey
+                    scrub = scrub ?? position
+                } else {
+                    commitScrub()
+                }
+            }
+            .barSlider()
+            .disabled(!media.seekable)
+            .tint(.secondary)
+            .accessibilityLabel("Position")
+            .accessibilityValue(MediaTime.text(ms: shown))
+            .accessibilityIdentifier("media-position")
+        } else {
+            // A live stream has no position: a full bar while it plays.
+            MeterBar(fraction: media?.isLive == true && media?.playing == true ? 1 : 0, tint: .secondary)
+                .accessibilityHidden(true)
         }
     }
 
@@ -297,19 +348,20 @@ struct NowPlayingWidget: View {
         Task { await feed.send(.seek(ms: ms), key: "seek") }
     }
 
-    @ViewBuilder
-    private func volumeRow(showValue: Bool = true) -> some View {
+    private func volumeRow(showsValue: Bool) -> some View {
         let level = feed.level(perApp: options.perApp)
         let usable = level?.canControl == true
-        HStack(spacing: 8) {
+        return HStack(spacing: 8) {
             Button {
                 Task { await feed.send(.volume(.mute, perApp: options.perApp), key: "mute") }
             } label: {
                 Image(systemName: level?.muted == true ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                    .frame(width: 28, height: 28)
+                    .font(.footnote)
+                    .foregroundStyle(level?.muted == true ? AnyShapeStyle(look.accentColor) : AnyShapeStyle(.secondary))
+                    .frame(width: 24, height: 28)
+                    .contentShape(Rectangle().inset(by: -8))
             }
             .buttonStyle(.plain)
-            .foregroundStyle(level?.muted == true ? Color.red : look.text)
             .disabled(!usable || feed.isBusy("mute"))
             .accessibilityLabel(level?.muted == true ? L("Unmute") : L("Mute"))
             .accessibilityIdentifier("media-mute")
@@ -326,13 +378,16 @@ struct NowPlayingWidget: View {
                     volumeDrag = nil
                 }
             }
+            .barSlider()
+            .frame(height: 28)
             .disabled(!usable || feed.isBusy("volume"))
-            .tint(look.accentColor)
+            .tint(.secondary)
             .accessibilityLabel(options.perApp ? L("App volume") : L("Volume"))
             .accessibilityIdentifier("media-volume")
-            if showValue {
+            if showsValue {
                 Text(level.map { String(Int((volumeDrag ?? Double($0.volume)).rounded())) } ?? L("n/a"))
-                    .font(.caption.monospacedDigit())
+                    .font(.caption.weight(.medium))
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .frame(minWidth: 26, alignment: .trailing)
             }

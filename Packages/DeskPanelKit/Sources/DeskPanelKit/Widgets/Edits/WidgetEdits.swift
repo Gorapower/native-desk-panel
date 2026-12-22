@@ -190,11 +190,6 @@ public enum NoteOptions {
     public static func color(_ options: JSONValue) -> String {
         options["color"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 } ?? "#fbbf24"
     }
-
-    /// The text size step the stock note uses: short notes big, long ones small.
-    public static func size(for text: String) -> Double {
-        text.count < 25 ? 15 : text.count < 70 ? 10.5 : text.count < 160 ? 8 : 6.5
-    }
 }
 
 // MARK: - Checklist

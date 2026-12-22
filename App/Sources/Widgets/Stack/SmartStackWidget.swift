@@ -10,6 +10,9 @@ struct SmartStackWidget: View {
     private let stack: SmartStack
     @State private var rotation: StackRotation
     @State private var dragStart: Date?
+    @Environment(\.panelLook) private var look
+    @Environment(\.widgetSpace) private var space
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(context: WidgetContext) {
         self.context = context
@@ -21,11 +24,7 @@ struct SmartStackWidget: View {
     var body: some View {
         Group {
             if stack.cards.isEmpty {
-                Text("Empty stack")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .widgetCard()
+                WidgetMessage(text: L("Empty stack"), symbol: "square.stack").widgetInsets().widgetCard()
             } else {
                 cards
             }
@@ -36,19 +35,22 @@ struct SmartStackWidget: View {
     }
 
     private var cards: some View {
-        ZStack(alignment: .trailing) {
+        let hasDots = stack.showsDots && stack.cards.count > 1
+        // The dots stand beside the cards, which are that much narrower.
+        let lane: CGFloat = hasDots ? 18 : 0
+        return ZStack(alignment: .trailing) {
             ForEach(Array(stack.cards.enumerated()), id: \.element.id) { index, card in
                 let shown = index == rotation.index
                 WidgetView(context: cardContext(card))
                     .opacity(shown ? 1 : 0)
-                    .offset(y: shown ? 0 : (index < rotation.index ? -16 : 16))
+                    .offset(y: shown || reduceMotion ? 0 : (index < rotation.index ? -16 : 16))
                     .allowsHitTesting(shown)
                     .accessibilityHidden(!shown)
+                    .padding(.trailing, lane)
             }
-            if stack.showsDots, stack.cards.count > 1 {
-                dots.padding(.trailing, 4)
-            }
+            if hasDots { dots }
         }
+        .environment(\.widgetSpace, WidgetSpace(size: CGSize(width: space.size.width - lane, height: space.size.height), cell: space.cell))
         .animation(.easeInOut(duration: 0.3), value: rotation.index)
         .contentShape(Rectangle())
         .simultaneousGesture(
@@ -83,9 +85,10 @@ struct SmartStackWidget: View {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 } label: {
                     Circle()
-                        .fill(index == rotation.index ? Color.primary : Color.secondary.opacity(0.4))
+                        .fill(index == rotation.index ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                         .frame(width: 6, height: 6)
                         .padding(3)
+                        .contentShape(Rectangle().inset(by: -2))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(WidgetCatalog.type(stack.cards[index].type)?.name ?? stack.cards[index].type)
@@ -96,8 +99,8 @@ struct SmartStackWidget: View {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
             } label: {
                 Image(systemName: rotation.isPaused ? "play.fill" : "pause.fill")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(rotation.isPaused ? Color.accentColor : .secondary)
+                    .resizable().scaledToFit().frame(width: 8, height: 8)
+                    .foregroundStyle(rotation.isPaused ? AnyShapeStyle(look.accentColor) : AnyShapeStyle(.secondary))
                     .padding(3)
             }
             .buttonStyle(.plain)
@@ -105,8 +108,8 @@ struct SmartStackWidget: View {
             .accessibilityIdentifier("stack-pause-\(context.widget.id)")
         }
         .padding(.vertical, 6)
-        .padding(.horizontal, 2)
-        .background(.ultraThinMaterial, in: Capsule())
+        .foregroundStyle(look.text)
+        .floatingSurface()
         .onLongPressGesture(minimumDuration: 0.45) {
             rotation.togglePause(at: Date())
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
