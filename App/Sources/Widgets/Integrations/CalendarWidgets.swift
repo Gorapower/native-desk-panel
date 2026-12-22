@@ -27,7 +27,7 @@ struct NextUpWidget: View {
             let accent = Color(integrationHex: pick?.event.color) ?? look.accentColor
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    DeckTitle(title: DeckOptions(context.options).title ?? L("Next up"), symbol: "calendar")
+                    WidgetHeader(title: DeckOptions(context.options).title ?? L("Next up"), symbol: "calendar")
                     Spacer()
                     if let pick { Text(pick.when).font(.caption.weight(.semibold)).foregroundStyle(accent).lineLimit(1) }
                 }
@@ -38,9 +38,9 @@ struct NextUpWidget: View {
                     if let progress = pick.progress { ProgressView(value: progress).tint(accent) }
                     Spacer(minLength: 0)
                 } else if feed.value == nil, let error = feed.lastError {
-                    DeckMessage(text: error.message, symbol: "calendar")
+                    WidgetMessage(text: error.message, symbol: "calendar")
                 } else {
-                    DeckMessage(text: CalendarText.empty(feed.value, none: L("No upcoming events.")), symbol: "calendar")
+                    WidgetMessage(text: CalendarText.empty(feed.value, none: L("No upcoming events.")), symbol: "calendar")
                 }
             }
             .padding(10)
@@ -70,7 +70,7 @@ struct AgendaWidget: View {
         IntegrationTicking(seconds: 30) { now in
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    DeckTitle(title: DeckOptions(context.options).title ?? L("Agenda"), symbol: "calendar")
+                    WidgetHeader(title: DeckOptions(context.options).title ?? L("Agenda"), symbol: "calendar")
                     Spacer()
                     if feed.value?.errors.isEmpty == false {
                         Image(systemName: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
@@ -80,7 +80,7 @@ struct AgendaWidget: View {
                 if let answer = feed.value {
                     let agenda = Agenda(answer, options: context.options, now: now)
                     if agenda.isEmpty {
-                        DeckMessage(text: answer.updated == 0 && answer.events.isEmpty
+                        WidgetMessage(text: answer.updated == 0 && answer.events.isEmpty
                                     ? CalendarText.empty(answer, none: "") : agenda.emptyText, symbol: "calendar")
                     } else if context.place.h <= 1 {
                         compact(agenda)
@@ -96,7 +96,7 @@ struct AgendaWidget: View {
                         .scrollBounceBehavior(.basedOnSize)
                     }
                 } else if let error = feed.lastError {
-                    DeckMessage(text: error.message, symbol: "calendar")
+                    WidgetMessage(text: error.message, symbol: "calendar")
                 } else {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }

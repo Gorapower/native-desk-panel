@@ -110,19 +110,21 @@ extension View {
 struct SystemActionBanner: View {
     let text: String
     let isError: Bool
+    var id = "system-action-banner"
+    @Environment(\.widgetSpace) private var space
 
     var body: some View {
         Label {
-            Text(text).lineLimit(2)
+            Text(text).lineLimit(space.isCompact ? 3 : 2).minimumScaleFactor(0.8)
         } icon: {
             Image(systemName: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .foregroundStyle(isError ? Color.red : Color.green)
         }
-        .font(.footnote.weight(.medium))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .floatingSurface()
-        .accessibilityIdentifier("system-action-banner")
+        .font((space.isCompact ? Font.caption : .footnote).weight(.medium))
+        .padding(.horizontal, space.isCompact ? 10 : 14)
+        .padding(.vertical, space.isCompact ? 6 : 8)
+        .floatingSurface(in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .accessibilityIdentifier(id)
     }
 }
 

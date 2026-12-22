@@ -14,7 +14,7 @@ struct GitHubWidget: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                DeckTitle(title: "GitHub", symbol: "arrow.triangle.pull")
+                WidgetHeader(title: "GitHub", symbol: "arrow.triangle.pull")
                 Spacer(minLength: 4)
                 if let user = snapshot?.user { Text("@" + user).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
                 if let snapshot {
@@ -50,7 +50,7 @@ struct GitHubWidget: View {
                     Text("GitHub: " + error).font(.caption2).foregroundStyle(.orange).lineLimit(3)
                 }
             } else {
-                DeckMessage(text: L("Waiting for GitHub data…"), symbol: "arrow.triangle.pull")
+                WidgetMessage(text: L("Waiting for GitHub data…"), symbol: "arrow.triangle.pull")
             }
         }
         .padding(10)

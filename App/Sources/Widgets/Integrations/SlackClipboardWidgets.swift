@@ -35,7 +35,7 @@ struct SlackWidget: View {
                 case .loading:
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 case let .message(text):
-                    DeckMessage(text: text, symbol: "number")
+                    WidgetMessage(text: text, symbol: "number")
                 case let .list(snapshot):
                     VStack(alignment: .leading, spacing: 4) {
                         if let error = snapshot.error {
@@ -43,7 +43,7 @@ struct SlackWidget: View {
                                 .font(.caption2).foregroundStyle(.orange).lineLimit(3)
                         }
                         if snapshot.items.isEmpty {
-                            DeckMessage(text: SlackRules.empty, symbol: "checkmark.circle")
+                            WidgetMessage(text: SlackRules.empty, symbol: "checkmark.circle")
                         } else {
                             ScrollView {
                                 LazyVStack(alignment: .leading, spacing: 6) {
@@ -154,7 +154,7 @@ struct ClipboardHistoryWidget: View {
         } content: { answer in
             switch answer.body {
             case let .message(text):
-                DeckMessage(text: text, symbol: "doc.on.clipboard")
+                WidgetMessage(text: text, symbol: "doc.on.clipboard")
             case let .list(items):
                 IntegrationTicking(seconds: 30) { now in
                     ScrollView {

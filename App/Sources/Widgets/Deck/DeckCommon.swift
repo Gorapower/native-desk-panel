@@ -43,6 +43,8 @@ final class DeckWidgetModel {
 
     func isBusy(_ key: String) -> Bool { busy.contains(key) }
 
+    var controlStatus: ControlStatus? { status.map { ControlStatus(text: $0, isError: statusIsError, id: "deck-status") } }
+
     func show(_ text: String, error: Bool = false, for seconds: Double = 4) {
         status = text
         statusIsError = error
@@ -62,49 +64,44 @@ enum DeckHaptics {
     @MainActor static func failure() { UINotificationFeedbackGenerator().notificationOccurred(.error) }
 }
 
-/// The frame of every deck widget: its title, its content from the host's deck state, and a status line. Watches
-/// the host's deck feed while on screen and the app is in front; stops when it scrolls away or the app leaves.
-struct DeckCard<Content: View>: View {
+/// The frame of every deck widget: its title, its content from the host's deck state, and the answer to the last
+/// command. Watches the host's deck feed while on screen and the app is in front; stops when it scrolls away or the app
+/// leaves.
+struct DeckCard<Accessory: View, Content: View>: View {
     let context: WidgetContext
     let model: DeckWidgetModel
     var symbol: String = "slider.horizontal.3"
+    var tint: Color = .secondary
+    /// See `ControlCard.namesItself`; a title set on the computer is always shown.
+    var namesItself = false
     /// The widget draws level meters (asks the agent for levels while shown).
     var meters = false
+    var note = ""
+    @ViewBuilder var accessory: (DeckSnapshot) -> Accessory
     @ViewBuilder let content: (DeckSnapshot) -> Content
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var token: UUID?
     @State private var onScreen = false
 
-    private var title: String { DeckOptions(context.options).title ?? context.catalogEntry?.name ?? context.widget.type }
+    private var chosenTitle: String? { DeckOptions(context.options).title }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            DeckTitle(title: title, symbol: symbol)
-            Group {
-                if let snapshot = model.feed.snapshot {
-                    content(snapshot)
-                } else if let error = model.feed.lastError {
-                    DeckMessage(text: error.message, symbol: "wifi.exclamationmark")
-                } else {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .opacity(model.feed.lastError != nil && model.feed.snapshot != nil ? 0.55 : 1)
-            if let status = model.status {
-                Text(status)
-                    .font(.caption2)
-                    .foregroundStyle(model.statusIsError ? Color.red : Color.secondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityIdentifier("deck-status")
-                    .transition(.opacity)
+        let snapshot = model.feed.snapshot
+        ControlCard(title: chosenTitle ?? context.catalogEntry?.name ?? context.widget.type, symbol: symbol, tint: tint, note: snapshot == nil ? "" : note,
+                    namesItself: namesItself && chosenTitle == nil,
+                    staleReason: snapshot == nil ? nil : model.feed.lastError?.message,
+                    status: model.controlStatus) {
+            if let snapshot { accessory(snapshot) }
+        } content: {
+            if let snapshot {
+                content(snapshot)
+            } else if let error = model.feed.lastError {
+                WidgetMessage(text: error.message, symbol: "wifi.exclamationmark")
+            } else {
+                WidgetMessage(text: L("Loading…"), isLoading: true)
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .animation(.easeOut(duration: 0.2), value: model.status)
         .onScreenChange { onScreen in
             self.onScreen = onScreen
             onScreen ? start() : stop()
@@ -124,118 +121,15 @@ struct DeckCard<Content: View>: View {
     }
 }
 
-struct DeckTitle: View {
-    let title: String
-    let symbol: String
-
-    var body: some View {
-        Label(title, systemImage: symbol)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+extension DeckCard where Accessory == EmptyView {
+    init(context: WidgetContext, model: DeckWidgetModel, symbol: String, tint: Color = .secondary, namesItself: Bool = false,
+         meters: Bool = false, note: String = "", @ViewBuilder content: @escaping (DeckSnapshot) -> Content) {
+        self.init(context: context, model: model, symbol: symbol, tint: tint, namesItself: namesItself, meters: meters, note: note,
+                  accessory: { _ in EmptyView() }, content: content)
     }
 }
 
-/// Why a widget shows nothing (unavailable, nothing configured…).
-struct DeckMessage: View {
-    let text: String
-    var symbol: String = "info.circle"
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Image(systemName: symbol).font(.body).foregroundStyle(.secondary)
-            Text(text)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(4)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// A rounded deck button.
-struct DeckButtonStyle: ButtonStyle {
-    var tint: Color = .accentColor
-    var selected = false
-    var prominent = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout.weight(.medium))
-            .lineLimit(2)
-            .minimumScaleFactor(0.7)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(prominent || selected ? Color.white : Color.primary)
-            .background(background(configuration.isPressed), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
-                if selected && !prominent {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(tint, lineWidth: 2)
-                }
-            }
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-    }
-
-    private func background(_ pressed: Bool) -> Color {
-        if prominent || selected { return tint.opacity(pressed ? 0.75 : 1) }
-        return Color(.tertiarySystemFill).opacity(pressed ? 1 : 0.7)
-    }
-}
-
-/// A slider that shows the finger's value while dragging and sends once the finger lifts (like the agent's own
-/// faders); otherwise it follows the computer.
-struct DeckSlider: View {
-    let value: Double
-    let range: ClosedRange<Double>
-    var step: Double = 1
-    let label: String
-    var disabled = false
-    var vertical = false
-    let commit: (Double) async -> Void
-
-    @State private var editing: Double?
-    @State private var sending: Double?
-
-    private var shown: Double { editing ?? sending ?? value }
-
-    var body: some View {
-        let slider = Slider(value: Binding(get: { shown }, set: { editing = $0 }), in: range, step: step) { began in
-            guard !began, let final = editing else { return }
-            editing = nil
-            sending = final
-            Task {
-                await commit(final)
-                sending = nil
-            }
-        }
-        // one write at a time: a second drag waits for the first answer, so the newest value lands last
-        .disabled(disabled || sending != nil)
-        .accessibilityLabel(label)
-        .accessibilityValue(String(Int(shown.rounded())))
-
-        if vertical {
-            GeometryReader { proxy in
-                slider
-                    .frame(width: proxy.size.height)
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-            }
-        } else {
-            slider
-        }
-    }
-
-    /// The value the slider shows now (for a number beside it).
-    static func display(_ value: Double) -> String { String(Int(value.rounded())) }
-}
-
-/// A level meter on a dB scale (−60 to 0 dBFS), green to yellow to red.
+/// A sound level on a dB scale (−60 to 0 dBFS): green, then yellow from −12 and red from −3 dB.
 struct DeckMeter: View {
     let peak: Double
     var vertical = false
@@ -245,50 +139,31 @@ struct DeckMeter: View {
         let level = DeckRules.meterLevel(peak)
         GeometryReader { proxy in
             ZStack(alignment: vertical ? .bottom : .leading) {
-                RoundedRectangle(cornerRadius: 2).fill(Color(.tertiarySystemFill))
-                gradient
+                Color(.tertiarySystemFill)
+                scale
                     .mask(alignment: vertical ? .bottom : .leading) {
                         Rectangle().frame(width: vertical ? nil : proxy.size.width * level,
                                           height: vertical ? proxy.size.height * level : nil)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 2))
                 if vertical, hold.shown > 0 {
-                    Rectangle().fill(Color.primary.opacity(0.8)).frame(height: 2)
+                    Rectangle().fill(.primary).frame(height: 2)
                         .offset(y: -min(proxy.size.height - 2, proxy.size.height * hold.shown))
                 }
             }
+            .clipShape(Capsule())
         }
-        .frame(width: vertical ? 8 : nil, height: vertical ? nil : 5)
+        .frame(width: vertical ? 10 : nil, height: vertical ? nil : 4)
         .animation(.linear(duration: 0.1), value: level)
         .onChange(of: level) { _, new in hold.update(level: new, now: ProcessInfo.processInfo.systemUptime) }
         .accessibilityHidden(true)
     }
 
-    private var gradient: LinearGradient {
+    private var scale: LinearGradient {
         // -60…-12 dB green, up to -3 dB yellow, above red: 48/60, 57/60 of the scale.
         LinearGradient(stops: [.init(color: .green, location: 0), .init(color: .green, location: 0.8),
                                .init(color: .yellow, location: 0.8), .init(color: .yellow, location: 0.95),
                                .init(color: .red, location: 0.95), .init(color: .red, location: 1)],
                        startPoint: vertical ? .bottom : .leading, endPoint: vertical ? .top : .trailing)
-    }
-}
-
-/// Picks a layout for a list of buttons from the widget's cells: a grid when there is room for columns.
-struct DeckButtonGrid<Item: Identifiable, Cell: View>: View {
-    let items: [Item]
-    var minWidth: CGFloat = 96
-    var height: CGFloat = 52
-    @ViewBuilder let cell: (Item) -> Cell
-
-    var body: some View {
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: minWidth), spacing: 6)], spacing: 6) {
-                ForEach(items) { item in
-                    cell(item).frame(height: height)
-                }
-            }
-        }
-        .scrollBounceBehavior(.basedOnSize)
     }
 }
 

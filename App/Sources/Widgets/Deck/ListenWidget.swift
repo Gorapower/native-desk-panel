@@ -9,6 +9,7 @@ struct ListenDeckWidget: View {
     @State private var model: DeckWidgetModel
     @State private var listener = PCListener()
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.widgetSpace) private var space
 
     init(context: WidgetContext) {
         self.context = context
@@ -16,27 +17,30 @@ struct ListenDeckWidget: View {
     }
 
     var body: some View {
-        DeckCard(context: context, model: model, symbol: "headphones") { snapshot in
-            VStack(spacing: 6) {
-                Button {
-                    if listener.phase == .off {
-                        DeckHaptics.tap()
-                        listener.start(connection: context.connection, widget: context.key)
-                    } else {
-                        listener.stop()
+        DeckCard(context: context, model: model, symbol: "headphones", tint: .blue) { snapshot in
+            let blocked = !snapshot.allowListening && listener.phase == .off
+            if blocked, space.isCompact {
+                WidgetMessage(text: L("Turn on listening in the computer's Control Deck settings."), symbol: "lock.fill")
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ControlButton(title: listener.phase == .off ? L("Listen") : L("Stop listening"),
+                                  symbol: listener.phase == .off ? "headphones" : "stop.fill",
+                                  state: listener.phase == .off ? .off : .on) {
+                        if listener.phase == .off {
+                            DeckHaptics.tap()
+                            listener.start(connection: context.connection, widget: context.key)
+                        } else {
+                            listener.stop()
+                        }
                     }
-                } label: {
-                    Label(listener.phase == .off ? L("Listen") : L("Stop listening"),
-                          systemImage: listener.phase == .off ? "headphones" : "stop.fill")
+                    .disabled(blocked)
+                    .accessibilityIdentifier("deck-listen")
+                    if !space.isCompact || listener.message != nil || listener.phase == .connecting {
+                        ControlNote(text: !snapshot.allowListening ? L("Turn on listening in the computer's Control Deck settings.")
+                            : listener.message ?? (listener.phase == .on ? L("Playing the computer's sound") : listener.phase == .connecting ? L("Connecting…") : L("Not listening")),
+                                    isWarning: !snapshot.allowListening)
+                    }
                 }
-                .buttonStyle(DeckButtonStyle(selected: listener.phase != .off))
-                .disabled(!snapshot.allowListening && listener.phase == .off)
-                .accessibilityIdentifier("deck-listen")
-                Text(!snapshot.allowListening ? L("Turn on listening in the computer's Control Deck settings.")
-                     : listener.message ?? (listener.phase == .on ? L("Playing the computer's sound") : listener.phase == .connecting ? L("Connecting…") : L("Not listening")))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
         }
         .onDisappear { listener.stop() }

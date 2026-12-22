@@ -19,28 +19,25 @@ struct PlaylistsWidget: View {
     }
 
     var body: some View {
-        DeckCard(context: context, model: deck, symbol: "music.note.list") { snapshot in
+        DeckCard(context: context, model: deck, symbol: "music.note.list", tint: tint) { snapshot in
             let items = DeckRules.actionItems(type: context.widget.type, kinds: kinds, snapshot: snapshot,
                                               options: DeckOptions(context.options))
             if items.isEmpty {
-                DeckMessage(text: L("Assign controls in the computer's Control Deck settings."), symbol: "music.note.list")
+                WidgetMessage(text: L("Assign controls in the computer's Control Deck settings."), symbol: "music.note.list")
             } else {
-                DeckButtonGrid(items: items, minWidth: 104, height: 56) { item in
-                    Button {
+                ControlGrid(items: items) { item in
+                    ControlButton(title: item.name, detail: ActionGroupDeckWidget.stateText(item), symbol: "play.fill", tint: tint,
+                                  isBusy: busy.contains(item.id)) {
                         Task { await play(item) }
-                    } label: {
-                        VStack(spacing: 2) {
-                            Text(item.name).font(.callout.weight(.medium)).lineLimit(2)
-                            Text(item.state ?? L("Ready")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                        }
                     }
-                    .buttonStyle(ServiceButtonStyle())
-                    .disabled(!item.available || busy.contains(item.id))
+                    .disabled(!item.available)
                     .accessibilityIdentifier("deck-action-\(item.id)")
                 }
             }
         }
     }
+
+    private var tint: Color { context.widget.type == "plex-playlists" ? .orange : .green }
 
     private func play(_ item: DeckItem) async {
         guard !busy.contains(item.id) else { return }
