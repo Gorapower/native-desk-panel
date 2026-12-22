@@ -47,9 +47,10 @@ struct DiscordWidget: View {
                     } else {
                         // The call, then the channels where at least two rows of them fit; otherwise they open from its buttons.
                         let listFits = geo.size.height >= 180 * unit
+                        let hasList = showChannels || (showNotifications && !status.snapshot.notifications.isEmpty)
                         VStack(alignment: .leading, spacing: 10) {
-                            call(status, height: geo.size.height, channelsButton: showChannels && !listFits)
-                            if listFits, showChannels {
+                            call(status, height: geo.size.height, channelsButton: hasList && !listFits)
+                            if listFits, hasList {
                                 channels(status, columns: geo.size.width > 420 ? 2 : 1, notifications: 6)
                             }
                         }
@@ -71,7 +72,7 @@ struct DiscordWidget: View {
                 }
                 .padding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .navigationTitle(panel.title)
+                .navigationTitle(panel == .channels && !showChannels ? L("Notifications") : panel.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.panel = nil } } }
                 .safeAreaInset(edge: .bottom) { ServiceStatusLine(model: model).padding() }
@@ -142,7 +143,7 @@ struct DiscordWidget: View {
 
     private func label(_ panel: DiscordPanel, _ status: DiscordStatus) -> (title: String, symbol: String) {
         switch panel {
-        case .channels: return (panel.title, "list.bullet")
+        case .channels: return showChannels ? (panel.title, "list.bullet") : (L("Notifications"), "bell.fill")
         case .chat: return status.chatUnread ? (L("Chat, unread messages"), "bubble.left.and.exclamationmark.bubble.right.fill")
             : (panel.title, "bubble.left.and.bubble.right.fill")
         case .sounds: return (panel.title, "speaker.wave.3.fill")
@@ -187,6 +188,7 @@ struct DiscordWidget: View {
 
     private func channels(_ status: DiscordStatus, columns: Int, notifications: Int) -> some View {
         DiscordChannelList(context: context, status: status, model: model, open: $open, override: $override, columns: columns,
+                           showsChannels: showChannels || isWide,
                            notifications: showNotifications ? Array(status.snapshot.notifications.prefix(notifications)) : [])
     }
 

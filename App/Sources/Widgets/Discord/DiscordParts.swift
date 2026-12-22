@@ -114,6 +114,8 @@ struct DiscordChannelList: View {
     @Binding var open: Set<String>
     @Binding var override: DiscordFavoritesOverride?
     var columns = 1
+    /// Off leaves the notifications alone.
+    var showsChannels = true
     var notifications: [DiscordNotification] = []
 
     @Environment(\.panelLook) private var look
@@ -171,13 +173,13 @@ struct DiscordChannelList: View {
     var body: some View {
         let s = status.snapshot
         let favs = favourites
-        let channels = rows(DiscordRules.servers(s, favourites: favs.set, all: editing))
+        let channels = showsChannels ? rows(DiscordRules.servers(s, favourites: favs.set, all: editing)) : []
         let notes = notificationRows
-        let all = notes.isEmpty ? channels : channels + [Row(id: "notifications", kind: .notificationsTitle)] + notes
+        let all = !showsChannels ? notes : notes.isEmpty ? channels : channels + [Row(id: "notifications", kind: .notificationsTitle)] + notes
         GeometryReader { geo in
             let fits = all.reduce(header) { $0 + height($1) + 2 } <= geo.size.height
-            let second = !fits && !notes.isEmpty && showsNotifications
-            list(fits ? all : second ? notes : channels, current: s.channelId, favs: favs, tabs: !fits && !notes.isEmpty, second: second)
+            let second = !showsChannels || (!fits && !notes.isEmpty && showsNotifications)
+            list(fits ? all : second ? notes : channels, current: s.channelId, favs: favs, tabs: showsChannels && !fits && !notes.isEmpty, second: second)
         }
     }
 
@@ -188,7 +190,7 @@ struct DiscordChannelList: View {
                     tab(L("Voice channels"), second: false)
                     tab(L("Notifications"), second: true)
                 } else {
-                    sectionTitle(editing ? L("Star servers and channels") : L("Voice channels"))
+                    sectionTitle(second ? L("Notifications") : editing ? L("Star servers and channels") : L("Voice channels"))
                 }
                 Spacer(minLength: 0)
                 if canEdit, !second {
