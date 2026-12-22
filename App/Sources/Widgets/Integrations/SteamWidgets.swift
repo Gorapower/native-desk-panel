@@ -200,7 +200,7 @@ struct SteamLibraryWidget: View {
             if asksHere, armed.armed == tile.id {
                 Color.black.opacity(0.6)
                 Text("Tap again to play").font(.footnote.weight(.semibold)).foregroundStyle(.white)
-                    .multilineTextAlignment(.center).minimumScaleFactor(0.8).padding(4)
+                    .lineLimit(4).multilineTextAlignment(.center).minimumScaleFactor(0.8).padding(4)
             }
             if model.isBusy(tile.id) {
                 Color.black.opacity(0.4)

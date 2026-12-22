@@ -8,6 +8,7 @@ struct PrinterWidget: View {
     let kind: PrinterKind
     @State private var feed: ServiceFeed<PrintersAnswer>
     @Environment(\.widgetSpace) private var space
+    @ScaledMetric(relativeTo: .subheadline) private var unit: CGFloat = 1
 
     init(context: WidgetContext, kind: PrinterKind) {
         self.context = context
@@ -87,7 +88,7 @@ struct PrinterWidget: View {
                     mark
                     if !showName {
                         label
-                    } else if space.size.width < 200 {
+                    } else if space.size.width < 200 * unit {
                         VStack(alignment: .leading, spacing: 0) {
                             name
                             // "Printing · 42%" is cut in the narrowest card: the mark says printing, the number counts.

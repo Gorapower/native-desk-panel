@@ -65,7 +65,8 @@ struct MQTTWidget: View {
         }()
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             StatusMark(tone: tone)
-            let ago = PushFormat.ago(ms: status.lastMessageAt, now: now).map { Text(" · " + (space.size.width < 150 ? $0 : L("Last message \($0)"))).foregroundStyle(.secondary) }
+            // Only while messages come in: what is wrong needs the room.
+            let ago = (tone == .good ? PushFormat.ago(ms: status.lastMessageAt, now: now) : nil).map { Text(" · " + (space.size.width < 150 ? $0 : L("Last message \($0)"))).foregroundStyle(.secondary) }
             (ago.map { Text(status.text) + $0 } ?? Text(status.text)).font(.caption).lineLimit(3)
         }
         .accessibilityElement(children: .combine)
@@ -103,13 +104,14 @@ struct MQTTWidget: View {
             let on = action.kind == .toggle ? MQTTState.isOn(action.stateKey.flatMap { push?.items[$0] }) : nil
             let armed = armed.armed == action.id
             ControlButton(title: armed ? L("Tap again to send") : action.name,
-                          detail: armed ? action.name : action.kind == .toggle ? on.map { $0 ? L("On") : L("Off") } ?? "—" : "",
+                          detail: armed ? (space.size.width < 200 ? "" : action.name) : action.kind == .toggle ? on.map { $0 ? L("On") : L("Off") } ?? "—" : "",
                           symbol: action.kind == .toggle ? "power" : "paperplane.fill", tint: armed ? .orange : nil,
                           state: armed ? .armed : on.map { $0 ? .on : .off } ?? .action, isBusy: busy) {
                 guard self.armed.tap(action.id, askFirst: action.askFirst) else { return }
                 Task { await send(action, value: nil) }
             }
             .frame(height: (space.size.width < 150 ? 60 : 46) * unit)
+            .accessibilityHint(armed ? action.name : "")
             .accessibilityIdentifier("mqtt-action-\(action.id)")
         case .slider:
             let state = MQTTState.number(action.stateKey.flatMap { push?.items[$0] })

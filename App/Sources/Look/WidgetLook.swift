@@ -301,8 +301,9 @@ struct WidgetRows<Data: RandomAccessCollection, Row: View>: View where Data.Elem
     var body: some View {
         GeometryReader { geo in
             let fit = rowHeight > 0 ? max(1, Int((geo.size.height + spacing + 0.5) / (rowHeight + spacing))) : 1
-            // More rows than fit: those shown share the height, so the last one ends at the card's inset.
-            let gap = fit > 1 && data.count > fit ? (geo.size.height - CGFloat(fit) * rowHeight) / CGFloat(fit - 1) : spacing
+            // More rows than fit: those shown share the height, so the last one ends at the card's inset,
+            // unless that tears two high rows apart.
+            let gap = fit > 1 && data.count > fit ? min(spacing + rowHeight / 2, (geo.size.height - CGFloat(fit) * rowHeight) / CGFloat(fit - 1)) : spacing
             let whole = rowHeight <= geo.size.height
             if varies {
                 let end = lastWholeRow(in: geo.size.height)
@@ -499,7 +500,11 @@ private struct RowAligned: ScrollTargetBehavior {
     let isEnabled: Bool
 
     func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
-        if isEnabled { ViewAlignedScrollTargetBehavior().updateTarget(&target, context: context) }
+        guard isEnabled else { return }
+        let proposed = target.rect.minY, end = context.contentSize.height - context.containerSize.height
+        ViewAlignedScrollTargetBehavior().updateTarget(&target, context: context)
+        // The end counts as a place to rest: with rows of different heights no row starts there, and the last one would stay cut.
+        if end > 0, abs(end - min(proposed, end)) < abs(target.rect.minY - min(proposed, end)) { target.rect.origin.y = end }
     }
 }
 
