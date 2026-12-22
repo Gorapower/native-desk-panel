@@ -126,7 +126,7 @@ struct InboxWidget: View {
     private var events: HostEvents { context.connection.events }
 
     var body: some View {
-        ControlCard(title: DeckOptions(context.options).title ?? L("Notifications"), symbol: "bell.badge.fill", tint: .red) {
+        ControlCard(title: DeckOptions(context.options).title ?? L("Notifications"), symbol: "bell.badge.fill", tint: .red, keepsAccessory: true) {
             if !events.inbox.isEmpty {
                 HeaderButton(title: L("Clear"), symbol: "xmark") { events.clearInbox() }.accessibilityIdentifier("inbox-clear")
             }
@@ -135,7 +135,7 @@ struct InboxWidget: View {
                 WidgetMessage(text: L("Nothing yet. Send one with POST /api/notify."), symbol: "bell.slash")
             } else {
                 IntegrationTicking(seconds: 60) { now in
-                    WidgetRows(data: events.inbox.entries, varies: true) { row($0, now: now) }
+                    WidgetRows(data: events.inbox.entries, varies: true) { row($0, now: now) }.fillsRowCard()
                 }
             }
         }

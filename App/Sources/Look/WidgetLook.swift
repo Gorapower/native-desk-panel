@@ -376,9 +376,9 @@ struct WidgetRow<Leading: View, Trailing: View>: View {
                 // A short card has room for two lines under the name; there the note comes first, so that it is not cut.
                 let isShort = space.size.height < 130 * unit
                 ViewThatFits(in: .horizontal) {
-                    lines(note: note, detail: detail, limit: isShort ? min(2, detailLines) : detailLines, isWhole: !note.isEmpty)
+                    lines(note: note, detail: detail, limit: isShort ? min(isRow ? 1 : 2, detailLines) : detailLines, isWhole: !note.isEmpty)
                     lines(note: "", detail: note.isEmpty ? detail : isShort ? Text(verbatim: note + " · ") + detail : detail + Text(verbatim: " · " + note),
-                          limit: isShort ? (titleLines > 1 ? 1 : 2) : max(note.isEmpty ? 1 : 3, detailLines))
+                          limit: isShort ? (isRow || titleLines > 1 ? 1 : 2) : max(note.isEmpty ? 1 : 3, detailLines))
                 }
             } else if !note.isEmpty, space.size.width < 150 * unit {
                 lines(note: "", detail: Text(note), limit: 1)

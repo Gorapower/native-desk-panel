@@ -20,7 +20,7 @@ struct SlackWidget: View {
     private var showText: Bool { DeckOptions(context.options).bool("text") == true }
 
     var body: some View {
-        ServiceCard(title: DeckOptions(context.options).title ?? "Slack", symbol: "number", tint: .purple,
+        ServiceCard(title: DeckOptions(context.options).title ?? "Slack", symbol: "number", tint: .purple, keepsAccessory: true,
                     note: { $0.enabled && $0.snapshot.checked != nil && $0.snapshot.updated != nil ? $0.snapshot.countText : "" },
                     feed: feed, model: model) { answer in
             if answer.enabled, answer.snapshot.checked != nil {
@@ -47,7 +47,7 @@ struct SlackWidget: View {
                         if snapshot.items.isEmpty {
                             WidgetMessage(text: SlackRules.empty, symbol: "checkmark.circle")
                         } else {
-                            WidgetRows(data: IndexedRow.rows(snapshot.items), spacing: 6, varies: true) { row($0.value, snapshot: snapshot, now: now) }
+                            WidgetRows(data: IndexedRow.rows(snapshot.items), spacing: 6, varies: true) { row($0.value, snapshot: snapshot, now: now) }.fillsRowCard()
                         }
                     }
                 }
@@ -105,7 +105,7 @@ struct ClipboardHistoryWidget: View {
     private var pastes: Bool { DeckOptions(context.options).bool("paste") == true }
 
     var body: some View {
-        ServiceCard(title: DeckOptions(context.options).title ?? L("Clipboard"), symbol: "doc.on.clipboard.fill", tint: .indigo,
+        ServiceCard(title: DeckOptions(context.options).title ?? L("Clipboard"), symbol: "doc.on.clipboard.fill", tint: .indigo, keepsAccessory: true,
                     feed: feed, model: model) { answer in
             if answer.recording, !answer.items.isEmpty {
                 HeaderButton(title: L("Clear"), symbol: "xmark") {
@@ -120,7 +120,7 @@ struct ClipboardHistoryWidget: View {
                 WidgetMessage(text: text, symbol: "doc.on.clipboard")
             case let .list(items):
                 IntegrationTicking(seconds: 30) { now in
-                    WidgetRows(data: items, spacing: 6, scrolls: true) { row($0, now: now) }
+                    WidgetRows(data: items, spacing: 6, scrolls: true) { row($0, now: now) }.fillsRowCard()
                 }
             }
         }

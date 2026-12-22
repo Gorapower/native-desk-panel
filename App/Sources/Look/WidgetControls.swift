@@ -499,6 +499,8 @@ struct ControlCard<Accessory: View, Content: View>: View {
     var note = ""
     /// The content names itself (its tiles say what they do), so the smallest card leaves the header out.
     var namesItself = false
+    /// The accessory is an action (Clear, Refresh): where the card has no header it stands beside the content.
+    var keepsAccessory = false
     /// Why the content shown is not current (the last read failed); it is dimmed and marked.
     var staleReason: String?
     var status: ControlStatus?
@@ -509,8 +511,9 @@ struct ControlCard<Accessory: View, Content: View>: View {
 
     var body: some View {
         let small = space.size.width < 140 && space.size.height < 140
+        let hasHeader = space.size.height >= 72 && !(small && namesItself) && !title.isEmpty
         VStack(alignment: .leading, spacing: space.isCompact ? 6 : 10) {
-            if space.size.height >= 72, !(small && namesItself), !title.isEmpty {
+            if hasHeader {
                 ViewThatFits(in: .horizontal) {
                     WidgetHeader(title: title, symbol: symbol, tint: tint, note: note) { trailing }
                     // The tiles say what they are: a note that explains them is worth more than the title.
@@ -523,10 +526,13 @@ struct ControlCard<Accessory: View, Content: View>: View {
                     }
                 }
             }
-            // In an overlay, so that content too high for the card cannot make the card higher.
-            Color.clear
-                .overlay(alignment: .top) { content() }
-                .opacity(staleReason == nil ? 1 : 0.55)
+            HStack(spacing: 10) {
+                // In an overlay, so that content too high for the card cannot make the card higher.
+                Color.clear
+                    .overlay(alignment: .top) { content() }
+                    .opacity(staleReason == nil ? 1 : 0.55)
+                if !hasHeader, keepsAccessory { accessory().frame(height: line) }
+            }
         }
         .widgetInsets()
         .overlay(alignment: .bottom) { ControlStatusBanner(status: status) }

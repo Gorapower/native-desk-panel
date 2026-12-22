@@ -122,6 +122,8 @@ struct ServiceCard<Value: Decodable & Sendable, Accessory: View, Content: View>:
     var tint: Color = .secondary
     /// See `ControlCard.namesItself`.
     var namesItself = false
+    /// See `ControlCard.keepsAccessory`.
+    var keepsAccessory = false
     /// A quiet word at the end of the header: a count, when it was read.
     var note: (Value) -> String = { _ in "" }
     let feed: ServiceFeed<Value>
@@ -135,7 +137,7 @@ struct ServiceCard<Value: Decodable & Sendable, Accessory: View, Content: View>:
     var body: some View {
         let value = feed.lastError == .notAllowed ? nil : feed.value ?? fallback
         ControlCard(title: title, symbol: symbol, tint: tint, note: value.map(note) ?? "", namesItself: namesItself,
-                    staleReason: value == nil || feed.value == nil ? nil : feed.lastError?.message, status: model?.controlStatus) {
+                    keepsAccessory: keepsAccessory, staleReason: value == nil || feed.value == nil ? nil : feed.lastError?.message, status: model?.controlStatus) {
             if let value { accessory(value) }
         } content: {
             FeedContent(feed: feed, fallback: fallback, content: content)
