@@ -36,6 +36,7 @@ private struct ControlRow<Content: View>: View {
         HStack(spacing: space.isCompact ? 5 : narrow ? 10 : 16) {
             if space.isCompact { content(30, 26) } else if narrow { content(46, 36) } else { content(52, 44) }
         }
+        .environment(\.layoutDirection, .leftToRight) // as every playback control
         .frame(maxWidth: .infinity)
     }
 }

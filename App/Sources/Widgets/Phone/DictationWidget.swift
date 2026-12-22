@@ -113,6 +113,7 @@ struct DictationWidget: View {
             ForEach(DictationModifier.allCases, id: \.self) { modifierButton($0) }
             ForEach(Self.keys, id: \.0) { key in keyButton(key) }
         }
+        .environment(\.layoutDirection, .leftToRight) // a keyboard: the arrows keep their places
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Keys")
     }
@@ -137,6 +138,7 @@ struct DictationWidget: View {
                 ForEach(Self.keys.dropFirst(3), id: \.0) { key in keyButton(key) }
             }
         }
+        .environment(\.layoutDirection, .leftToRight) // a keyboard: the arrows keep their places
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Keys")
     }

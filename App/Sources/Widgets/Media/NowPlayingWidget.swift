@@ -231,6 +231,7 @@ struct NowPlayingWidget: View {
 
     private func transportRow(_ media: MediaSnapshot?) -> some View {
         HStack(spacing: 0) { transportButtons(media, small: false) }
+            .environment(\.layoutDirection, .leftToRight) // playback runs left to right in every language
             .frame(maxWidth: 300)
             .frame(maxWidth: .infinity)
     }
@@ -238,7 +239,9 @@ struct NowPlayingWidget: View {
     /// The buttons and the volume on one row; a narrow card keeps the buttons and mute.
     private func sharedRow(_ media: MediaSnapshot?) -> some View {
         HStack(spacing: 6) {
-            HStack(spacing: 0) { transportButtons(media, small: true) }.frame(maxWidth: 130)
+            HStack(spacing: 0) { transportButtons(media, small: true) }
+                .environment(\.layoutDirection, .leftToRight)
+                .frame(maxWidth: 130)
             volumeRow(showsValue: false)
         }
     }
@@ -300,6 +303,7 @@ struct NowPlayingWidget: View {
                 }
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
         .font(.caption.weight(.medium))
         .monospacedDigit()
         .foregroundStyle(times == .beside && scrub != nil ? AnyShapeStyle(look.accentColor) : AnyShapeStyle(.secondary))
