@@ -15,10 +15,12 @@ how to repeat any of it is in [AGENTS.md › Proof](../AGENTS.md#proof).
 | Stock agent, isolated | The real protocol: Linux x64 release zips, checksum verified, isolated `HOME`/`XDG_*`, auto-update off, only harmless marker shortcuts, run by the four stock tests and by pairing the simulators | AGENTS.md › Proof › 4 |
 | Simulator proof | Screenshots of every widget type on both simulators in both orientations, end-to-end passes; driven only through the T3 Device tools | proof simulators below |
 
-Proof simulators: iPhone 18 Pro (spare: iPhone 17) and iPad Air 13-inch (M4), all iOS 27.3 (before December 21, 2026:
-iPhone 17 / iOS 27.2 and iPad mini (A17 Pro) / iOS 27.0; Xcode 27.2, XcodeGen from Homebrew, Mac
-mini over SSH). A few early widget passes also used an iPhone 17e or iPhone 18 Pro on iOS 27.2. The screenshots taken
-during the build are in git history (`docs/proof/`, removed after phase 2); the README keeps a few.
+Proof simulators: a phone and a tablet leased from the Mac's shared pool ([AGENTS.md › Mac host
+rules](../AGENTS.md#mac-host-rules)): General - iPhone 18 Pro (spare: General - iPhone 17) and iPad Air 13-inch (M4),
+all iOS 27.3 (December 21 to 28, 2026: the stock iPhone 18 Pro and the same iPad; before that iPhone 17 / iOS 27.2 and
+iPad mini (A17 Pro) / iOS 27.0; Xcode 27.2, XcodeGen from Homebrew, Mac mini over SSH). A few early widget passes also
+used an iPhone 17e or iPhone 18 Pro on iOS 27.2. The screenshots taken during the build are in git history
+(`docs/proof/`, removed after phase 2); the README keeps a few.
 
 Last full run (computer notifications, 2026-12-14): `kit-test` 600 run, 4 skipped (the stock-agent tests without a
 pairing link), 0 failures; `app-test` 10 passed; `build` green; `Tools/l10n/l10n.py check` 1429 texts in 24 languages,
