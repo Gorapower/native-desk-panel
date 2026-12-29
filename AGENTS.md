@@ -553,7 +553,7 @@ app to the background (or close the device) on one before the next. A local stoc
    U=$(field $L/phone udid)                                   # then the same with $L/tablet
    mac xcrun simctl uninstall $U io.github.gorapower.nativedeskpanel
    mac xcrun simctl shutdown $U
-   mac .local/bin/ios-pool release "$(field $L/phone token)" && rm $L/phone
+   mac .local/bin/ios-pool release "$(field $L/phone token)" && rm "${L:?}/phone"
    ```
 
    If `device_list` does not show a leased device, release it, lease `stock` or `shared-tablet` instead and say so in
