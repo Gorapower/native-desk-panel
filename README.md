@@ -107,7 +107,7 @@ Packages/DeskPanelKit       core logic: protocol, pinned transport, host-scoped 
 Tools/fake-agent            fixture-driven fake agent (Python standard library + openssl)
 Tools/usb-dialer            plays the agent's USB relay side against a Simulator (no cable needed)
 Tools/l10n                  string catalog tool (missing, apply, check)
-Tools/mac-remote.sh         build and test on a Mac over SSH from Linux
+Tools/mac-remote.sh         build and test on a Mac, over SSH from Linux or directly on it
 docs                        feature matrix, agent compatibility, decisions, verification, pending validation
 ```
 

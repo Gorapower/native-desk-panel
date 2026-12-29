@@ -286,7 +286,8 @@ changing the simulator: `--launch-args=-AppleLanguages --launch-args="(ar)"`; a 
 ## Proof
 
 Run these from the repository root. Linux has no Xcode: build and test on a Mac over SSH. The helper
-`Tools/mac-remote.sh` wraps the exact commands below; each prints only the tail of the output.
+`Tools/mac-remote.sh` wraps the exact commands below, from Linux or on the Mac itself; each prints only the tail of the
+output.
 
 ### Mac host rules
 
@@ -303,12 +304,17 @@ Run these from the repository root. Linux has no Xcode: build and test on a Mac 
   internal SSD is used only when technically necessary, with the reason written down; the known exceptions are
   simulator device data (`~/Library/Developer/CoreSimulator`) and Xcode's and SwiftPM's own caches. Do not delete or
   move what is already on the internal SSD: a storage audit owns that cleanup.
-- Simulators used for proof (shared by every project, iOS 27.3): iPhone 18 Pro `EEAC0A19-16A2-4B9D-877C-A3F4CEDF6914`
-  and iPad Air 13-inch (M4) `1FB79CDE-D33C-40FF-BE90-728985CE2235`. The spare when the iPhone 18 Pro is in use:
-  iPhone 17 `959D8712-8112-46CA-82AD-C3FB223CB9BC` (set `IPHONE_SIM` for the helper). Small-screen check: iPhone 17e
-  `C78BFC21-F2D9-4F5E-8270-33B54A9E11E5`; large phone: iPhone 18 Pro Max. If a device is in use, take the spare or wait
-  and retry; never create, clone, rename, erase or delete one. Uninstall only this app and shut down what you booted.
-  When `device_list` leaves out a simulator that is shut down, boot it first with `xcrun simctl bootstatus <UDID> -b` over SSH.
+- **Simulators** come only from the Mac's shared pool, `~/.local/bin/ios-pool`, project name `native-desk-panel`:
+  `phone` is General - iPhone 18 Pro, then General - iPhone 17; `tablet` is the shared iPad Air 13-inch (M4); `small`
+  (iPhone 17e) and `large` (iPhone 18 Pro Max) are for size checks, `stock` for what the General phones have switched
+  off. Use a device only while you hold its lease, by the UDID the pool returned, never by name or `booted`. If the pool
+  is busy, wait and retry. Never create, clone, rename, erase, delete or reprofile a simulator; uninstall only this app
+  and shut down only what you booted.
+- `sim-test` and `app-test` lease a phone for themselves, `install` a phone and a tablet, and give them back when they
+  end, also after a failure, Ctrl-C or a lost connection. `sync`, `kit-test` and `build` need no simulator. To keep a
+  device between commands, lease it yourself ([§ 3](#3-simulator-proof-t3-device-tools-only)) and pass its UDID as
+  `IPHONE_SIM` or `IPAD_SIM`: the helper refuses one that is not leased to this project, and leaves yours leased and
+  booted. If a command reports a device as still leased, tell the owner; do not take over or force anything.
 
 ### 1. Sync and test
 
@@ -318,12 +324,13 @@ Tools/mac-remote.sh kit-test   # cd Packages/DeskPanelKit && swift test         
 Tools/mac-remote.sh app-test   # xcodegen generate && xcodebuild test -scheme NativeDeskPanel (Keychain, app-hosted)
 Tools/mac-remote.sh build      # xcodegen generate && xcodebuild build for 'generic/platform=iOS Simulator'
 Tools/mac-remote.sh sim-test   # optional: the kit tests again on the iPhone simulator (xcodebuild -scheme DeskPanelKit)
+Tools/mac-remote.sh install    # the built app on a phone and a tablet; pass devices you leased (§ 3)
 ```
 
 Expected: `kit-test` ends with `Executed 600 tests, with 4 tests skipped and 0 failures` (the skipped ones are the
 stock-agent tests). The required path is `kit-test`, `app-test` and `build`; `sim-test` is optional (the kit has no
 iOS-only branch those tests reach, and the Keychain is covered by `app-test`). With `-quiet`, `sim-test`/`app-test`
-print nothing on success; read the result with:
+print only the lease lines on success; read the result with:
 
 ```sh
 ssh gora-macmini 'cd /Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch>/build/kit && \
@@ -524,9 +531,33 @@ app to the background (or close the device) on one before the next. A local stoc
 
 ### 3. Simulator proof (T3 Device tools only)
 
-1. `Tools/mac-remote.sh build`, then install on both simulators (installs over SSH are allowed):
-   `ssh gora-macmini 'cd /Volumes/Work/Worktrees/remote-builds/native-desk-panel/<branch> && xcrun simctl install <UDID> build/app/Build/Products/Debug-iphonesimulator/NativeDeskPanel.app'`
-   (boot the simulator first with `device_open`).
+1. Lease a phone and a tablet, then build and install on them. An `install` that leases for itself shuts the devices
+   down when it ends, so hold the leases for as long as you look at the app:
+
+   ```sh
+   mac() { ssh gora-macmini "$@"; }                           # on the Mac itself: mac() { (cd && "$@"); }
+   field() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$@"; }
+   L=$(mktemp -d ~/.cache/ndp-leases.XXXXXX); echo $L         # note the path; its files hold the tokens: never print them
+   mac .local/bin/ios-pool acquire native-desk-panel --wait 90 > $L/phone
+   mac .local/bin/ios-pool acquire native-desk-panel tablet --wait 90 > $L/tablet
+   Tools/mac-remote.sh sync && Tools/mac-remote.sh build
+   IPHONE_SIM=$(field $L/phone udid) IPAD_SIM=$(field $L/tablet udid) Tools/mac-remote.sh install   # boots them
+   ```
+
+   If one acquire is busy, repeat only that line: running one that succeeded again would overwrite its token.
+
+   When you are done, also after a failure: `device_close` each device, then for each one uninstall, shut down and
+   release (it must be shut down to be released), and check `ios-pool status`:
+
+   ```sh
+   U=$(field $L/phone udid)                                   # then the same with $L/tablet
+   mac xcrun simctl uninstall $U io.github.gorapower.nativedeskpanel
+   mac xcrun simctl shutdown $U
+   mac .local/bin/ios-pool release "$(field $L/phone token)" && rm "${L:?}/phone"
+   ```
+
+   If `device_list` does not show a leased device, release it, lease `stock` or `shared-tablet` instead and say so in
+   the report.
 2. Every launch, tap, text entry and screenshot goes through the T3 Device tools: `device_list`, then
    `device_open` with the Mac host and the simulator UDID, then drive with the returned `agent-device` command:
    - `open io.github.gorapower.nativedeskpanel --relaunch`
